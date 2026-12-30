@@ -1,5 +1,15 @@
 # Estudo de design — propostas 01 e 02
 
+## 01A · Revisão de Mesa de aventura
+
+- **Pergunta:** como manter o arranjo favorito, usando melhor as laterais e dando presença à mesa ao vivo?
+- **Composição:** o layout usa toda a largura disponível, com a navegação alinhada ao recuo mínimo da página. A ficha ocupa a coluna central e a mesa ao vivo ganha uma coluna flexível maior à direita. Em desktop, essa coluna permanece acessível ao rolar a ficha; em tablet ela recebe largura mínima confortável; no celular, vira uma seção de largura total.
+- **Indicadores:** vida, classe de armadura, iniciativa e deslocamento agora ficam dentro da visão geral da ficha. Ao abrir Magias, Recursos, Equipamento ou Caderno, a faixa desaparece. O cabeçalho de personagem permanece para orientar a navegação.
+- **Revisão responsiva:** desktop prioriza ficha e mesa lado a lado; tablet empilha a área de trabalho da ficha sem apertar a mesa; celular preserva a navegação no rodapé e remove a fixação da coluna ao vivo.
+- **Mesa no tablet/celular:** o rodapé fixo inclui **Mesa** (alvo de toque de 44 px) para saltar à área ao vivo. Os resultados de perícia vão para uma região de status global visível e acessível.
+- **Arquivo:** v1-revision.html. O v1.html original permanece intacto para comparação.
+
+
 ## 01 · Mesa de aventura
 
 - **Composição:** trilho lateral persistente, ficha central e uma coluna “Mesa ao vivo” para cena compartilhada e rolagens. Os quatro números de combate ficam juntos no topo; atributos e perícias aparecem logo abaixo sem caixas aninhadas.
