@@ -25,7 +25,7 @@ O MVP continua em validação. Consulte o [roadmap em Markdown](ROADMAP.md) e o 
 | Mestre habilitado | Pode criar campanhas. |
 | Jogador | Não pode criar campanhas pelo cargo global. |
 
-Dentro da campanha, o papel Mestre/Jogador é independente. Novos cadastros começam como Jogador. A conta inicial `admin` não tem senha padrão; defina-a na configuração inicial do app.
+Dentro da campanha, o papel Mestre/Jogador é independente. Novos cadastros começam como Jogador. A conta inicial `admin` não tem senha padrão; defina-a na configuração inicial do app. Uma senha pode ser texto ou PIN; são aceitos 4 a 256 caracteres, sem exigência de combinação de letras, números ou símbolos.
 
 ## Instalação
 

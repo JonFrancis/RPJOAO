@@ -24,6 +24,11 @@ export function AuthView({ bootstrapAvailable, onSignedIn }: AuthViewProps) {
     setError('');
     setNotice('');
 
+    if (mode !== 'login' && (password.length < 4 || password.length > 256)) {
+      setError('Use de 4 a 256 caracteres. Um PIN numérico também é aceito.');
+      return;
+    }
+
     if (mode === 'register' && password !== confirmPassword) {
       setError('As senhas não são iguais.');
       return;
@@ -44,7 +49,7 @@ export function AuthView({ bootstrapAvailable, onSignedIn }: AuthViewProps) {
         setMode('login');
         setPassword('');
         setConfirmPassword('');
-        setNotice('Conta criada. Entre com seu nome de usuário e senha.');
+        setNotice('Conta criada. Entre com seu nome de usuário e senha ou PIN.');
         return;
       } else {
         await apiRequest<void>('/auth/login', {
@@ -81,8 +86,10 @@ export function AuthView({ bootstrapAvailable, onSignedIn }: AuthViewProps) {
           <h1 className="serif">{heading}</h1>
           <p>
             {isBootstrap
-              ? 'Defina a senha da conta de administração preparada para esta instalação.'
-              : 'Acesse suas campanhas e fichas com sua conta.'}
+              ? 'Defina uma senha ou PIN de 4 a 256 caracteres para a conta de administração.'
+              : isRegister
+                ? 'Crie sua conta com uma senha ou PIN de 4 a 256 caracteres.'
+                : 'Acesse suas campanhas e fichas com sua conta.'}
           </p>
         </div>
 
@@ -139,29 +146,31 @@ export function AuthView({ bootstrapAvailable, onSignedIn }: AuthViewProps) {
           )}
 
           <label className="field">
-            <span>{isBootstrap ? 'Senha inicial do administrador' : 'Senha'}</span>
+            <span>{isBootstrap ? 'Senha ou PIN do administrador' : 'Senha ou PIN'}</span>
             <input
-              autoComplete={isRegister ? 'new-password' : 'current-password'}
+              autoComplete={isBootstrap || isRegister ? 'new-password' : 'current-password'}
               type="password"
               required
-              minLength={8}
+              minLength={isBootstrap || isRegister ? 4 : undefined}
+              maxLength={isBootstrap || isRegister ? 256 : undefined}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              placeholder="Pelo menos 8 caracteres"
+              placeholder={isBootstrap || isRegister ? 'Mínimo 4 caracteres; PIN numérico aceito' : 'Senha ou PIN da conta'}
             />
           </label>
 
           {isRegister && (
             <label className="field">
-              <span>Confirme a senha</span>
+              <span>Confirme a senha ou PIN</span>
               <input
                 autoComplete="new-password"
                 type="password"
                 required
-                minLength={8}
+                minLength={4}
+                maxLength={256}
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
-                placeholder="Digite a senha novamente"
+                placeholder="Digite a senha ou PIN novamente"
               />
             </label>
           )}
@@ -170,7 +179,7 @@ export function AuthView({ bootstrapAvailable, onSignedIn }: AuthViewProps) {
           {notice && <p className="form-message is-success" role="status">{notice}</p>}
 
           <button className="button button-primary button-wide" type="submit" disabled={busy}>
-            {busy ? 'Aguarde…' : isBootstrap ? 'Definir senha e continuar' : isRegister ? 'Criar conta' : 'Entrar'}
+            {busy ? 'Aguarde…' : isBootstrap ? 'Definir senha/PIN e continuar' : isRegister ? 'Criar conta' : 'Entrar'}
           </button>
         </form>
 

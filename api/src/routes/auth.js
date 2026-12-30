@@ -7,7 +7,7 @@ import { asyncRoute, hashPassword, HttpError, userPublic, verifyPassword } from 
 export const authRouter = Router();
 
 const usernameSchema = z.string().trim().min(3).max(32).regex(/^[a-zA-Z0-9_.-]+$/);
-const passwordSchema = z.string().min(12).max(256);
+const passwordSchema = z.string().min(4).max(256);
 const registerSchema = z.object({
   username: usernameSchema,
   displayName: z.string().trim().min(2).max(80),
@@ -42,7 +42,7 @@ authRouter.get('/bootstrap-status', asyncRoute(async (req, res) => {
 
 authRouter.post('/bootstrap', authLimiter, asyncRoute(async (req, res) => {
   const parsed = bootstrapSchema.safeParse(req.body);
-  if (!parsed.success) throw new HttpError(400, 'invalid_input', 'Defina uma senha com pelo menos 12 caracteres.');
+  if (!parsed.success) throw new HttpError(400, 'invalid_input', 'Defina uma senha com pelo menos 4 caracteres.');
   const passwordHash = await hashPassword(parsed.data.password);
   const result = await pool.query(
     `UPDATE users SET password_hash = $1, updated_at = now()
@@ -58,7 +58,7 @@ authRouter.post('/bootstrap', authLimiter, asyncRoute(async (req, res) => {
 
 authRouter.post('/register', authLimiter, asyncRoute(async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
-  if (!parsed.success) throw new HttpError(400, 'invalid_input', 'Confira usuário, nome e senha. A senha deve ter pelo menos 12 caracteres.');
+  if (!parsed.success) throw new HttpError(400, 'invalid_input', 'Confira usuário, nome e senha. A senha deve ter pelo menos 4 caracteres.');
   const username = parsed.data.username.toLowerCase();
   if (username === 'admin') throw new HttpError(409, 'username_reserved', 'Esse nome de usuário não está disponível.');
   const passwordHash = await hashPassword(parsed.data.password);

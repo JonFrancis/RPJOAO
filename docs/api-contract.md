@@ -13,9 +13,9 @@ This contract is for the first server-backed version. Use same-origin JSON APIs 
 ## Authentication and profile
 
 - GET /api/auth/bootstrap-status -> { available: boolean }
-- POST /api/auth/bootstrap -> { password: string } creates the pre-seeded admin credential once. Available only while the admin has no password.
-- POST /api/auth/register -> { username, displayName, password }
-- POST /api/auth/login -> { username, password }
+- POST /api/auth/bootstrap -> { password: string } creates the pre-seeded admin credential once. Available only while the admin has no password. Bootstrap aceita senha/PIN de 4–256 caracteres, sem regra de complexidade.
+- POST /api/auth/register -> { username, displayName, password }; password aceita 4–256 caracteres, incluindo PIN numérico, sem regra de complexidade.
+- POST /api/auth/login -> { username, password }; aceita senhas de 1–256 caracteres para manter compatibilidade com contas existentes.
 - POST /api/auth/logout
 - GET /api/auth/me -> { id, username, displayName, role, theme }
 - PATCH /api/profile -> { displayName?, theme? }; theme is dark | medium | light.
