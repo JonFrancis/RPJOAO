@@ -1,6 +1,6 @@
 # Roadmap RPJOAO
 
-O [roadmap visual](https://jonfrancis.github.io/RPJOAO/) apresenta o mesmo quadro que site/roadmap.json. O site consulta o arquivo publicado a cada 10 segundos; mudanças aparecem depois de um deploy do GitHub Pages.
+O [roadmap visual](https://jonfrancis.github.io/RPJOAO/) apresenta o mesmo quadro que docs/roadmap.json. O site consulta o arquivo publicado a cada 10 segundos; mudanças aparecem depois de um deploy do GitHub Pages.
 
 ## Estados
 
@@ -37,4 +37,4 @@ Revisão interna e validação do João são etapas distintas. Cada tarefa indic
 5. Ferramentas de mestre para encontros, iniciativa e NPCs.
 6. Notificações, exportação e backups com recuperação.
 
-Atualize site/roadmap.json junto com cada mudança de status. Pushes em main publicam a página; o navegador busca o status novo automaticamente.
+Atualize docs/roadmap.json junto com cada mudança de status. Pushes em main publicam a página; o navegador busca o status novo automaticamente.
