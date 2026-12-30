@@ -1,0 +1,12 @@
+.env
+**/node_modules/
+**/dist/
+*.log
+.DS_Store
+api/uploads/
+uploads/
+# Local rules catalog and notes derived from supplied books
+/data/dnd2024/player-options.json
+/docs/character-creation-rules.md
+
+/.agents/skills/

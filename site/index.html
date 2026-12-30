@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101816" />
+    <meta
+      name="description"
+      content="Roadmap público do RPJOAO: andamento, revisões e próximos passos."
+    />
+    <title>Roadmap · RPJOAO</title>
+    <link rel="stylesheet" href="./app.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Pular para o conteúdo</a>
+    <header>
+      <a class="brand" href="./"
+        ><span class="die" aria-hidden="true">20</span
+        ><span><b>RPJOAO</b><small>roadmap do projeto</small></span></a
+      >
+      <div class="top-links">
+        <i></i> status público
+        <a href="https://github.com/JonFrancis/RPJOAO">GitHub ↗</a>
+      </div>
+    </header>
+    <main id="main">
+      <section class="intro">
+        <div>
+          <p class="eyebrow">OPEN SOURCE · RPG EM PORTUGUÊS</p>
+          <h1>Do próximo passo<br /><em>à próxima sessão.</em></h1>
+          <p class="lead">
+            Veja o que está pronto, o que precisa de revisão e o que vem depois
+            no RPJOAO.
+          </p>
+        </div>
+        <aside class="sync">
+          <span class="eyebrow">QUADRO SINCRONIZADO</span
+          ><strong id="updated">Carregando status…</strong
+          ><small>consulta automática a cada 10 segundos</small>
+        </aside>
+      </section>
+      <nav role="tablist" aria-label="Seções do roadmap">
+        <button
+          role="tab"
+          id="tab-board"
+          aria-controls="board-panel"
+          aria-selected="true"
+          data-view="board"
+        >
+          Quadro</button
+        ><button
+          role="tab"
+          id="tab-ideas"
+          aria-controls="ideas-panel"
+          aria-selected="false"
+          tabindex="-1"
+          data-view="ideas"
+        >
+          Depois</button
+        ><button
+          role="tab"
+          id="tab-activity"
+          aria-controls="activity-panel"
+          aria-selected="false"
+          tabindex="-1"
+          data-view="activity"
+        >
+          Atividade</button
+        ><span>status direto, próximo passo claro</span>
+      </nav>
+      <section class="metrics" aria-label="Resumo">
+        <article><span>Em andamento</span><b id="m-active">—</b></article>
+        <article><span>Revisão interna</span><b id="m-internal">—</b></article>
+        <article class="awaiting">
+          <span>Precisa do João</span><b id="m-user">—</b>
+        </article>
+        <article><span>Concluído</span><b id="m-done">—</b></article>
+      </section>
+      <section id="focus" class="focus" aria-label="Foco atual"></section>
+      <section id="board-panel" role="tabpanel" aria-labelledby="tab-board">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">ENTREGA E REVISÃO</p>
+            <h2>Quadro de trabalho</h2>
+          </div>
+          <label class="search"
+            ><span aria-hidden="true">⌕</span
+            ><input
+              id="search"
+              type="search"
+              placeholder="Filtrar tarefas"
+              aria-label="Filtrar tarefas"
+          /></label>
+        </div>
+        <div id="board" class="board" aria-live="polite"></div>
+      </section>
+      <section
+        id="ideas-panel"
+        role="tabpanel"
+        aria-labelledby="tab-ideas"
+        hidden
+      >
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">FASE SEGUINTE</p>
+            <h2>Depois do MVP</h2>
+          </div>
+          <p class="muted">A ordem pode mudar depois do teste de mesa.</p>
+        </div>
+        <div id="ideas" class="ideas"></div>
+      </section>
+      <section
+        id="activity-panel"
+        role="tabpanel"
+        aria-labelledby="tab-activity"
+        hidden
+      >
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">HISTÓRICO DE STATUS</p>
+            <h2>Atividade recente</h2>
+          </div>
+        </div>
+        <div id="activity" class="activity"></div>
+      </section>
+      <footer>
+        <span>RPJOAO · código MIT</span
+        ><span>Dados privados e PDFs não são publicados.</span
+        ><a href="https://github.com/JonFrancis/RPJOAO/blob/main/ROADMAP.md"
+          >Roadmap em Markdown ↗</a
+        >
+      </footer>
+      <p id="error" role="status" hidden></p>
+    </main>
+  </body>
+</html>

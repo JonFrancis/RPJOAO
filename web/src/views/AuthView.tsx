@@ -1,0 +1,183 @@
+import { type FormEvent, useState } from 'react';
+import { apiRequest, jsonBody } from '../lib/api';
+import type { User } from '../lib/types';
+
+type AuthMode = 'login' | 'register' | 'bootstrap';
+
+interface AuthViewProps {
+  bootstrapAvailable: boolean;
+  onSignedIn: (user: User) => void;
+}
+
+export function AuthView({ bootstrapAvailable, onSignedIn }: AuthViewProps) {
+  const [mode, setMode] = useState<AuthMode>(bootstrapAvailable ? 'bootstrap' : 'login');
+  const [username, setUsername] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    setNotice('');
+
+    if (mode === 'register' && password !== confirmPassword) {
+      setError('As senhas não são iguais.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      if (mode === 'bootstrap') {
+        await apiRequest<void>('/auth/bootstrap', {
+          method: 'POST',
+          body: jsonBody({ password }),
+        });
+      } else if (mode === 'register') {
+        await apiRequest<void>('/auth/register', {
+          method: 'POST',
+          body: jsonBody({ username: username.trim(), displayName: displayName.trim(), password }),
+        });
+        setMode('login');
+        setPassword('');
+        setConfirmPassword('');
+        setNotice('Conta criada. Entre com seu nome de usuário e senha.');
+        return;
+      } else {
+        await apiRequest<void>('/auth/login', {
+          method: 'POST',
+          body: jsonBody({ username: username.trim(), password }),
+        });
+      }
+
+      const user = await apiRequest<User>('/auth/me');
+      onSignedIn(user);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível concluir esta ação.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const isBootstrap = mode === 'bootstrap';
+  const isRegister = mode === 'register';
+  const heading = isBootstrap
+    ? 'Configure o acesso inicial'
+    : isRegister
+      ? 'Crie sua conta'
+      : 'Entre na campanha';
+
+  return (
+    <main className="auth-layout">
+      <section className="auth-card card">
+        <div className="auth-brand">
+          <span className="brand-mark">RPJOAO</span>
+          <span className="eyebrow">Portal da mesa</span>
+        </div>
+        <div className="auth-intro">
+          <h1 className="serif">{heading}</h1>
+          <p>
+            {isBootstrap
+              ? 'Defina a senha da conta de administração preparada para esta instalação.'
+              : 'Acesse suas campanhas e fichas com sua conta.'}
+          </p>
+        </div>
+
+        {!isBootstrap && (
+          <div className="auth-tabs" role="tablist" aria-label="Acesso à conta">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isRegister}
+              className={!isRegister ? 'auth-tab is-active' : 'auth-tab'}
+              onClick={() => { setMode('login'); setError(''); setNotice(''); }}
+            >
+              Entrar
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isRegister}
+              className={isRegister ? 'auth-tab is-active' : 'auth-tab'}
+              onClick={() => { setMode('register'); setError(''); setNotice(''); }}
+            >
+              Criar conta
+            </button>
+          </div>
+        )}
+
+        <form className="form-stack" onSubmit={submit}>
+          {isRegister && (
+            <label className="field">
+              <span>Como devemos chamar você?</span>
+              <input
+                autoComplete="name"
+                required
+                maxLength={80}
+                value={displayName}
+                onChange={(event) => setDisplayName(event.target.value)}
+                placeholder="Nome de exibição"
+              />
+            </label>
+          )}
+
+          {!isBootstrap && (
+            <label className="field">
+              <span>Nome de usuário</span>
+              <input
+                autoComplete="username"
+                required
+                maxLength={48}
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                placeholder="Seu nome de usuário"
+              />
+            </label>
+          )}
+
+          <label className="field">
+            <span>{isBootstrap ? 'Senha inicial do administrador' : 'Senha'}</span>
+            <input
+              autoComplete={isRegister ? 'new-password' : 'current-password'}
+              type="password"
+              required
+              minLength={8}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Pelo menos 8 caracteres"
+            />
+          </label>
+
+          {isRegister && (
+            <label className="field">
+              <span>Confirme a senha</span>
+              <input
+                autoComplete="new-password"
+                type="password"
+                required
+                minLength={8}
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                placeholder="Digite a senha novamente"
+              />
+            </label>
+          )}
+
+          {error && <p className="form-message is-error" role="alert">{error}</p>}
+          {notice && <p className="form-message is-success" role="status">{notice}</p>}
+
+          <button className="button button-primary button-wide" type="submit" disabled={busy}>
+            {busy ? 'Aguarde…' : isBootstrap ? 'Definir senha e continuar' : isRegister ? 'Criar conta' : 'Entrar'}
+          </button>
+        </form>
+
+        <p className="auth-footnote">
+          Sua senha não fica salva no navegador. O acesso é protegido por sessão segura.
+        </p>
+      </section>
+    </main>
+  );
+}

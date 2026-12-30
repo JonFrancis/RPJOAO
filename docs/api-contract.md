@@ -1,0 +1,96 @@
+# API contract — MVP RPJOAO
+
+This contract is for the first server-backed version. Use same-origin JSON APIs under /api. Auth uses an HTTP-only session cookie. The server owns authorization, all character calculations, campaign membership checks and roll results.
+
+## Common behavior
+
+- JSON errors: { "error": { "code": "forbidden", "message": "Ação não permitida." } }
+- Global roles: ADMIN, GM, PLAYER. Registration always creates PLAYER. Campaign membership has a separate GM/PLAYER role.
+- Unknown IDs and unauthorized records return the same not-found response where possible.
+- Dates are ISO 8601 UTC.
+- Web client never stores passwords or session identifiers in localStorage.
+
+## Authentication and profile
+
+- GET /api/auth/bootstrap-status -> { available: boolean }
+- POST /api/auth/bootstrap -> { password: string } creates the pre-seeded admin credential once. Available only while the admin has no password.
+- POST /api/auth/register -> { username, displayName, password }
+- POST /api/auth/login -> { username, password }
+- POST /api/auth/logout
+- GET /api/auth/me -> { id, username, displayName, role, theme }
+- PATCH /api/profile -> { displayName?, theme? }; theme is dark | medium | light.
+
+## Admin
+
+- GET /api/admin/users -> user summaries
+- PATCH /api/admin/users/:userId/role -> { role: "ADMIN" | "GM" | "PLAYER" }
+- GET /api/admin/campaigns -> all campaign summaries
+
+## Campaigns
+
+- GET /api/campaigns -> campaigns the current user belongs to; Admin receives all.
+- POST /api/campaigns -> { name, description? }; GM or Admin only.
+- GET /api/campaigns/:campaignId -> campaign, members, characters visible in that campaign, current session and latest shared posts.
+- POST /api/campaigns/:campaignId/members -> { username }; GM/Admin only, existing user only.
+- PATCH /api/campaigns/:campaignId/members/:userId/role -> { role: "GM" | "PLAYER" }; campaign GM/Admin only; owner remains GM.
+- DELETE /api/campaigns/:campaignId/members/:userId -> GM/Admin only.
+
+## Characters
+
+- GET /api/characters -> characters owned by the current user across campaigns.
+- POST /api/characters -> { campaignId, name, level: 1, creationData }; creates a draft.
+- GET /api/characters/:characterId -> sheet, structured creation data and the saved abilityRollSet (or null if not rolled yet).
+- PATCH /api/characters/:characterId -> { name?, creationData?, completed? }; owner or campaign GM/Admin.
+- POST /api/characters/ability-rolls -> { characterId, method: "4d6-drop-lowest" }; server returns a saved roll set with six groups of four die values and six kept totals. The player later assigns totals to abilities. Only one set is generated for a given draft unless an Admin explicitly resets it.
+- Roll method choices in the wizard: 4d6 drop lowest, standard array, point buy. The server validates assignments and point-buy budget using versioned rule data.
+
+## Sessions and shared content
+
+- GET /api/campaigns/:campaignId/sessions
+- POST /api/campaigns/:campaignId/sessions/start -> starts the campaign session if none is active.
+- POST /api/campaigns/:campaignId/sessions/:sessionId/end -> ends the active session.
+- POST /api/campaigns/:campaignId/sessions/:sessionId/events -> { kind: "note" | "xp" | "encounter", text, amount? }; GM/Admin only.
+- POST /api/campaigns/:campaignId/shares -> multipart form: text and optional image (PNG, JPEG, WebP; limit 15 MB); GM/Admin only.
+- GET /api/campaigns/:campaignId/shares -> posts visible to campaign members.
+- GET /api/shares/:shareId/image -> authorized campaign members only.
+- GET /api/characters/:characterId/private-note
+- PUT /api/characters/:characterId/private-note -> { text }; only the owner can read or write it.
+
+## State and permission rules
+
+- Players see only their campaigns, their own characters, shared campaign posts and session history.
+- Campaign GMs can manage their campaign roster and characters.
+- A global GM or Admin may create campaigns; campaign membership determines abilities inside each campaign.
+- Admin can assign global ADMIN, GM or PLAYER roles. Global changes do not rewrite campaign membership roles; campaign owner cannot be demoted from GM.
+- MVP updates can use normal HTTP refresh/polling. No websocket dependency or animated shared dice is part of this contract.
+
+## Rules options endpoint
+
+- GET /api/rules/2024/character-options -> { rulesVersion, creationSteps, abilityScoreMethods, classes, backgrounds, species, languages, skills, originFeats, armors }.
+- Option entries always have id, name and sourcePage. Short summaries are original wording and kept brief.
+- Class entry: id, name, hitDie, savingThrowProficiencies, skillChoice { count, options }, equipmentChoices [{ id, label, items }], optional armorProficiencies: string[], weaponProficiencies: string[], toolProficiencies: string[], levelOneFeatures: RuleOption[], levelOneChoices: [{ id, label, count?, options: RuleOption[] }], armorClassRule { base, abilityKeys }.
+- Background entry: id, name, abilityOptions, skillProficiencies, toolProficiency?, originFeatId, equipmentChoices [{ id, label, items }].
+- Species entry: id, name, size, speed, languages, traits [{ id, name, summary }].
+- Skill entry: id, name, ability. Language entry: id, name. Origin feat entry: id, name, sourcePage. Armor entry: id, name, category, baseAC, dexCap?, shieldBonus?, sourcePage.
+- The endpoint contains only structured choices needed for the level-1 wizard. It does not include full spell/monster catalogs or copied book descriptions.
+
+## Response shapes
+
+Use these field names in the web client and backend. Optional fields may be omitted when a draft is incomplete.
+
+- User: id, username, displayName, role, theme.
+- Campaign summary: id, name, description, role (GM or PLAYER), master { id, displayName }, memberCount, characterCount, activeSession { id, startedAt } or null.
+- Campaign detail: campaign (summary), members [{ id, username, displayName, role }], characters [character summary], currentSession or null, sessionHistory [session summary], shares [share summary].
+- Character summary: id, campaignId, campaignName, name, owner { id, displayName }, level, className (string or null), backgroundName (string or null), speciesName (string or null), completed, updatedAt.
+- Character detail: { character, creationData, abilityRollSet?, sheet }. creationData contains rulesVersion, abilityMethod, abilityRollSetId, abilityAssignments, abilityIncreases, classId, backgroundId, speciesId, languageIds, skillIds, equipmentChoices, classChoices, armorId?, shieldEquipped? and manualArmorClass?. sheet contains abilityScores (STR, DEX, CON, INT, WIS, CHA), abilityModifiers, savingThrows, skills, hitPoints { current, maximum, temporary }, armorClass, armorClassBreakdown { mode, armorName?, armorBase?, dexModifier, dexCap?, shieldBonus, manualValue? }, initiative, speed, proficiencyBonus, equipment and spellNotes.
+- Ability-roll set: { id, characterId, method, rolledAt, groups: [{ dice: [number, number, number, number], discarded, total }] }; groups always has six elements. Totals are assigned by the player after generation.
+- GET /api/campaigns/:campaignId/sessions -> { sessions: [session summary with events] }. Session summary: { id, campaignId, startedAt, endedAt, status, createdBy, events: [session event] }. Session event: { id, sessionId, kind, text, amount?, createdBy, createdAt }.
+- Share summary: { id, campaignId, text, imageUrl: string or null, createdBy, createdAt }.
+
+The API returns only the fields allowed for the caller. A player receives only their own character summaries; a campaign GM/Admin receives all character summaries in that campaign. Private notes remain on the dedicated owner-only endpoint.
+
+## Detail fields used by the client
+
+- Character creation maps: abilityAssignments is keyed by STR/DEX/CON/INT/WIS/CHA; equipmentChoices and classChoices are string or string-array values keyed by choice ID.
+- Sheet savingThrows and skills are arrays of { id, name, modifier, proficient, expertise? }. Equipment is [{ name, quantity, notes? }]. Spell tracking is a string field spellNotes for the first version.
+- GET /api/campaigns/:campaignId/sessions returns { sessions: SessionSummary[] }; each session includes events: SessionEvent[].

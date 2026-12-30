@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rpjoao}
+      POSTGRES_DB: ${POSTGRES_DB:-rpjoao}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Create a restricted .env file first}
+    volumes:
+      - rpjoao_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-rpjoao}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-rpjoao}
+      PORT: 3000
+      UPLOAD_DIR: /app/uploads
+      RULE_OPTIONS_PATH: /app/data/dnd2024/player-options.json
+    ports:
+      - "127.0.0.1:28766:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    volumes:
+      - ${UPLOADS_HOST_PATH:-./uploads}:/app/uploads
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  rpjoao_pgdata:

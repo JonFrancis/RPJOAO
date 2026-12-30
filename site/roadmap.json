@@ -1,0 +1,173 @@
+{
+  "project": "RPJOAO",
+  "updatedAt": "2026-12-30T04:05:26.208Z",
+  "updateIntervalSeconds": 10,
+  "items": [
+    {
+      "id": "R-001",
+      "title": "Cargos globais e papel por campanha",
+      "description": "Admin gerencia as contas e libera criação de campanhas. Cada mesa tem seus próprios Mestres e Jogadores.",
+      "status": "user_review",
+      "category": "Acesso",
+      "phase": "MVP",
+      "owner": "Codex + agentes de backend e frontend",
+      "reviewBy": "Revisão interna concluída; aguardando teste do João",
+      "next": "Testar com duas contas e duas campanhas, promovendo e rebaixando sem alterar o cargo global.",
+      "updatedAt": "2026-12-30T04:05:26.208Z"
+    },
+    {
+      "id": "R-002",
+      "title": "Seletor dos três temas",
+      "description": "Sol, meia-lua e lua cheia no cabeçalho para Claro, Médio e Escuro.",
+      "status": "user_review",
+      "category": "Interface",
+      "phase": "MVP",
+      "owner": "Codex + agente frontend",
+      "reviewBy": "Build e revisão interna concluídos; aguardando avaliação do João",
+      "next": "Conferir posição, leitura e seleção em desktop e celular.",
+      "updatedAt": "2026-12-30T04:05:26.208Z"
+    },
+    {
+      "id": "R-003",
+      "title": "Teste integrado do MVP",
+      "description": "Validar cadastro, campanhas, ficha do zero, sessões e conteúdo compartilhado.",
+      "status": "user_review",
+      "category": "Validação",
+      "phase": "MVP",
+      "owner": "João",
+      "reviewBy": "Checklist preparado pelo Codex",
+      "next": "Seguir docs/manual-test-checklist.md e registrar os ajustes encontrados.",
+      "updatedAt": "2026-12-30T04:05:26.208Z"
+    },
+    {
+      "id": "R-004",
+      "title": "README, repositório público e roadmap visual",
+      "description": "Código público sob MIT, instruções de uso, processo de releases e quadro online.",
+      "status": "user_review",
+      "category": "Projeto",
+      "phase": "Fundação",
+      "owner": "Codex",
+      "reviewBy": "Revisão técnica e de conteúdo concluída; aguardando revisão do João",
+      "next": "Revisar README e a apresentação do roadmap.",
+      "updatedAt": "2026-12-30T04:05:26.208Z"
+    },
+    {
+      "id": "R-005",
+      "title": "Base do portal e criação de ficha",
+      "description": "Contas, campanhas, personagens e wizard de nível 1 com catálogo de regras por instalação.",
+      "status": "done",
+      "category": "Fundação",
+      "phase": "Fundação",
+      "owner": "Codex + agentes",
+      "reviewBy": "Build, migração e saúde do serviço verificados",
+      "next": "Validar o fluxo completo no primeiro teste.",
+      "updatedAt": "2026-12-30T04:05:26.208Z"
+    },
+    {
+      "id": "R-006",
+      "title": "Sessões e compartilhamentos",
+      "description": "Cronômetro, histórico manual de eventos e publicações de texto ou imagem para a campanha.",
+      "status": "done",
+      "category": "Mestre",
+      "phase": "MVP",
+      "owner": "Codex + agentes",
+      "reviewBy": "Implementação e serviço verificados",
+      "next": "Confirmar com uma conta Mestre e uma Jogador.",
+      "updatedAt": "2026-12-30T04:05:26.208Z"
+    },
+    {
+      "id": "R-007",
+      "title": "Busca de magias",
+      "description": "Catálogo pesquisável com filtros, detalhes e vínculo às fichas.",
+      "status": "planned",
+      "category": "Regras",
+      "phase": "Depois do MVP",
+      "owner": "Codex",
+      "reviewBy": "Aguardando definição de fonte e licença dos dados",
+      "next": "Definir campos e filtros antes de carregar conteúdo.",
+      "updatedAt": "2026-12-30T04:05:26.208Z"
+    },
+    {
+      "id": "R-008",
+      "title": "Catálogo de monstros",
+      "description": "Pesquisa e filtros úteis ao mestre. O material digitalizado exige OCR e conferência.",
+      "status": "planned",
+      "category": "Regras",
+      "phase": "Depois do MVP",
+      "owner": "Codex",
+      "reviewBy": "Aguardando desenho do catálogo",
+      "next": "Definir modelo e validação sem publicar páginas ou imagens do livro.",
+      "updatedAt": "2026-12-30T04:05:26.208Z"
+    },
+    {
+      "id": "R-009",
+      "title": "Progressão de personagem",
+      "description": "Avanço de nível, escolhas de classe, subclasses, recursos e preparação de magia.",
+      "status": "planned",
+      "category": "Personagens",
+      "phase": "Depois do MVP",
+      "owner": "Codex",
+      "reviewBy": "Aguardando priorização após teste de nível 1",
+      "next": "Mapear estados e escolhas de uma classe.",
+      "updatedAt": "2026-12-30T04:05:26.208Z"
+    },
+    {
+      "id": "R-010",
+      "title": "Rolagens compartilhadas e combate",
+      "description": "Resultado calculado no servidor, histórico e sincronização de rolagens com visual de dados.",
+      "status": "planned",
+      "category": "Mesa",
+      "phase": "Depois do MVP",
+      "owner": "Codex",
+      "reviewBy": "Pesquisa de bibliotecas feita; precisa validar segurança e celular",
+      "next": "Definir protocolo autoritativo e testar animação isolada.",
+      "updatedAt": "2026-12-30T04:05:26.208Z"
+    },
+    {
+      "id": "R-011",
+      "title": "Ferramentas ampliadas do mestre",
+      "description": "Encontros, iniciativa, NPCs e ferramentas de preparação de campanha.",
+      "status": "planned",
+      "category": "Mestre",
+      "phase": "Depois do MVP",
+      "owner": "Codex",
+      "reviewBy": "Aguardando priorização com o usuário",
+      "next": "Escolher o próximo fluxo após o primeiro teste.",
+      "updatedAt": "2026-12-30T04:05:26.208Z"
+    },
+    {
+      "id": "R-012",
+      "title": "Notificações, exportação e backups",
+      "description": "Ajudar grupos a acompanhar mudanças e recuperar dados de campanha.",
+      "status": "planned",
+      "category": "Operação",
+      "phase": "Depois do MVP",
+      "owner": "Codex",
+      "reviewBy": "Aguardando requisitos de privacidade e operação",
+      "next": "Definir retenção, destino e restauração.",
+      "updatedAt": "2026-12-30T04:05:26.208Z"
+    }
+  ],
+  "activity": [
+    {
+      "at": "2026-12-30T04:05:26.208Z",
+      "title": "Serviço atualizado no Ubuntu",
+      "detail": "Migração 002 aplicada; API saudável e interface respondendo."
+    },
+    {
+      "at": "2026-12-30T04:05:26.208Z",
+      "title": "Papéis separados por campanha",
+      "detail": "Admin, Mestre habilitado e Jogador têm escopo global; cada campanha define seus próprios Mestres."
+    },
+    {
+      "at": "2026-12-30T04:05:26.208Z",
+      "title": "Temas movidos para o cabeçalho",
+      "detail": "Seletor de sol, meia-lua e lua cheia."
+    },
+    {
+      "at": "2026-12-30T04:05:26.208Z",
+      "title": "README, licença e processo de releases preparados",
+      "detail": "Catálogo local e PDFs foram mantidos fora da publicação."
+    }
+  ]
+}
