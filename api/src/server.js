@@ -7,7 +7,8 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { pool } from './db.js';
 import { runMigrations, seedAdmin } from './migrate.js';
-import { getRuleOptions } from './rules.js';
+import { systemsRouter } from './routes/systems.js';
+import { rollsRouter } from './routes/rolls.js';
 import { asyncRoute, enforceOrigin, loadCurrentUser, requireAuth } from './security.js';
 import { authRouter } from './routes/auth.js';
 import { adminRouter } from './routes/admin.js';
@@ -17,6 +18,7 @@ import { charactersRouter } from './routes/characters.js';
 import { sessionsRouter } from './routes/sessions.js';
 import { sharesRouter } from './routes/shares.js';
 import { privateNotesRouter } from './routes/private-notes.js';
+import { notebooksRouter } from './routes/notebooks.js';
 
 const PgStore = connectPgSimple(session);
 
@@ -58,11 +60,11 @@ export function createApp() {
   app.use('/api/campaigns', campaignsRouter);
   app.use('/api/characters', charactersRouter);
   app.use('/api', sessionsRouter);
+  app.use('/api', rollsRouter);
   app.use('/api', sharesRouter);
   app.use('/api', privateNotesRouter);
-  app.get('/api/rules/2024/character-options', requireAuth, asyncRoute(async (req, res) => {
-    res.json(await getRuleOptions());
-  }));
+  app.use('/api', notebooksRouter);
+  app.use('/api', systemsRouter);
   app.use('/api', (req, res) => {
     res.status(404).json({ error: { code: 'not_found', message: 'Rota não encontrada.' } });
   });

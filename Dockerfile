@@ -19,7 +19,7 @@ COPY --from=api-deps /app/api/node_modules ./api/node_modules
 COPY api/package.json ./api/package.json
 COPY api/src ./api/src
 COPY api/migrations ./api/migrations
-COPY data/ ./data/
+
 COPY --from=web-build /app/web/dist ./web/dist
 RUN addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app app && mkdir -p /app/uploads && chown -R app:app /app
 USER app

@@ -1,173 +1,194 @@
 {
   "project": "RPJOAO",
-  "updatedAt": "2026-12-30T04:05:26.208Z",
+  "updatedAt": "2026-12-30T18:48:20Z",
   "updateIntervalSeconds": 10,
   "items": [
     {
       "id": "R-001",
-      "title": "Cargos globais e papel por campanha",
-      "description": "Admin gerencia as contas e libera criação de campanhas. Cada mesa tem seus próprios Mestres e Jogadores.",
+      "title": "Cargos e papéis por campanha",
+      "description": "Admin gerencia contas; Mestre habilitado e Admin podem criar campanhas; papéis são independentes por campanha e a remoção de acesso precisa cortar a visualização após atualização.",
       "status": "user_review",
       "category": "Acesso",
       "phase": "MVP",
-      "owner": "Codex + agentes de backend e frontend",
-      "reviewBy": "Revisão interna concluída; aguardando teste do João",
-      "next": "Testar com duas contas e duas campanhas, promovendo e rebaixando sem alterar o cargo global.",
-      "updatedAt": "2026-12-30T04:05:26.208Z"
+      "owner": "Codex",
+      "reviewBy": "Revisão especializada aprovada; validação manual de promoção, rebaixamento e revogação pendente",
+      "next": "Testar promoção/rebaixamento e remoção do papel da campanha com contas separadas.",
+      "updatedAt": "2026-12-30T18:48:20Z"
     },
     {
       "id": "R-002",
-      "title": "Seletor dos três temas",
-      "description": "Sol, meia-lua e lua cheia no cabeçalho para Claro, Médio e Escuro.",
+      "title": "Sistema de jogo por campanha",
+      "description": "Campanhas e fichas registram sistema; D&D 2024 é a única opção habilitada.",
       "status": "user_review",
-      "category": "Interface",
+      "category": "Fundação",
       "phase": "MVP",
-      "owner": "Codex + agente frontend",
-      "reviewBy": "Build e revisão interna concluídos; aguardando avaliação do João",
-      "next": "Conferir posição, leitura e seleção em desktop e celular.",
-      "updatedAt": "2026-12-30T04:05:26.208Z"
+      "owner": "Codex",
+      "reviewBy": "Seleção de sistema passou por revisão especializada; teste manual de criação e persistência pendente",
+      "next": "Validar nova campanha e manter outros sistemas indisponíveis até terem regras próprias.",
+      "updatedAt": "2026-12-30T18:48:20Z"
     },
     {
       "id": "R-003",
-      "title": "Teste integrado do MVP",
-      "description": "Validar cadastro, campanhas, ficha do zero, sessões e conteúdo compartilhado.",
+      "title": "Design A — Mesa de aventura",
+      "description": "Design A e atualização de acesso no PlayerLiveTablePanel passaram por revisão especializada. Layout desktop/mobile e navegação aguardam teste manual; o runtime servido está desatualizado e sem deploy da versão consolidada.",
       "status": "user_review",
-      "category": "Validação",
+      "category": "Interface",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Checklist preparado pelo Codex",
-      "next": "Seguir docs/manual-test-checklist.md e registrar os ajustes encontrados.",
-      "updatedAt": "2026-12-30T04:05:26.208Z"
+      "reviewBy": "Juízes de design, API e bug hunter aprovaram; validação do usuário e deploy pendentes",
+      "next": "Publicar a versão consolidada; então testar desktop/mobile, acesso/revogação e atualização do painel.",
+      "updatedAt": "2026-12-30T18:48:20Z"
     },
     {
       "id": "R-004",
-      "title": "README, repositório público e roadmap visual",
-      "description": "Código público sob MIT, instruções de uso, processo de releases e quadro online.",
+      "title": "Rolagens públicas e privadas",
+      "description": "Rolagens públicas/privadas, cursor assinado, segurança e replay em ordem passaram pela revisão especializada; teste manual com várias contas ainda falta.",
       "status": "user_review",
-      "category": "Projeto",
-      "phase": "Fundação",
-      "owner": "Codex",
-      "reviewBy": "Revisão técnica e de conteúdo concluída; aguardando revisão do João",
-      "next": "Revisar README e a apresentação do roadmap.",
-      "updatedAt": "2026-12-30T04:05:26.208Z"
+      "category": "Mesa",
+      "phase": "MVP",
+      "owner": "João",
+      "reviewBy": "Juízes de API/segurança aprovaram; teste manual do usuário pendente",
+      "next": "Após deploy, conferir replay ordenado após reconectar, visibilidade privada e isolamento entre campanhas.",
+      "updatedAt": "2026-12-30T18:48:20Z"
     },
     {
       "id": "R-005",
-      "title": "Base do portal e criação de ficha",
-      "description": "Contas, campanhas, personagens e wizard de nível 1 com catálogo de regras por instalação.",
-      "status": "done",
-      "category": "Fundação",
-      "phase": "Fundação",
-      "owner": "Codex + agentes",
-      "reviewBy": "Build, migração e saúde do serviço verificados",
-      "next": "Validar o fluxo completo no primeiro teste.",
-      "updatedAt": "2026-12-30T04:05:26.208Z"
+      "title": "Escolha e acompanhamento de magias",
+      "description": "Seleções por classe/origem, uso, espaços/recursos e descansos passaram pela revisão especializada. Limites conhecidos: detailsStatus=draft; 38 entradas reviewNeeded; ID da escolha genérica de ferramenta de antecedente não é persistido, então Habilidoso não cruza a escolha exata.",
+      "status": "user_review",
+      "category": "Regras",
+      "phase": "MVP",
+      "owner": "Codex + juiz de regras",
+      "reviewBy": "Juiz de regras aprovou os fluxos; validação manual pendente e catálogo ainda incompleto",
+      "next": "Após deploy, testar persistência de ritual, escolhas distintas de Habilidoso e Recuperação Arcana após descanso.",
+      "updatedAt": "2026-12-30T18:48:20Z"
     },
     {
       "id": "R-006",
-      "title": "Sessões e compartilhamentos",
-      "description": "Cronômetro, histórico manual de eventos e publicações de texto ou imagem para a campanha.",
-      "status": "done",
-      "category": "Mestre",
+      "title": "Caderno por personagem",
+      "description": "Modos livro/cards, caderno inteiro ou páginas compartilháveis e revogação explícita.",
+      "status": "user_review",
+      "category": "Personagens",
       "phase": "MVP",
-      "owner": "Codex + agentes",
-      "reviewBy": "Implementação e serviço verificados",
-      "next": "Confirmar com uma conta Mestre e uma Jogador.",
-      "updatedAt": "2026-12-30T04:05:26.208Z"
+      "owner": "João",
+      "reviewBy": "Juiz de fluxo/permissões aprovou compartilhamento e revogação; teste manual pendente",
+      "next": "Testar com usuários e fichas diferentes.",
+      "updatedAt": "2026-12-30T18:48:20Z"
     },
     {
       "id": "R-007",
-      "title": "Busca de magias",
-      "description": "Catálogo pesquisável com filtros, detalhes e vínculo às fichas.",
-      "status": "planned",
-      "category": "Regras",
-      "phase": "Depois do MVP",
-      "owner": "Codex",
-      "reviewBy": "Aguardando definição de fonte e licença dos dados",
-      "next": "Definir campos e filtros antes de carregar conteúdo.",
-      "updatedAt": "2026-12-30T04:05:26.208Z"
+      "title": "Criação, inclusão e remoção de personagens",
+      "description": "Criação do zero e inclusão de personagem existente. Jogador remove o próprio rascunho; Mestre remove personagem da própria campanha.",
+      "status": "user_review",
+      "category": "Personagens",
+      "phase": "MVP",
+      "owner": "João",
+      "reviewBy": "Juiz de permissões aprovou exclusão e seleção de sistema; teste manual pendente",
+      "next": "Validar bloqueio para usuário e Mestre sem permissão.",
+      "updatedAt": "2026-12-30T18:48:20Z"
     },
     {
       "id": "R-008",
-      "title": "Catálogo de monstros",
-      "description": "Pesquisa e filtros úteis ao mestre. O material digitalizado exige OCR e conferência.",
+      "title": "Sessão, histórico e publicações",
+      "description": "Cronômetro, histórico de sessão, texto e imagens visíveis aos participantes da campanha.",
+      "status": "user_review",
+      "category": "Mestre",
+      "phase": "MVP",
+      "owner": "João",
+      "reviewBy": "Fluxo aprovado; teste manual de sessão/imagem pendente",
+      "next": "Testar duração, histórico e imagem em outra conta participante.",
+      "updatedAt": "2026-12-30T18:48:20Z"
+    },
+    {
+      "id": "R-009",
+      "title": "Auditoria completa do catálogo de magias",
+      "description": "Catálogo completo não auditado: 38 entradas têm reviewNeeded e detailsStatus permanece draft. Isso limita a cobertura declarada, sem bloquear os fluxos de magia aprovados.",
+      "status": "planned",
+      "category": "Regras",
+      "phase": "Depois do MVP",
+      "owner": "Codex + juiz de regras",
+      "reviewBy": "Auditoria integral dos dados ainda não concluída; não declarar cobertura completa",
+      "next": "Revisar as entradas sinalizadas antes de declarar o catálogo integralmente auditado.",
+      "updatedAt": "2026-12-30T18:48:20Z"
+    },
+    {
+      "id": "R-010",
+      "title": "Busca geral de magias",
+      "description": "Pesquisa e filtros além das escolhas de magia configuradas para a ficha.",
       "status": "planned",
       "category": "Regras",
       "phase": "Depois do MVP",
       "owner": "Codex",
-      "reviewBy": "Aguardando desenho do catálogo",
-      "next": "Definir modelo e validação sem publicar páginas ou imagens do livro.",
-      "updatedAt": "2026-12-30T04:05:26.208Z"
-    },
-    {
-      "id": "R-009",
-      "title": "Progressão de personagem",
-      "description": "Avanço de nível, escolhas de classe, subclasses, recursos e preparação de magia.",
-      "status": "planned",
-      "category": "Personagens",
-      "phase": "Depois do MVP",
-      "owner": "Codex",
-      "reviewBy": "Aguardando priorização após teste de nível 1",
-      "next": "Mapear estados e escolhas de uma classe.",
-      "updatedAt": "2026-12-30T04:05:26.208Z"
-    },
-    {
-      "id": "R-010",
-      "title": "Rolagens compartilhadas e combate",
-      "description": "Resultado calculado no servidor, histórico e sincronização de rolagens com visual de dados.",
-      "status": "planned",
-      "category": "Mesa",
-      "phase": "Depois do MVP",
-      "owner": "Codex",
-      "reviewBy": "Pesquisa de bibliotecas feita; precisa validar segurança e celular",
-      "next": "Definir protocolo autoritativo e testar animação isolada.",
-      "updatedAt": "2026-12-30T04:05:26.208Z"
+      "reviewBy": "Aguardando revisão do catálogo e definição dos filtros",
+      "next": "Definir campos e experiência após o teste do fluxo da ficha.",
+      "updatedAt": "2026-12-30T18:48:20Z"
     },
     {
       "id": "R-011",
-      "title": "Ferramentas ampliadas do mestre",
-      "description": "Encontros, iniciativa, NPCs e ferramentas de preparação de campanha.",
+      "title": "Outros sistemas de RPG",
+      "description": "Adicionar sistemas com modelos próprios de ficha, criação, magia e descanso.",
+      "status": "planned",
+      "category": "Fundação",
+      "phase": "Depois do MVP",
+      "owner": "Codex",
+      "reviewBy": "Somente D&D 2024 está habilitado hoje",
+      "next": "Escolher sistema e mapear regras antes de disponibilizá-lo.",
+      "updatedAt": "2026-12-30T18:48:20Z"
+    },
+    {
+      "id": "R-012",
+      "title": "Monstros e ferramentas do Mestre",
+      "description": "Catálogo de monstros, encontros, NPCs, iniciativa e preparação de campanha.",
       "status": "planned",
       "category": "Mestre",
       "phase": "Depois do MVP",
       "owner": "Codex",
-      "reviewBy": "Aguardando priorização com o usuário",
-      "next": "Escolher o próximo fluxo após o primeiro teste.",
-      "updatedAt": "2026-12-30T04:05:26.208Z"
+      "reviewBy": "Aguardando prioridade e dados licenciados/revisados",
+      "next": "Escolher primeiro fluxo do Mestre após teste.",
+      "updatedAt": "2026-12-30T18:48:20Z"
     },
     {
-      "id": "R-012",
-      "title": "Notificações, exportação e backups",
-      "description": "Ajudar grupos a acompanhar mudanças e recuperar dados de campanha.",
+      "id": "R-013",
+      "title": "Progressão, notificações e recuperação",
+      "description": "Avanço de nível, opções posteriores, notificações, exportação e backups restauráveis.",
       "status": "planned",
       "category": "Operação",
       "phase": "Depois do MVP",
       "owner": "Codex",
-      "reviewBy": "Aguardando requisitos de privacidade e operação",
-      "next": "Definir retenção, destino e restauração.",
-      "updatedAt": "2026-12-30T04:05:26.208Z"
+      "reviewBy": "Aguardando requisitos após validação do MVP",
+      "next": "Separar requisitos de jogo dos requisitos de operação.",
+      "updatedAt": "2026-12-30T18:48:20Z"
+    },
+    {
+      "id": "R-014",
+      "title": "Documentação do MVP",
+      "description": "README, escopo, checklist e roadmap alinhados ao código de trabalho e às pendências.",
+      "status": "user_review",
+      "category": "Projeto",
+      "phase": "MVP",
+      "owner": "João",
+      "reviewBy": "Atualização concluída; revisão do conteúdo pendente",
+      "next": "Revisar o escopo e seguir o checklist antes de aprovar o MVP.",
+      "updatedAt": "2026-12-30T18:48:20Z"
     }
   ],
   "activity": [
     {
-      "at": "2026-12-30T04:05:26.208Z",
-      "title": "Serviço atualizado no Ubuntu",
-      "detail": "Migração 002 aplicada; API saudável e interface respondendo."
+      "at": "2026-12-30T18:48:20Z",
+      "title": "Juízes especializados aprovaram os fluxos",
+      "detail": "Design, permissões de caderno/personagens/sistema, magia/descansos e rolagens/replay aprovados; teste manual do usuário segue pendente."
     },
     {
-      "at": "2026-12-30T04:05:26.208Z",
-      "title": "Papéis separados por campanha",
-      "detail": "Admin, Mestre habilitado e Jogador têm escopo global; cada campanha define seus próprios Mestres."
+      "at": "2026-12-30T18:48:20Z",
+      "title": "Runtime ainda não atualizado",
+      "detail": "O serviço ativo está desatualizado em relação ao código consolidado e ainda não recebeu deploy; não houve validação manual."
     },
     {
-      "at": "2026-12-30T04:05:26.208Z",
-      "title": "Temas movidos para o cabeçalho",
-      "detail": "Seletor de sol, meia-lua e lua cheia."
-    },
-    {
-      "at": "2026-12-30T04:05:26.208Z",
-      "title": "README, licença e processo de releases preparados",
-      "detail": "Catálogo local e PDFs foram mantidos fora da publicação."
+      "at": "2026-12-30T18:48:20Z",
+      "title": "Limites de cobertura documentados",
+      "detail": "38 magias seguem reviewNeeded com detailsStatus=draft; ID genérico de ferramenta não é salvo para comparação de Habilidoso; PDF do Manual dos Monstros é imagem-only e não auditado; só D&D 2024 habilitado."
     }
-  ]
+  ],
+  "runtimeStatus": "stale_un_deployed",
+  "runtimeNote": "O runtime servido está desatualizado em relação ao código consolidado; não foi feito deploy. Nenhum teste manual foi executado."
 }

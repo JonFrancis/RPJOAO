@@ -49,13 +49,14 @@ adminRouter.patch('/users/:userId/role', asyncRoute(async (req, res) => {
 
 adminRouter.get('/campaigns', asyncRoute(async (req, res) => {
   const result = await pool.query(
-    `SELECT c.id, c.name, c.description, c.created_at AS "createdAt",
-            json_build_object('id', owner.id, 'displayName', owner.display_name) AS master,
+    `SELECT c.id, c.name, c.description, c.system_id AS "systemId", game_system.name AS "systemName",
+            c.minimum_ability_score AS "minimumAbilityScore", c.created_at AS "createdAt", json_build_object('id', owner.id, 'displayName', owner.display_name) AS master,
             (SELECT count(*)::int FROM campaign_members cm WHERE cm.campaign_id = c.id) AS "memberCount",
             (SELECT count(*)::int FROM characters ch WHERE ch.campaign_id = c.id) AS "characterCount",
             (SELECT json_build_object('id', s.id, 'startedAt', s.started_at)
                FROM campaign_sessions s WHERE s.campaign_id = c.id AND s.ended_at IS NULL LIMIT 1) AS "activeSession"
        FROM campaigns c JOIN users owner ON owner.id = c.owner_id
+       JOIN game_systems game_system ON game_system.id = c.system_id
       ORDER BY c.created_at DESC`
   );
   res.json({ campaigns: result.rows.map((row) => ({ ...row, role: 'GM' })) });

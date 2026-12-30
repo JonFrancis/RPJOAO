@@ -29,7 +29,7 @@ This contract is for the first server-backed version. Use same-origin JSON APIs 
 ## Campaigns
 
 - GET /api/campaigns -> campaigns the current user belongs to; Admin receives all.
-- POST /api/campaigns -> { name, description? }; GM or Admin only.
+- POST /api/campaigns -> { name, description?, systemId }; GM or Admin only. systemId must identify an enabled system with a loaded provider.
 - GET /api/campaigns/:campaignId -> campaign, members, characters visible in that campaign, current session and latest shared posts.
 - POST /api/campaigns/:campaignId/members -> { username }; GM/Admin only, existing user only.
 - PATCH /api/campaigns/:campaignId/members/:userId/role -> { role: "GM" | "PLAYER" }; campaign GM/Admin only; owner remains GM.
@@ -38,15 +38,16 @@ This contract is for the first server-backed version. Use same-origin JSON APIs 
 ## Characters
 
 - GET /api/characters -> characters owned by the current user across campaigns.
-- POST /api/characters -> { campaignId, name, level: 1, creationData }; creates a draft.
-- GET /api/characters/:characterId -> sheet, structured creation data and the saved abilityRollSet (or null if not rolled yet).
-- PATCH /api/characters/:characterId -> { name?, creationData?, completed? }; owner or campaign GM/Admin.
+- POST /api/characters -> { campaignId, name, level?, completed?, creationData, playState? }; creates a draft by default. A supplied playState is accepted only for a manual import and is checked against class/level maxima.
+- GET /api/characters/:characterId -> { character, systemId, creationData, spellChoices, playState, sheet, abilityRollSet }. spellChoices mirrors creationData.spellChoices.
+- PATCH /api/characters/:characterId -> { name?, creationData?, completed?, level? }; owner or campaign GM/Admin. playState is changed through the rest/spell/resource endpoints.
 - POST /api/characters/ability-rolls -> { characterId, method: "4d6-drop-lowest" }; server returns a saved roll set with six groups of four die values and six kept totals. The player later assigns totals to abilities. Only one set is generated for a given draft unless an Admin explicitly resets it.
 - Roll method choices in the wizard: 4d6 drop lowest, standard array, point buy. The server validates assignments and point-buy budget using versioned rule data.
 
 ## Sessions and shared content
 
 - GET /api/campaigns/:campaignId/sessions
+- POST /api/campaigns/:campaignId/rolls -> { expression, reason, visibility?, characterId?, mode? }; the server generates and persists each roll. GET /api/campaigns/:campaignId/rolls returns the feed. GET /api/campaigns/:campaignId/rolls/stream emits event: roll, listens before replaying recent rows or rows after Last-Event-ID, deduplicates roll IDs per stream, and checks current membership/GM role before each event. Players receive public rolls only.
 - POST /api/campaigns/:campaignId/sessions/start -> starts the campaign session if none is active.
 - POST /api/campaigns/:campaignId/sessions/:sessionId/end -> ends the active session.
 - POST /api/campaigns/:campaignId/sessions/:sessionId/events -> { kind: "note" | "xp" | "encounter", text, amount? }; GM/Admin only.
@@ -62,7 +63,7 @@ This contract is for the first server-backed version. Use same-origin JSON APIs 
 - Campaign GMs can manage their campaign roster and characters.
 - A global GM or Admin may create campaigns; campaign membership determines abilities inside each campaign.
 - Admin can assign global ADMIN, GM or PLAYER roles. Global changes do not rewrite campaign membership roles; campaign owner cannot be demoted from GM.
-- MVP updates can use normal HTTP refresh/polling. No websocket dependency or animated shared dice is part of this contract.
+- Non-dice MVP updates can use normal HTTP refresh/polling. Shared dice use authenticated Server-Sent Events; no WebSocket dependency is required.
 
 ## Rules options endpoint
 
@@ -94,3 +95,16 @@ The API returns only the fields allowed for the caller. A player receives only t
 - Character creation maps: abilityAssignments is keyed by STR/DEX/CON/INT/WIS/CHA; equipmentChoices and classChoices are string or string-array values keyed by choice ID.
 - Sheet savingThrows and skills are arrays of { id, name, modifier, proficient, expertise? }. Equipment is [{ name, quantity, notes? }]. Spell tracking is a string field spellNotes for the first version.
 - GET /api/campaigns/:campaignId/sessions returns { sessions: SessionSummary[] }; each session includes events: SessionEvent[].
+
+
+## System-aware spell selection and play state
+
+- GET /api/systems -> enabled systems whose provider data is loaded.
+- GET /api/rules/systems/:systemId/character-options -> options from the system provider. /api/rules/2024/character-options remains a compatibility alias.
+- GET /api/rules/systems/:systemId/spells -> { systemId, providerKey, rulesVersion, dataAvailable, selectionStatus, detailsStatus, spells }. Only the separately reviewed selection projection is served: each spell has { id, name, level, school, classes, sourcePage }. selectionStatus is approved; detailsStatus stays draft. The route does not return draft summaries, damage or saving-throw details.
+- creationData.originFeatIds is the authoritative selected feat array. The background feat is first; Human includes the additional feat granted by Versatile as a second item. originFeatId remains the first-item compatibility alias.
+- creationData.spellChoices has { classCantrips?: string[], classPreparedSpells?: string[], wizardSpellbook?: string[], grants?: Record<string,string[]>, spellcastingAbilities?: Record<string,'INT'|'WIS'|'CHA'> }. Each grant block for an origin feat uses a stable key such as magic-initiate-cleric:magic-initiate-cantrips; its ability choice uses magic-initiate-cleric:magic-initiate-ability. Class-level counts, allowed lists, slot circles and grant choices come from provider metadata. Completed guided sheets require all applicable choices. Manual imports may omit them; any submitted choices are still validated.
+- PlayState v1 is server-owned: { version, hitPoints:{current,maximum,temporary}, exhaustion, abilityScoreReductions, hitDice:{[classId]:{die,total,spent}}, slots:{normal:{[level]:{max,expended}},pact:{level,max,expended}|null}, uses:{[resourceId]:{max,expended}}, spellCast:[...], activeEffects:[...], lastRestType }. New character imports may provide validated current values; clients cannot patch slot/resource counters directly.
+- POST /api/characters/:characterId/spells/use -> { spellId, castingLevel, pool:'normal'|'pact'|'free'|'cantrip', grantId? }; server verifies that the spell is selected/prepared or granted, consumes the specified authoritative pool and returns { playState, cast }. Warlock pact slots are distinct from normal slots.
+- POST /api/characters/:characterId/rest -> { type:'short'|'long', hitDiceSpent:number[] }; each hit die is its size (duplicates represent multiple dice). Short Rest requires at least 1 current HP. Long Rest requires an empty hitDiceSpent array and a fresh campaign GM/Admin authorization; the GM-triggered response includes rest.rulesReminder with the 16 in-game-hour minimum since the previous Long Rest. The server does not infer this interval from wall-clock time. It rolls short-rest healing, applies provider-defined recovery, and returns { playState, rest:{ type, hitDiceRolls, hitPointsRecovered, slotsRecovered, resourcesRecovered, completedAt, rulesReminder? } }. Long Rest starts at 1+ HP, restores HP and spent dice, reduces Exhaustion by one, clears tracked ability-score reductions and temporary HP, and resets only provider-defined resources. Short Rest restores Pact Magic slots and resources marked for Short Rest.
+- POST /api/characters/:characterId/resources/use -> { resourceId, ...effect-specific fields }; currently supports Wizard Arcane Recovery, server-rolled Aasimar Healing Hands, Orc Adrenaline Rush and Relentless Endurance, plus provider effects stored as active effects when a duration is defined.

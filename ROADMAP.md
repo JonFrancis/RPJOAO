@@ -1,40 +1,36 @@
 # Roadmap RPJOAO
 
-O [roadmap visual](https://jonfrancis.github.io/RPJOAO/) apresenta o mesmo quadro que docs/roadmap.json. O site consulta o arquivo publicado a cada 10 segundos; mudanças aparecem depois de um deploy do GitHub Pages.
+O [roadmap visual](https://jonfrancis.github.io/RPJOAO/) apresenta o quadro de [docs/roadmap.json](docs/roadmap.json). A página atualiza após publicar o JSON no GitHub Pages. O runtime atualmente servido está desatualizado em relação ao código consolidado e ainda não recebeu deploy.
 
 ## Estados
 
 - **Concluído** — implementação e verificações internas terminaram.
-- **Em andamento** — trabalho ativo.
-- **Revisão interna** — revisão técnica ou visual pelo Codex/agentes.
-- **Aguardando João** — depende de teste, preferência ou validação do usuário.
-- **Planejado** — fase posterior, sujeita a prioridade.
+- **Em andamento** — correção identificada ainda está sendo feita.
+- **Revisão interna** — revisão técnica/visual ativa.
+- **Aguardando João** — pronto para teste ou decisão do usuário.
+- **Planejado** — fase posterior.
 - **Bloqueado** — falta decisão ou dependência.
 
-Revisão interna e validação do João são etapas distintas. Cada tarefa indica responsável, revisão e próximo passo.
+## MVP em validação
 
-## Agora: MVP
+- Cargos globais Admin/Mestre habilitado/Jogador e papéis Mestre/Jogador por campanha; revisão especializada aprovada, validação manual de promoção, rebaixamento e revogação pendente.
+- Sistema registrado em cada campanha; D&D 2024 é o único habilitado.
+- Fichas: criação guiada do zero, inclusão de personagem existente e remoções autorizadas.
+- Design A “Mesa de aventura”: juízes de design e acesso aprovaram navegação à esquerda, painel real e atalhos móveis; PV/CA/iniciativa/deslocamento só na Visão geral. Teste manual desktop/celular e atualização de acesso pendentes.
+- Sessão, cronômetro, histórico, imagem/texto e rolagens animadas. Cursor assinado, replay em ordem e privacidade passaram pela revisão especializada; teste manual está pendente.
+- Magias por classe/origem, uso, espaços/recursos e descansos passaram pela revisão especializada; teste manual pendente. **Dados incompletos:** `detailsStatus: draft`, 38 entradas `reviewNeeded`.
+- Caderno por personagem, modo livro/cards, compartilhar caderno ou página e revogar passaram por revisão especializada; teste manual pendente.
+- Limitações: escolha genérica de ferramenta de antecedente não persiste o ID, então Habilidoso não consegue cruzar a escolha exata; o PDF do Manual dos Monstros é image-only e ainda não foi auditado. Só D&D 2024 está habilitado.
+- README, escopo e roteiro manual atualizados.
 
-- Cargos globais Admin, Mestre habilitado e Jogador; papéis de Mestre/Jogador independentes por campanha — implantado, aguardando teste.
-- Seletor compacto de temas Claro, Médio e Escuro — implementado, aguardando revisão visual.
-- Teste integrado de cadastro, campanha, ficha, sessões e compartilhamentos — aguardando roteiro manual.
-- README, repositório público, primeira release e site do roadmap — aguardando revisão do João.
-
-## Base entregue
-
-- Cadastro, login e configuração inicial de administrador.
-- Campanhas, elenco e área de personagens.
-- Assistente de ficha de nível 1, com dados de regras configurados por instalação.
-- Sessões, histórico manual e publicações de texto/imagem.
-- Temas por conta e instalação Docker Compose no Ubuntu.
+Os pareceres especializados foram aprovados; nenhum teste manual do usuário foi feito ainda. O runtime está desatualizado e sem deploy da versão consolidada. Após o deploy, siga o [checklist de validação manual](docs/manual-test-checklist.md).
 
 ## Depois do MVP
 
-1. Pesquisa de magias.
-2. Catálogo de monstros com OCR e validação do material digitalizado.
-3. Avanço de nível, escolhas de classe e recursos adicionais.
-4. Combate e rolagens compartilhadas com animação de dados.
-5. Ferramentas de mestre para encontros, iniciativa e NPCs.
-6. Notificações, exportação e backups com recuperação.
+1. Concluir revisão das 38 entradas sinalizadas e detalhes do catálogo; adicionar busca geral.
+2. Habilitar outros sistemas com ficha e regras próprias.
+3. Avanço de nível, subclasses, multiclasse e recursos ainda não cobertos.
+4. Catálogo de monstros, encontros, NPCs e ferramentas ampliadas do Mestre. O PDF do Manual dos Monstros é image-only e ainda não foi auditado.
+5. Notificações, exportação e backups com recuperação.
 
-Atualize docs/roadmap.json junto com cada mudança de status. Pushes em main publicam a página; o navegador busca o status novo automaticamente.
+Mantenha [docs/roadmap.json](docs/roadmap.json) alinhado. A página visual muda depois que o JSON atualizado for publicado.

@@ -1,0 +1,262 @@
+.notebook-page,
+.notebook-book,
+.notebook-paper,
+.notebook-board-wrap {
+  min-width: 0;
+}
+
+.notebook-toolbar {
+  gap: .7rem;
+}
+
+.notebook-index-item {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notebook-view-nav > button,
+.notebook-index-item,
+.notebook-page-controls > button {
+  min-height: 44px;
+}
+
+.notebook-load-error-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+
+.notebook-load-error-actions > button {
+  min-height: 44px;
+}
+
+.notebook-save-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+
+.notebook-save-error > span {
+  min-width: min(100%, 15rem);
+  overflow-wrap: anywhere;
+}
+
+.notebook-board {
+  position: relative;
+  width: 100%;
+  height: min(78vh, 860px);
+  min-height: 680px;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.notebook-card {
+  box-sizing: border-box;
+  left: min(var(--card-x, 0%), calc(100% - min(295px, 30%)));
+  top: min(var(--card-y, 0%), calc(100% - 220px));
+  width: min(295px, 30%);
+  height: 220px;
+  max-height: calc(100% - 1rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.notebook-card-grip {
+  z-index: 1;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: none;
+}
+
+.notebook-card-summary {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: .45rem;
+  width: 100%;
+  min-height: 100%;
+  padding: .1rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notebook-card-summary strong {
+  padding-right: 2.6rem;
+  overflow-wrap: anywhere;
+}
+
+.notebook-card-summary > span {
+  max-height: none;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+
+.notebook-card input,
+.notebook-card textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+}
+
+.notebook-card textarea {
+  flex: 1;
+  min-height: 76px;
+  resize: vertical;
+}
+
+.notebook-card-move {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  padding-top: .35rem;
+}
+
+.notebook-card-move button {
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.notebook-card-summary:focus-visible,
+.notebook-card-grip:focus-visible,
+.notebook-card-move button:focus-visible,
+.notebook-index-item:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .notebook-page {
+    padding-bottom: 1rem;
+  }
+
+  .notebook-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .notebook-heading {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .notebook-save-state {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .notebook-view-nav {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .notebook-create-actions {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .notebook-create-actions > button {
+    flex: 1 1 9rem;
+    min-height: 44px;
+  }
+
+  .notebook-book {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .55rem;
+  }
+
+  .notebook-page-index {
+    position: static;
+    max-height: 150px;
+    overflow-y: auto;
+    padding: .3rem 0 .55rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .notebook-paper {
+    min-height: 68vh;
+    padding: 1rem;
+  }
+
+  .notebook-page-controls {
+    flex-wrap: wrap;
+  }
+
+  .notebook-page-controls > button {
+    flex: 1 1 7rem;
+  }
+
+  .notebook-title-input,
+  .notebook-content-input {
+    font-size: 16px;
+  }
+
+  .notebook-board {
+    height: 780px;
+    min-height: 780px;
+    overflow: hidden;
+  }
+
+  .notebook-card {
+    left: min(var(--card-x, 0%), calc(100% - min(250px, 72%)));
+    top: min(var(--card-y, 0%), calc(100% - 210px));
+    width: min(250px, 72%);
+    height: 210px;
+    max-height: calc(100% - 1rem);
+    padding: .7rem;
+  }
+
+  .notebook-card input,
+  .notebook-card textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .notebook-card-move {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(44px, 1fr));
+    width: 100%;
+    min-width: 0;
+    gap: .45rem;
+  }
+
+  .notebook-card-move button {
+    width: auto;
+  }
+
+  .notebook-share-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .notebook-share-form > button,
+  .notebook-grant-row > button {
+    min-height: 44px;
+  }
+
+  .notebook-grant-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notebook-card {
+    scroll-behavior: auto;
+  }
+}

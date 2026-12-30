@@ -89,9 +89,11 @@ export function enforceOrigin(req, res, next) {
 
 export async function campaignAccess(user, campaignId) {
   const result = await pool.query(
-    `SELECT c.id, c.owner_id AS "ownerId", c.name, c.description, c.created_at AS "createdAt",
-            cm.role AS "memberRole"
-       FROM campaigns c LEFT JOIN campaign_members cm ON cm.campaign_id = c.id AND cm.user_id = $2
+    `SELECT c.id, c.owner_id AS "ownerId", c.name, c.description,
+            c.system_id AS "systemId", game_system.name AS "systemName", game_system.provider_key AS "providerKey",
+            c.minimum_ability_score AS "minimumAbilityScore", c.created_at AS "createdAt", cm.role AS "memberRole"
+       FROM campaigns c JOIN game_systems game_system ON game_system.id = c.system_id
+       LEFT JOIN campaign_members cm ON cm.campaign_id = c.id AND cm.user_id = $2
       WHERE c.id = $1`,
     [campaignId, user.id]
   );

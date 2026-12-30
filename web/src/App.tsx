@@ -1,20 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import './App.css';
 import { apiRequest, jsonBody } from './lib/api';
 import type { Theme, User } from './lib/types';
 import { AdminView } from './views/AdminView';
 import { AuthView } from './views/AuthView';
 import { CharacterSheetView } from './views/CharacterSheetView';
+import { CharacterNotebookView, type NotebookNavigationGuard } from './views/CharacterNotebookView';
 import { CharacterWizard } from './views/CharacterWizard';
 import { DashboardView } from './views/DashboardView';
 import { SessionView } from './views/SessionView';
 
-type SheetTab = 'summary' | 'skills' | 'combat' | 'spells' | 'equipment' | 'notes';
+type SheetTab = 'summary' | 'skills' | 'combat' | 'spells' | 'equipment';
 type Route =
   | { page: 'dashboard' }
   | { page: 'session'; campaignId: string }
   | { page: 'sheet'; characterId: string; tab: SheetTab }
-  | { page: 'create'; campaignId?: string; characterId?: string }
+  | { page: 'notebook'; characterId: string; noteId?: string; from: 'dashboard' | 'sheet' }
+  | { page: 'create'; campaignId?: string; characterId?: string; manual?: boolean }
   | { page: 'admin' };
 
 const themeChoices: Array<{ id: Theme; label: string; icon: string }> = [
@@ -29,16 +31,28 @@ function parseRoute(): Route {
   if (path === '/admin') return { page: 'admin' };
   const session = path.match(/^\/campaign\/([^/]+)$/);
   if (session) return { page: 'session', campaignId: decodeURIComponent(session[1]) };
+  const notebook = path.match(/^\/character\/([^/]+)\/notes$/);
+  if (notebook) {
+    const queryParams = new URLSearchParams(query);
+    return { page: 'notebook', characterId: decodeURIComponent(notebook[1]), noteId: queryParams.get('note') || undefined, from: queryParams.get('from') === 'sheet' ? 'sheet' : 'dashboard' };
+  }
   const sheet = path.match(/^\/character\/([^/]+)$/);
   if (sheet) {
-    const tab = new URLSearchParams(query).get('tab') as SheetTab | null;
-    return { page: 'sheet', characterId: decodeURIComponent(sheet[1]), tab: tab ?? 'summary' };
+    const characterId = decodeURIComponent(sheet[1]);
+    const tabParam = new URLSearchParams(query).get('tab');
+    if (tabParam === 'notes') return { page: 'notebook', characterId, from: 'sheet' };
+    const tab: SheetTab =
+      tabParam === 'skills' || tabParam === 'combat' || tabParam === 'spells' || tabParam === 'equipment'
+        ? tabParam
+        : 'summary';
+    return { page: 'sheet', characterId, tab };
   }
   const create = path.match(/^\/create(?:\/([^/]+))?(?:\/([^/]+))?$/);
   if (create) return {
     page: 'create',
     campaignId: create[1] && create[1] !== '_' ? decodeURIComponent(create[1]) : undefined,
     characterId: create[2] ? decodeURIComponent(create[2]) : undefined,
+    manual: new URLSearchParams(query).get('mode') === 'manual',
   };
   return { page: 'dashboard' };
 }
@@ -47,12 +61,14 @@ function routeHash(route: Route): string {
   if (route.page === 'admin') return '#/admin';
   if (route.page === 'session') return `#/campaign/${encodeURIComponent(route.campaignId)}`;
   if (route.page === 'sheet') return `#/character/${encodeURIComponent(route.characterId)}?tab=${route.tab}`;
-  return `#/create/${route.campaignId ? encodeURIComponent(route.campaignId) : '_'}${route.characterId ? `/${encodeURIComponent(route.characterId)}` : ''}`;
+  if (route.page === 'notebook') return `#/character/${encodeURIComponent(route.characterId)}/notes?from=${route.from}${route.noteId ? `&note=${encodeURIComponent(route.noteId)}` : ''}`;
+  return `#/create/${route.campaignId ? encodeURIComponent(route.campaignId) : '_'}${route.characterId ? `/${encodeURIComponent(route.characterId)}` : ''}${route.manual ? '?mode=manual' : ''}`;
 }
 function pageTitle(route: Route) {
   if (route.page === 'admin') return 'Administração';
   if (route.page === 'session') return 'Sessão da campanha';
   if (route.page === 'sheet') return 'Ficha do personagem';
+  if (route.page === 'notebook') return 'Anotações';
   if (route.page === 'create') return 'Criação de personagem';
   return 'Suas campanhas';
 }
@@ -63,12 +79,157 @@ function App() {
   const [authReady, setAuthReady] = useState(false);
   const [bootstrapAvailable, setBootstrapAvailable] = useState(false);
   const [themeError, setThemeError] = useState('');
+  const routeRef = useRef(route);
+  routeRef.current = route;
+  const notebookGuardRef = useRef<NotebookNavigationGuard | null>(null);
+  const historyIndexRef = useRef(0);
+  const lastKnownHashRef = useRef('');
+  const navigationQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const pendingPopHashRef = useRef<string | null>(null);
+  const registerNotebookNavigationGuard = useCallback((guard: NotebookNavigationGuard | null) => {
+    notebookGuardRef.current = guard;
+  }, []);
+
+  function serializeNavigation<T>(action: () => Promise<T>): Promise<T> {
+    const operation = navigationQueueRef.current.then(() => action(), () => action());
+    navigationQueueRef.current = operation.then(() => undefined, () => undefined);
+    return operation;
+  }
 
   useEffect(() => {
-    const update = () => setRoute(parseRoute());
-    window.addEventListener('hashchange', update);
-    if (!window.location.hash) window.location.hash = '#/dashboard';
-    return () => window.removeEventListener('hashchange', update);
+    const stateIndex = (state: unknown): number | null => {
+      if (!state || typeof state !== 'object') return null;
+      const value = (state as Record<string, unknown>).__rpjoaoRouteIndex;
+      return typeof value === 'number' && Number.isInteger(value) ? value : null;
+    };
+    const stateAtIndex = (index: number) => {
+      const current = window.history.state;
+      const base = current && typeof current === 'object' ? current as Record<string, unknown> : {};
+      return { ...base, __rpjoaoRouteIndex: index };
+    };
+    const currentHash = () => window.location.hash || '#/dashboard';
+    const initialIndex = stateIndex(window.history.state) ?? 0;
+    const initialHash = currentHash();
+    if (!window.location.hash || stateIndex(window.history.state) === null) {
+      window.history.replaceState(stateAtIndex(initialIndex), '', initialHash);
+    }
+    historyIndexRef.current = initialIndex;
+    lastKnownHashRef.current = initialHash;
+
+    const commit = (nextRoute: Route, nextHash: string, nextIndex: number) => {
+      routeRef.current = nextRoute;
+      historyIndexRef.current = nextIndex;
+      lastKnownHashRef.current = nextHash;
+      setRoute(nextRoute);
+    };
+    const restorePop = async (previousHash: string, previousIndex: number, targetIndex: number, targetHash: string) => {
+      if (currentHash() !== targetHash) return;
+      const distance = previousIndex - targetIndex;
+      if (distance === 0) {
+        window.history.replaceState(stateAtIndex(previousIndex), '', previousHash);
+        lastKnownHashRef.current = previousHash;
+        return;
+      }
+      await new Promise<void>((resolve) => {
+        const finishOnRestore = () => {
+          if (currentHash() !== previousHash) return;
+          window.clearTimeout(fallback);
+          window.removeEventListener('popstate', finishOnRestore);
+          resolve();
+        };
+        const fallback = window.setTimeout(() => {
+          window.removeEventListener('popstate', finishOnRestore);
+          if (currentHash() === targetHash) {
+            window.history.replaceState(stateAtIndex(previousIndex), '', previousHash);
+            lastKnownHashRef.current = previousHash;
+          }
+          resolve();
+        }, 500);
+        window.addEventListener('popstate', finishOnRestore);
+        window.history.go(distance);
+      });
+    };
+    const handlePopState = () => {
+      const nextHash = currentHash();
+      const indexFromState = stateIndex(window.history.state);
+      pendingPopHashRef.current = nextHash === lastKnownHashRef.current ? null : nextHash;
+      void serializeNavigation(async () => {
+        if (currentHash() !== nextHash) return;
+        const previousRoute = routeRef.current;
+        const previousHash = lastKnownHashRef.current || routeHash(previousRoute);
+        const previousIndex = historyIndexRef.current;
+        const nextIndex = indexFromState ?? previousIndex - 1;
+        const nextRoute = parseRoute();
+        if (previousRoute.page !== 'notebook' || routeHash(previousRoute) === routeHash(nextRoute)) {
+          commit(nextRoute, nextHash, nextIndex);
+          return;
+        }
+        const guard = notebookGuardRef.current;
+        if (!guard) {
+          await restorePop(previousHash, previousIndex, nextIndex, nextHash);
+          return;
+        }
+        let allowed = false;
+        try {
+          allowed = await guard.flush();
+        } catch {
+          allowed = false;
+        }
+        if (currentHash() !== nextHash) return;
+        if (allowed) commit(nextRoute, nextHash, nextIndex);
+        else await restorePop(previousHash, previousIndex, nextIndex, nextHash);
+      }).catch(() => {});
+    };
+    const handleHashChange = () => {
+      const nextHash = currentHash();
+      if (pendingPopHashRef.current === nextHash) {
+        pendingPopHashRef.current = null;
+        return;
+      }
+      void serializeNavigation(async () => {
+        if (currentHash() !== nextHash || nextHash === lastKnownHashRef.current) return;
+        const previousRoute = routeRef.current;
+        const previousHash = lastKnownHashRef.current || routeHash(previousRoute);
+        const previousIndex = historyIndexRef.current;
+        const nextRoute = parseRoute();
+        const restoreHash = () => {
+          if (currentHash() !== nextHash) return;
+          window.history.replaceState(stateAtIndex(previousIndex), '', previousHash);
+          lastKnownHashRef.current = previousHash;
+        };
+        if (previousRoute.page !== 'notebook' || routeHash(previousRoute) === routeHash(nextRoute)) {
+          commit(nextRoute, nextHash, previousIndex);
+          return;
+        }
+        const guard = notebookGuardRef.current;
+        if (!guard) {
+          restoreHash();
+          return;
+        }
+        let allowed = false;
+        try {
+          allowed = await guard.flush();
+        } catch {
+          allowed = false;
+        }
+        if (currentHash() !== nextHash) return;
+        if (allowed) commit(nextRoute, nextHash, previousIndex);
+        else restoreHash();
+      }).catch(() => {});
+    };
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (routeRef.current.page !== 'notebook' || !notebookGuardRef.current?.hasPending()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
   }, []);
 
   useEffect(() => {
@@ -92,9 +253,33 @@ function App() {
     return () => { live = false; };
   }, []);
 
+  function requestNavigation(next: Route): Promise<boolean> {
+    return serializeNavigation(async () => {
+      const current = routeRef.current;
+      const currentHash = routeHash(current);
+      const nextHash = routeHash(next);
+      const startingLocationHash = window.location.hash || '#/dashboard';
+      if (current.page === 'notebook' && currentHash !== nextHash) {
+        const guard = notebookGuardRef.current;
+        if (!guard || !(await guard.flush())) return false;
+        if ((window.location.hash || '#/dashboard') !== startingLocationHash) return false;
+      }
+      if (currentHash !== nextHash) {
+        const nextIndex = historyIndexRef.current + 1;
+        const currentState = window.history.state;
+        const base = currentState && typeof currentState === 'object' ? currentState as Record<string, unknown> : {};
+        window.history.pushState({ ...base, __rpjoaoRouteIndex: nextIndex }, '', nextHash);
+        historyIndexRef.current = nextIndex;
+        lastKnownHashRef.current = nextHash;
+      }
+      routeRef.current = next;
+      setRoute(next);
+      return true;
+    });
+  }
+
   function navigate(next: Route) {
-    window.location.hash = routeHash(next);
-    setRoute(next);
+    void requestNavigation(next);
   }
 
   async function changeTheme(next: Theme) {
@@ -111,16 +296,15 @@ function App() {
   }
 
   async function logout() {
+    if (!(await requestNavigation({ page: 'dashboard' }))) return;
     try { await apiRequest<void>('/auth/logout', { method: 'POST' }); } catch { /* clear local view even if the network is unavailable */ }
     setUser(null);
-    setRoute({ page: 'dashboard' });
-    window.location.hash = '#/dashboard';
   }
 
   const theme = user?.theme ?? 'dark';
 
   return <div className="app-root" data-theme={theme}>
-    <div className="app-shell">
+    <div className={route.page === 'sheet' && user ? 'app-shell app-shell--player-sheet' : 'app-shell'}>
       {!authReady ? <div className="loading-card auth-loading">Conectando à mesa…</div> : !user ? <AuthView bootstrapAvailable={bootstrapAvailable} onSignedIn={(current) => { setUser(current); setBootstrapAvailable(false); navigate({ page: 'dashboard' }); }} /> : <>
         <header className="app-header">
           <div className="brand-block"><span className="brand-mark">RPJOAO</span><div className="campaign-meta"><h1 className="campaign-title serif">{pageTitle(route)}</h1><span className="character-header-sub">Olá, <strong>{user.displayName || user.username}</strong></span></div></div>
@@ -134,10 +318,11 @@ function App() {
           </div>
         </header>
         {themeError && <div className="inline-alert is-error" role="alert">{themeError}</div>}
-        {route.page === 'dashboard' && <DashboardView user={user} onOpenCharacter={(character) => navigate(character.completed ? { page: 'sheet', characterId: character.id, tab: 'summary' } : { page: 'create', campaignId: character.campaignId, characterId: character.id })} onCreateCharacter={(campaignId) => navigate({ page: 'create', campaignId })} onOpenSession={(campaignId) => navigate({ page: 'session', campaignId })} />}
-        {route.page === 'session' && <SessionView campaignId={route.campaignId} user={user} onBack={() => navigate({ page: 'dashboard' })} />}
-        {route.page === 'create' && <CharacterWizard campaignId={route.campaignId} characterId={route.characterId} onCancel={() => navigate({ page: 'dashboard' })} onDone={(characterId) => navigate({ page: 'sheet', characterId, tab: 'summary' })} />}
-        {route.page === 'sheet' && <CharacterSheetView characterId={route.characterId} tab={route.tab} onTab={(tab) => navigate({ page: 'sheet', characterId: route.characterId, tab })} onBack={() => navigate({ page: 'dashboard' })} onContinueDraft={() => navigate({ page: 'create', characterId: route.characterId })} />}
+        {route.page === 'dashboard' && <DashboardView user={user} onOpenSharedNotebook={(entry) => navigate({ page: 'notebook', characterId: entry.characterId, noteId: entry.noteId ?? undefined, from: 'dashboard' })} onOpenCharacter={(character) => navigate(character.completed ? { page: 'sheet', characterId: character.id, tab: 'summary' } : { page: 'create', campaignId: character.campaignId, characterId: character.id })} onCreateCharacter={(campaignId) => navigate({ page: 'create', campaignId })} onAddExistingCharacter={() => navigate({ page: 'create', manual: true })} onOpenSession={(campaignId) => navigate({ page: 'session', campaignId })} />}
+        {route.page === 'session' && <SessionView campaignId={route.campaignId} user={user} onBack={() => navigate({ page: 'dashboard' })} onOpenCharacter={(character) => navigate(character.completed ? { page: 'sheet', characterId: character.id, tab: 'summary' } : { page: 'create', campaignId: character.campaignId, characterId: character.id })} />}
+        {route.page === 'create' && <CharacterWizard campaignId={route.campaignId} characterId={route.characterId} manual={route.manual} onCancel={() => navigate({ page: 'dashboard' })} onDone={(characterId) => navigate({ page: 'sheet', characterId, tab: 'summary' })} />}
+        {route.page === 'sheet' && <CharacterSheetView characterId={route.characterId} tab={route.tab} user={user} onTab={(tab) => navigate({ page: 'sheet', characterId: route.characterId, tab })} onBack={() => navigate({ page: 'dashboard' })} onOpenNotebook={() => navigate({ page: 'notebook', characterId: route.characterId, from: 'sheet' })} onContinueDraft={(manual) => navigate({ page: 'create', characterId: route.characterId, manual })} />}
+        {route.page === 'notebook' && <CharacterNotebookView characterId={route.characterId} focusNoteId={route.noteId} onRegisterNavigationGuard={registerNotebookNavigationGuard} onBack={() => navigate(route.from === 'sheet' ? { page: 'sheet', characterId: route.characterId, tab: 'summary' } : { page: 'dashboard' })} />}
         {route.page === 'admin' && user.role === 'ADMIN' && <AdminView currentUserId={user.id} onBack={() => navigate({ page: 'dashboard' })} />}
       </>}
     </div>

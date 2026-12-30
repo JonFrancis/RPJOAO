@@ -9,14 +9,15 @@ export function proficiencyBonus(level) {
 }
 
 export async function characterSummary(row) {
-  const options = await getRuleOptions();
   const creationData = row.creationData || row.creation_data || {};
+  const options = await getRuleOptions(row.providerKey ?? row.systemId ?? row.system_id ?? creationData.systemId ?? 'dnd-2024');
   const classOption = findOption(options, 'classes', creationData.classId);
   const backgroundOption = findOption(options, 'backgrounds', creationData.backgroundId);
   const speciesOption = findOption(options, 'species', creationData.speciesId);
   return {
     id: row.id,
     campaignId: row.campaignId ?? row.campaign_id,
+    systemId: row.systemId ?? row.system_id ?? creationData.systemId ?? null,
     campaignName: row.campaignName ?? row.campaign_name ?? null,
     name: row.name,
     owner: { id: row.ownerId ?? row.owner_id, displayName: row.ownerDisplayName ?? row.owner_display_name ?? null },
@@ -30,14 +31,17 @@ export async function characterSummary(row) {
 }
 
 export async function deriveSheet(row, rollSet = null) {
-  const options = await getRuleOptions();
   const data = row.creationData || row.creation_data || {};
+  const options = await getRuleOptions(row.providerKey ?? row.systemId ?? row.system_id ?? data.systemId ?? 'dnd-2024');
   const classOption = findOption(options, 'classes', data.classId);
   const speciesOption = findOption(options, 'species', data.speciesId);
   const backgroundOption = findOption(options, 'backgrounds', data.backgroundId);
-  const originFeatOption = findOption(options, 'originFeats', backgroundOption?.originFeatId);
+  const selectedOriginFeatIds = Array.isArray(data.originFeatIds) ? data.originFeatIds : [data.originFeatId ?? backgroundOption?.originFeatId].filter(Boolean);
+  const originFeatOptions = selectedOriginFeatIds.map((id) => findOption(options, 'originFeats', id)).filter(Boolean);
+  const originFeatOption = originFeatOptions[0] || findOption(options, 'originFeats', data.originFeatId ?? backgroundOption?.originFeatId);
+  const isManualImport = data.abilityMethod === 'manual';
   const preBonus = data.abilityAssignments || {};
-  const bonus = data.abilityIncreases ?? data.abilityBonuses ?? {};
+  const bonus = isManualImport ? {} : data.abilityIncreases ?? data.abilityBonuses ?? {};
   const abilityScores = {};
   const abilityModifiers = {};
   for (const key of ABILITY_KEYS) {
@@ -52,8 +56,8 @@ export async function deriveSheet(row, rollSet = null) {
   const hitDieRaw = classOption?.hitDie || data.hitDie || 8;
   const hitDie = Number(String(hitDieRaw).match(/[0-9]+/)?.[0]) || 8;
   const hpBonusPerLevel = Math.max(0, Number(speciesOption?.hitPointBonusPerLevel || 0))
-    + Math.max(0, Number(originFeatOption?.hitPointBonusPerLevel || 0));
-  const calculatedHp = conMod == null
+    + originFeatOptions.reduce((sum, feat) => sum + Math.max(0, Number(feat.hitPointBonusPerLevel || 0)), 0);
+  const calculatedHp = conMod == null || isManualImport
     ? null
     : Math.max(1, hitDie + conMod + hpBonusPerLevel * (Number(row.level) || 1));
   const baseSpeed = Number(speciesOption?.speed ?? data.speed ?? 30);
@@ -114,20 +118,43 @@ export async function deriveSheet(row, rollSet = null) {
     modifier: abilityModifiers[id] == null ? null : abilityModifiers[id] + (savingProf.has(id) ? profBonus : 0),
     proficient: savingProf.has(id),
   }));
-  const chosenSkills = new Set([
-    ...(data.skillIds || []),
-    ...(classOption?.skillProficiencies || []),
-    ...(backgroundOption?.skillProficiencies || []),
-  ]);
+  const chosenSkills = new Set(isManualImport
+    ? [
+      ...(Array.isArray(data.skillIds) ? data.skillIds : []),
+      ...(Array.isArray(data.classSkillIds) ? data.classSkillIds : []),
+    ]
+    : [
+      ...(data.skillIds || []),
+      ...(classOption?.skillProficiencies || []),
+      ...(backgroundOption?.skillProficiencies || []),
+    ]);
+  const classChoiceEffects = [];
+  const classChoiceBonuses = new Map();
+  const classChoices = data.classChoices && typeof data.classChoices === 'object' && !Array.isArray(data.classChoices) ? data.classChoices : {};
+  for (const choice of classOption?.levelOneChoices || []) {
+    const picked = classChoices[choice.id];
+    const pickedIds = Array.isArray(picked) ? picked : typeof picked === 'string' ? [picked] : [];
+    for (const option of choice.options || []) {
+      if (!option || typeof option !== 'object' || !pickedIds.includes(option.id)) continue;
+      for (const effect of option.effects || []) {
+        classChoiceEffects.push(effect);
+        if (effect.type === 'skillCheckBonus' && Array.isArray(effect.skills)) {
+          const rawBonus = abilityModifiers[String(effect.ability || '').toUpperCase()];
+          const bonus = Math.max(Number(effect.minimum || 0), Number.isInteger(rawBonus) ? rawBonus : 0);
+          for (const skillId of effect.skills) classChoiceBonuses.set(skillId, (classChoiceBonuses.get(skillId) || 0) + bonus);
+        }
+      }
+    }
+  }
   const skills = (options.skills || []).map((skill) => {
     const proficient = chosenSkills.has(skill.id);
     const base = abilityModifiers[String(skill.ability || '').toUpperCase()];
-    return { id: skill.id, name: skill.name, modifier: base == null ? null : base + (proficient ? profBonus : 0), proficient };
+    const extra = classChoiceBonuses.get(skill.id) || 0;
+    return { id: skill.id, name: skill.name, modifier: base == null ? null : base + (proficient ? profBonus : 0) + extra, proficient };
   });
   const perceptionModifier = skills.find((skill) => skill.id === 'perception')?.modifier;
   const passivePerception = Number.isInteger(perceptionModifier) ? 10 + perceptionModifier : null;
-  const alertInitiativeBonus = originFeatOption?.initiativeBonus === 'proficiency'
-    || originFeatOption?.id === 'alert'
+  const alertInitiativeBonus = originFeatOptions.some((feat) => feat.initiativeBonus === 'proficiency' || feat.id === 'alert')
     ? profBonus
     : 0;
   const equipmentSelections = data.equipmentChoices && typeof data.equipmentChoices === 'object' && !Array.isArray(data.equipmentChoices)
@@ -147,20 +174,38 @@ export async function deriveSheet(row, rollSet = null) {
         ...(typeof item.notes === 'string' && item.notes.trim() ? { notes: item.notes.trim().slice(0, 500) } : {}),
       }))
     : [];
+  const featureMetadata = (feature, category) => ({
+    id: feature.id,
+    name: feature.name,
+    summary: typeof feature.summary === 'string' ? feature.summary : '',
+    sourcePage: Number.isInteger(feature.sourcePage) ? feature.sourcePage : null,
+    category,
+    ...(category === 'species'
+      ? { choiceSummary: typeof feature.choiceSummary === 'string' ? feature.choiceSummary : '' }
+      : {}),
+  });
+  const features = [
+    ...((classOption?.levelOneFeatures || []).map((feature) => featureMetadata(feature, 'class'))),
+    ...((speciesOption?.traits || []).map((feature) => featureMetadata(feature, 'species'))),
+    ...originFeatOptions.map((feature) => featureMetadata(feature, 'origin-feat')),
+  ];
+  const playHitPoints = row.playState?.hitPoints || row.play_state?.hitPoints || {};
 
   return {
     abilityScores,
     abilityModifiers,
     savingThrows,
     skills,
-    hitPoints: { current: data.hitPoints?.current ?? calculatedHp, maximum: data.hitPoints?.maximum ?? calculatedHp, temporary: data.hitPoints?.temporary ?? 0 },
+    features,
+    choiceEffects: classChoiceEffects,
+    hitPoints: { current: playHitPoints.current ?? data.hitPoints?.current ?? calculatedHp, maximum: playHitPoints.maximum ?? data.hitPoints?.maximum ?? calculatedHp, temporary: playHitPoints.temporary ?? data.hitPoints?.temporary ?? 0 },
     armorClass,
     armorClassBreakdown,
     initiative: dexMod == null ? null : dexMod + alertInitiativeBonus,
     passivePerception,
     speed: baseSpeed,
     proficiencyBonus: profBonus,
-    equipment: manualEquipment.length ? manualEquipment : derivedEquipment,
+    equipment: isManualImport ? manualEquipment : manualEquipment.length ? manualEquipment : derivedEquipment,
     spellNotes: typeof data.spellNotes === 'string' ? data.spellNotes : '',
     abilityRollSet: rollSet,
   };
@@ -168,5 +213,15 @@ export async function deriveSheet(row, rollSet = null) {
 
 export function summarizeRollSet(row) {
   if (!row) return null;
-  return { id: row.id, characterId: row.characterId ?? row.character_id, method: row.method, rolledAt: row.rolledAt ?? row.rolled_at, groups: row.groups };
+  return {
+    id: row.id,
+    characterId: row.characterId ?? row.character_id,
+    method: row.method,
+    rolledAt: row.rolledAt ?? row.rolled_at,
+    minimumAbilityScore: row.minimumAbilityScore ?? row.minimum_ability_score ?? null,
+    groups: (row.groups || []).map((group) => ({
+      ...group,
+      rerolls: Number.isInteger(group.rerolls) && group.rerolls >= 0 ? group.rerolls : 0,
+    })),
+  };
 }

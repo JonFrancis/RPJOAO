@@ -24,12 +24,12 @@ export async function runMigrations() {
 }
 
 export async function seedAdmin() {
-  await pool.query(
-    `INSERT INTO users(username, display_name, password_hash, role)
-     VALUES ('admin', 'Administrador', NULL, 'ADMIN')
-     ON CONFLICT (username) DO NOTHING`
-  );
-  await pool.query("UPDATE users SET role = 'ADMIN' WHERE username = 'admin'");
+  await withTransaction(async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock($1)', [7482091]);
+    const admins = await client.query("SELECT id FROM users WHERE role = 'ADMIN' LIMIT 1");
+    if (admins.rowCount) return;
+    await client.query("INSERT INTO users(username, display_name, password_hash, role) VALUES ('admin', 'Administrador', NULL, 'ADMIN') ON CONFLICT (username) DO UPDATE SET role = 'ADMIN', updated_at = now()");
+  });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
