@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>RPJOAO · Estudo de design</title>
+<style>
+:root{color-scheme:dark;--bg:#12151c;--surface:#1b222b;--surface2:#222c36;--ink:#f3f0ea;--muted:#b8c0c8;--line:rgba(184,192,200,.19);--accent:#d2aa63;--accent-ink:#171923;--signal:#78ba9d;--shadow:0 18px 55px #0004}
+body[data-theme="light"]{color-scheme:light;--bg:#eee9df;--surface:#fbf8f0;--surface2:#e6e0d4;--ink:#272a2a;--muted:#62686a;--line:rgba(39,42,42,.19);--accent:#704c25;--accent-ink:#fff9ed;--signal:#315c4a;--shadow:0 16px 44px #40382614}
+body[data-theme="medium"]{color-scheme:dark;--bg:#202923;--surface:#29362f;--surface2:#34433b;--ink:#f1f1e9;--muted:#c0c8bd;--line:rgba(192,200,189,.18);--accent:#d5b56c;--accent-ink:#18231c;--signal:#8dc5aa;--shadow:0 16px 44px #0003}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;transition:background .18s ease,color .18s ease}
+a{color:inherit}a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer}
+.shell{max-width:1180px;margin:0 auto;padding:0 clamp(1rem,3vw,2.3rem) 2.5rem}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:72px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:.75rem;text-decoration:none}
+.mark{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--accent);border-radius:50%;color:var(--accent);font:700 1.1rem Georgia,serif}
+.brand strong{font:700 .9rem Georgia,serif;letter-spacing:.14em}
+.brand small{display:block;color:var(--muted);font-size:.67rem}
+.actions{display:flex;align-items:center;gap:.8rem}
+.notes-link{color:var(--muted);font-size:.75rem;text-decoration-thickness:1px;text-underline-offset:3px}
+.themes{display:flex;gap:.15rem;border:1px solid var(--line);border-radius:999px;padding:.2rem}
+.theme{width:34px;height:31px;border:0;border-radius:999px;background:transparent;color:var(--muted)}
+.theme[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+main{padding-top:2.5rem}
+.eyebrow{margin:0 0 .5rem;color:var(--signal);font-size:.67rem;font-weight:850;letter-spacing:.16em;text-transform:uppercase}
+h1{font:700 clamp(2rem,5vw,3.4rem)/.98 Georgia,serif;letter-spacing:-.025em;margin:0;max-width:18ch}
+.intro{display:flex;align-items:end;justify-content:space-between;gap:2rem;margin-bottom:1.65rem}
+.intro-copy{max-width:58ch;color:var(--muted);font-size:.91rem;margin:.75rem 0 0}
+.mode-note{flex:0 0 235px;border-left:2px solid var(--accent);padding:.15rem 0 .15rem .8rem;color:var(--muted);font-size:.74rem}
+.mode-note b{display:block;color:var(--ink);font-size:.79rem;margin-bottom:.15rem}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem}
+.choice{position:relative;display:flex;flex-direction:column;min-height:234px;padding:1.1rem 1.1rem 1rem;background:var(--surface);border:1px solid var(--line);border-radius:10px;text-decoration:none;overflow:hidden;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.choice:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 65%,var(--line));background:var(--surface2)}
+.choice:focus-visible{outline-offset:4px}
+.choice-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.number{font:700 2.2rem/.9 Georgia,serif;color:var(--accent);opacity:.9}
+.tag{color:var(--signal);text-transform:uppercase;letter-spacing:.1em;font-size:.59rem;font-weight:900}
+.choice h2{font:700 1.28rem/1.1 Georgia,serif;margin:.8rem 0 .4rem}
+.choice p{color:var(--muted);font-size:.78rem;margin:0;max-width:46ch}
+.palette{margin-top:.75rem;font-size:.67rem;color:var(--muted)}
+.palette b{color:var(--ink);font-weight:750}
+.open{display:flex;align-items:center;justify-content:space-between;gap:.7rem;margin-top:auto;padding-top:1rem;color:var(--accent);font-size:.72rem;font-weight:900}
+.arrow{font-size:1.1rem}
+.baseline{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:1.15rem;padding:.85rem 1rem;border:1px dashed var(--line);border-radius:7px;color:var(--muted);font-size:.72rem}
+.baseline b{color:var(--ink)}
+.baseline a{color:var(--muted);font-weight:800;white-space:nowrap}
+footer{display:flex;justify-content:space-between;gap:1rem;border-top:1px solid var(--line);margin-top:1.5rem;padding-top:.8rem;color:var(--muted);font-size:.66rem}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.choice{min-height:220px}.intro{align-items:flex-start;flex-direction:column;gap:.8rem}.mode-note{flex:initial;max-width:500px}}
+@media(max-width:560px){.shell{padding:0 .8rem 1.5rem}header{min-height:62px;gap:.4rem}.brand{gap:.5rem}.mark{width:32px;height:32px}.brand small{display:none}.actions{gap:.4rem}.notes-link{font-size:.65rem}.theme{width:29px;height:28px}main{padding-top:1.45rem}.intro{margin-bottom:1rem}h1{font-size:2.2rem}.intro-copy{font-size:.82rem}.mode-note{font-size:.68rem}.grid{grid-template-columns:1fr;gap:.55rem}.choice{min-height:0;padding:.85rem .9rem}.number{font-size:1.8rem}.choice h2{font-size:1.13rem;margin:.55rem 0 .3rem}.choice p{font-size:.73rem}.palette{margin-top:.5rem}.open{padding-top:.65rem}.baseline{align-items:flex-start;flex-direction:column;gap:.35rem;margin-top:.75rem}footer{flex-direction:column;gap:.35rem}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body data-theme="dark">
+<div class="shell">
+<header>
+<a class="brand" href="./index.html" aria-label="RPJOAO, página inicial do estudo de design"><span class="mark" aria-hidden="true">R</span><span><strong>RPJOAO</strong><small>Estudo de design · cinco direções</small></span></a>
+<div class="actions">
+<a class="notes-link" href="variant-notes.md">Notas e referências</a>
+<div class="themes" role="group" aria-label="Tema de iluminação">
+<button class="theme" data-theme="light" aria-label="Modo claro" title="Modo claro" aria-pressed="false">☼</button>
+<button class="theme" data-theme="medium" aria-label="Modo médio" title="Modo médio" aria-pressed="false">◐</button>
+<button class="theme" data-theme="dark" aria-label="Modo escuro" title="Modo escuro" aria-pressed="true">●</button>
+</div>
+</div>
+</header>
+<main>
+<section class="intro" aria-labelledby="title">
+<div><p class="eyebrow">Estudo visual · jogador e mesa</p><h1 id="title">Escolha uma direção de jogo.</h1><p class="intro-copy">Cinco alternativas responsivas para a ficha e a mesa ao vivo. As paletas atuais são um ponto de partida; cada proposta pode explorar outras cores. Todas oferecem modos claro, médio e escuro.</p></div>
+<div class="mode-note"><b>O que comparar</b>Hierarquia da ficha, espaço para a cena e rolagens, acesso às seções e conforto no celular.</div>
+</section>
+<section class="grid" aria-label="Cinco alternativas de design">
+<a class="choice" href="v1.html">
+<div class="choice-top"><span class="number">01</span><span class="tag">Mesa de aventura</span></div>
+<h2>Ficha central, mesa ao lado</h2><p>Trilho de seções, ficha principal e coluna de sessão com cena compartilhada e rolagens.</p><div class="palette"><b>Paleta:</b> carvão, ouro e verde, como ponto inicial.</div><span class="open">Abrir alternativa 01 <span class="arrow" aria-hidden="true">↗</span></span>
+</a>
+<a class="choice" href="v2.html">
+<div class="choice-top"><span class="number">02</span><span class="tag">Caderno de campanha</span></div>
+<h2>Ficha em formato editorial</h2><p>Folha larga com navegação em linha e uma faixa própria para o estado da mesa.</p><div class="palette"><b>Paleta:</b> azul-petróleo, cobre e verde-mar.</div><span class="open">Abrir alternativa 02 <span class="arrow" aria-hidden="true">↗</span></span>
+</a>
+<a class="choice" href="v3.html">
+<div class="choice-top"><span class="number">03</span><span class="tag">Painel de comando</span></div>
+<h2>Ações rápidas, leitura compacta</h2><p>Indicadores de combate fixos, atributos e perícias em matriz, ações por perto.</p><div class="palette"><b>Paleta:</b> azul-ardósia, coral e verde-água.</div><span class="open">Abrir alternativa 03 <span class="arrow" aria-hidden="true">↗</span></span>
+</a>
+<a class="choice" href="v4.html">
+<div class="choice-top"><span class="number">04</span><span class="tag">Palco de cena</span></div>
+<h2>A revelação da mesa em primeiro plano</h2><p>Cena ampla e compartilhada, trilho persistente no desktop e rolagens logo abaixo.</p><div class="palette"><b>Paleta:</b> tinta azul, cobre e vidro-água.</div><span class="open">Abrir alternativa 04 <span class="arrow" aria-hidden="true">↗</span></span>
+</a>
+<a class="choice" href="v5.html">
+<div class="choice-top"><span class="number">05</span><span class="tag">Caderno de campo</span></div>
+<h2>Ficha de uma mão no celular</h2><p>Faixa lateral no desktop; no telefone, vitais em duas linhas e navegação no rodapé.</p><div class="palette"><b>Paleta:</b> papel, musgo e latão; paleta aberta a ajustes.</div><span class="open">Abrir alternativa 05 <span class="arrow" aria-hidden="true">↗</span></span>
+</a>
+</section>
+<aside class="baseline"><span><b>Prévia histórica antiga:</b> apenas para comparação; não representa a produção atual nem é uma sexta alternativa.</span><a href="v0-baseline.html">Abrir prévia antiga ↗</a></aside>
+</main>
+<footer><span>Protótipos navegáveis com conteúdo demonstrativo.</span><span>As notas registram decisões e referências visuais.</span></footer>
+</div>
+<script>
+const buttons=[...document.querySelectorAll('[data-theme]')];
+const saved=localStorage.getItem('rpjoao-design-index-theme');
+function setTheme(theme){document.body.dataset.theme=theme;buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.theme===theme)));localStorage.setItem('rpjoao-design-index-theme',theme)}
+if(saved&&['light','medium','dark'].includes(saved))setTheme(saved);
+buttons.forEach(button=>button.addEventListener('click',()=>setTheme(button.dataset.theme)));
+</script>
+</body>
+</html>

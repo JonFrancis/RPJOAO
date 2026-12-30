@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="obsidiana">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Referência histórica — RPJOAO (prévia antiga)</title>
+  <style>
+    /* ==========================================================================
+       Temas (3 direções de cor com contraste WCAG 2.2 >= 4.5:1 / 3:1)
+       ========================================================================== */
+    :root,
+    [data-theme="obsidiana"] {
+      --bg: #111318;
+      --surface-1: #1B2028;
+      --surface-2: #242B35;
+      --text: #F4F0E8;
+      --text-muted: #BDC5CF;
+      --accent: #D2AA63;
+      --accent-ink: #111318;
+      --secondary-accent: #5FA99A;
+      --border: rgba(210, 170, 99, 0.24);
+      --border-subtle: rgba(189, 197, 207, 0.16);
+      --badge-bg: rgba(95, 169, 154, 0.16);
+      --badge-text: #8ED4C6;
+      --update-bg: rgba(210, 170, 99, 0.14);
+      --update-text: #E6C88C;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      --svg-sky-top: #141923;
+      --svg-sky-bot: #242B35;
+      --svg-hill-1: #1B2028;
+      --svg-hill-2: #28313D;
+      --svg-accent: #D2AA63;
+      --svg-glow: #5FA99A;
+      --svg-ink: #F4F0E8;
+    }
+
+    [data-theme="bosque"] {
+      --bg: #101816;
+      --surface-1: #19231F;
+      --surface-2: #26332C;
+      --text: #F2F0E6;
+      --text-muted: #BEC9BD;
+      --accent: #D6B66B;
+      --accent-ink: #101816;
+      --secondary-accent: #73A58E;
+      --border: rgba(214, 182, 107, 0.24);
+      --border-subtle: rgba(190, 201, 189, 0.16);
+      --badge-bg: rgba(115, 165, 142, 0.18);
+      --badge-text: #9FD0B9;
+      --update-bg: rgba(214, 182, 107, 0.14);
+      --update-text: #E9CF8E;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      --svg-sky-top: #101816;
+      --svg-sky-bot: #223029;
+      --svg-hill-1: #19231F;
+      --svg-hill-2: #2B3B33;
+      --svg-accent: #D6B66B;
+      --svg-glow: #73A58E;
+      --svg-ink: #F2F0E6;
+    }
+
+    [data-theme="pergaminho"] {
+      --bg: #ECE5D5;
+      --surface-1: #F7F1E5;
+      --surface-2: #EFE7D6;
+      --text: #29271F;
+      --text-muted: #5C584D;
+      --accent: #704C25;
+      --accent-ink: #F7F1E5;
+      --secondary-accent: #315C4A;
+      --border: rgba(112, 76, 37, 0.28);
+      --border-subtle: rgba(92, 88, 77, 0.18);
+      --badge-bg: rgba(49, 92, 74, 0.12);
+      --badge-text: #244738;
+      --update-bg: rgba(138, 56, 65, 0.11);
+      --update-text: #7A2B34;
+      --shadow: 0 8px 24px rgba(41, 39, 31, 0.08);
+      --svg-sky-top: #E5DBC5;
+      --svg-sky-bot: #F7F1E5;
+      --svg-hill-1: #D9CEB6;
+      --svg-hill-2: #C7B99D;
+      --svg-accent: #704C25;
+      --svg-glow: #315C4A;
+      --svg-ink: #29271F;
+    }
+
+    /* ==========================================================================
+       Base e Tipografia
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .serif {
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    /* ==========================================================================
+       Barra de Seletor de Tema (topo da prévia)
+       ========================================================================== */
+    .preview-bar {
+      background-color: var(--surface-2);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.65rem 1.25rem;
+    }
+
+    .preview-bar__inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .preview-bar__label {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .theme-switcher {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .theme-btn {
+      appearance: none;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .theme-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .theme-btn[aria-pressed="true"] {
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid currentColor;
+      display: inline-block;
+    }
+
+    /* ==========================================================================
+       Container Principal
+       ========================================================================== */
+    .app-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+    }
+
+    /* ==========================================================================
+       Cabeçalho da Sessão
+       ========================================================================== */
+    .app-header {
+      background-color: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem 1.5rem;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand-mark {
+      font-weight: 800;
+      font-size: 1.125rem;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 0.3rem 0.65rem;
+      border-radius: 8px;
+      background-color: var(--surface-2);
+    }
+
+    .campaign-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .campaign-title {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .character-header-sub {
+      font-size: 0.9375rem;
+      color: var(--text-muted);
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      background-color: var(--badge-bg);
+      color: var(--badge-text);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .status-pill--update {
+      background-color: var(--update-bg);
+      color: var(--update-text);
+      border-color: var(--border);
+    }
+
+    /* ==========================================================================
+       Navegação da Ficha
+       ========================================================================== */
+    .sheet-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      overflow-x: auto;
+      padding-bottom: 0.35rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .sheet-nav__item {
+      padding: 0.55rem 0.95rem;
+      border-radius: 8px 8px 0 0;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      border: 1px solid transparent;
+      border-bottom: none;
+      text-decoration: none;
+      cursor: default;
+    }
+
+    .sheet-nav__item--active {
+      background-color: var(--surface-1);
+      color: var(--accent);
+      border-color: var(--border);
+      position: relative;
+    }
+
+    .sheet-nav__item--active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 2px;
+      background-color: var(--accent);
+    }
+
+    /* ==========================================================================
+       Grid Principal (Desktop em destaque)
+       ========================================================================== */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.05fr) minmax(360px, 1.25fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .column-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .card {
+      background-color: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.35rem 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card--subtle {
+      background-color: var(--surface-2);
+      border-color: var(--border-subtle);
+    }
+
+    /* ==========================================================================
+       Ficha: Resumo da Personagem
+       ========================================================================== */
+    .char-identity {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 1rem;
+    }
+
+    .char-name {
+      margin: 0;
+      font-size: 1.5rem;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .char-class {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    /* Faixa compacta: PV, CA, Iniciativa, Deslocamento, Bônus de Proficiência */
+    .vitals-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .vital-box {
+      background-color: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.65rem 0.5rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.2rem;
+    }
+
+    .vital-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .vital-value {
+      font-size: 1.125rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    /* Linha dos seis atributos */
+    .section-kicker {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 0.65rem 0;
+    }
+
+    .abilities-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.55rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .ability-box {
+      background-color: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.6rem 0.35rem;
+      text-align: center;
+    }
+
+    .ability-abbr {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .ability-mod {
+      display: block;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.25;
+      margin: 0.15rem 0;
+    }
+
+    .ability-score {
+      display: block;
+      font-size: 0.8125rem;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Detalhes rápidos do Resumo */
+    .summary-traits {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.9375rem;
+    }
+
+    .trait-item strong {
+      display: block;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.15rem;
+    }
+
+    /* ==========================================================================
+       Painel: Anotação Privada
+       ========================================================================== */
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.0625rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .visibility-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background-color: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+    }
+
+    .private-note-box {
+      width: 100%;
+      min-height: 92px;
+      background-color: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      font-family: inherit;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      resize: vertical;
+    }
+
+    .private-note-box:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .private-note-hint {
+      margin: 0.5rem 0 0;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       Área Principal: O Mestre Compartilhou
+       ========================================================================== */
+    .shared-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .shared-kicker {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin: 0 0 0.2rem 0;
+    }
+
+    .shared-title {
+      margin: 0;
+      font-size: 1.375rem;
+      line-height: 1.25;
+      color: var(--text);
+    }
+
+    .shared-illustration {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 1.1rem;
+      background-color: var(--surface-2);
+    }
+
+    .shared-illustration svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .shared-context {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.65;
+      color: var(--text);
+    }
+
+    .shared-footer {
+      margin-top: 1.15rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       Adaptação Mobile Simples
+       ========================================================================== */
+    @media (max-width: 900px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .app-shell {
+        padding: 1rem 0.9rem 2.5rem;
+      }
+
+      .app-header,
+      .card {
+        padding: 1rem 1.1rem;
+      }
+
+      .vitals-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .vitals-strip .vital-box:last-child {
+        grid-column: span 2;
+      }
+
+      .abilities-row {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .summary-traits {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <aside><strong>Referência histórica:</strong> esta prévia antiga não é a tela atual de produção.</aside>
+
+  <!-- Seletor de tema no topo da prévia -->
+  <div class="preview-bar" role="region" aria-label="Seletor de tema visual">
+    <div class="preview-bar__inner">
+      <span class="preview-bar__label">Prévia de Tema</span>
+      <div class="theme-switcher" role="group" aria-label="Direções de cor">
+        <button type="button" class="theme-btn" data-theme-target="obsidiana" aria-pressed="true">
+          <span class="swatch" style="background-color: #D2AA63;"></span>
+          Obsidiana e latão
+        </button>
+        <button type="button" class="theme-btn" data-theme-target="bosque" aria-pressed="false">
+          <span class="swatch" style="background-color: #73A58E;"></span>
+          Bosque noturno
+        </button>
+        <button type="button" class="theme-btn" data-theme-target="pergaminho" aria-pressed="false">
+          <span class="swatch" style="background-color: #704C25;"></span>
+          Pergaminho e tinta
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Cabeçalho com RPJOAO, campanha fictícia, personagem e estado visual de sessão -->
+    <header class="app-header">
+      <div class="brand-block">
+        <span class="brand-mark">RPJOAO</span>
+        <div class="campaign-meta">
+          <h1 class="campaign-title serif">Crônicas de Valengrad</h1>
+          <span class="character-header-sub">Personagem: <strong>Lyra Voss</strong></span>
+        </div>
+      </div>
+
+      <div class="header-status">
+        <span class="status-pill status-pill--update" title="O mestre atualizou o conteúdo compartilhado há pouco">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          Atualização recente do mestre
+        </span>
+        <span class="status-pill">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <circle cx="8" cy="8" r="5"/>
+          </svg>
+          Sessão ativa
+        </span>
+      </div>
+    </header>
+
+    <!-- Navegação da ficha (somente Resumo visível) -->
+    <nav class="sheet-nav" aria-label="Seções da ficha">
+      <span class="sheet-nav__item sheet-nav__item--active" aria-current="page">Resumo</span>
+      <span class="sheet-nav__item">Atributos e perícias</span>
+      <span class="sheet-nav__item">Combate</span>
+      <span class="sheet-nav__item">Magias</span>
+      <span class="sheet-nav__item">Equipamento</span>
+      <span class="sheet-nav__item">Anotações</span>
+    </nav>
+
+    <!-- Conteúdo principal da tela Resumo -->
+    <main class="workspace-grid">
+      <!-- Coluna da Ficha + Anotação Privada -->
+      <div class="column-stack">
+        <section class="card" aria-labelledby="char-heading">
+          <div class="char-identity">
+            <h2 id="char-heading" class="char-name serif">Lyra Voss</h2>
+            <span class="char-class">Patrulheira • Nível 5</span>
+          </div>
+
+          <!-- Faixa compacta: PV, CA, Iniciativa, Deslocamento, Bônus de Proficiência -->
+          <div class="vitals-strip" aria-label="Atributos vitais">
+            <div class="vital-box">
+              <span class="vital-label">PV</span>
+              <span class="vital-value">38 / 42</span>
+            </div>
+            <div class="vital-box">
+              <span class="vital-label">CA</span>
+              <span class="vital-value">16</span>
+            </div>
+            <div class="vital-box">
+              <span class="vital-label">Iniciativa</span>
+              <span class="vital-value">+3</span>
+            </div>
+            <div class="vital-box">
+              <span class="vital-label">Desloc.</span>
+              <span class="vital-value">9 m</span>
+            </div>
+            <div class="vital-box">
+              <span class="vital-label">Prof.</span>
+              <span class="vital-value">+3</span>
+            </div>
+          </div>
+
+          <!-- Linha com os seis atributos e modificadores -->
+          <h3 class="section-kicker">Atributos</h3>
+          <div class="abilities-row" aria-label="Seis atributos principais">
+            <div class="ability-box">
+              <span class="ability-abbr">FOR</span>
+              <span class="ability-mod">+1</span>
+              <span class="ability-score">12</span>
+            </div>
+            <div class="ability-box">
+              <span class="ability-abbr">DES</span>
+              <span class="ability-mod">+3</span>
+              <span class="ability-score">17</span>
+            </div>
+            <div class="ability-box">
+              <span class="ability-abbr">CON</span>
+              <span class="ability-mod">+2</span>
+              <span class="ability-score">14</span>
+            </div>
+            <div class="ability-box">
+              <span class="ability-abbr">INT</span>
+              <span class="ability-mod">+0</span>
+              <span class="ability-score">10</span>
+            </div>
+            <div class="ability-box">
+              <span class="ability-abbr">SAB</span>
+              <span class="ability-mod">+2</span>
+              <span class="ability-score">15</span>
+            </div>
+            <div class="ability-box">
+              <span class="ability-abbr">CAR</span>
+              <span class="ability-mod">-1</span>
+              <span class="ability-score">9</span>
+            </div>
+          </div>
+
+          <!-- Resumo rápido de sessão -->
+          <div class="summary-traits">
+            <div class="trait-item">
+              <strong>Perícias em destaque</strong>
+              Furtividade +6, Percepção +5, Sobrevivência +5
+            </div>
+            <div class="trait-item">
+              <strong>Equipamento pronto</strong>
+              Arco longo de teixo, adaga de prata, manto cinzento
+            </div>
+          </div>
+        </section>
+
+        <!-- Painel pequeno: Anotação privada -->
+        <section class="card card--subtle" aria-labelledby="private-note-heading">
+          <div class="panel-header">
+            <h2 id="private-note-heading" class="panel-title">Anotação privada</h2>
+            <span class="visibility-tag">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              Visível só para você
+            </span>
+          </div>
+          <textarea
+            class="private-note-box"
+            aria-label="Anotação privada do jogador"
+            placeholder="Escreva lembretes pessoais da sessão..."
+          >Observar o selo partido na torre oeste. Perguntar ao ferreiro sobre a marca de cinza antes do amanhecer.</textarea>
+          <p class="private-note-hint">Rascunho local da sessão (sem salvamento automático).</p>
+        </section>
+      </div>
+
+      <!-- Coluna Principal: O mestre compartilhou -->
+      <section class="card" aria-labelledby="shared-heading">
+        <div class="shared-header">
+          <div>
+            <p class="shared-kicker">O mestre compartilhou</p>
+            <h2 id="shared-heading" class="shared-title serif">O Farol de Cinza ao Cair da Bruma</h2>
+          </div>
+          <span class="visibility-tag">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            Todos os jogadores da campanha podem ver
+          </span>
+        </div>
+
+        <!-- Ilustração SVG original embutida -->
+        <div class="shared-illustration">
+          <svg viewBox="0 0 640 320" role="img" aria-label="Ilustração original de um farol antigo em um penhasco sob lua crescente e bruma">
+            <defs>
+              <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--svg-sky-top)"/>
+                <stop offset="100%" stop-color="var(--svg-sky-bot)"/>
+              </linearGradient>
+              <radialGradient id="beaconGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="var(--svg-accent)" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="var(--svg-accent)" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+
+            <!-- Céu -->
+            <rect width="640" height="320" fill="url(#skyGrad)"/>
+
+            <!-- Estrelas sutis -->
+            <circle cx="95" cy="58" r="1.5" fill="var(--svg-ink)" opacity="0.55"/>
+            <circle cx="170" cy="42" r="1.2" fill="var(--svg-ink)" opacity="0.45"/>
+            <circle cx="260" cy="74" r="1.6" fill="var(--svg-ink)" opacity="0.5"/>
+            <circle cx="490" cy="48" r="1.4" fill="var(--svg-ink)" opacity="0.5"/>
+            <circle cx="555" cy="86" r="1.8" fill="var(--svg-ink)" opacity="0.4"/>
+
+            <!-- Lua crescente -->
+            <circle cx="515" cy="72" r="24" fill="var(--svg-accent)" opacity="0.85"/>
+            <circle cx="524" cy="66" r="21" fill="var(--svg-sky-top)"/>
+
+            <!-- Montanhas distantes -->
+            <path d="M0 245 L110 180 L230 225 L360 170 L495 220 L640 175 L640 320 L0 320 Z" fill="var(--svg-hill-1)"/>
+
+            <!-- Bruma -->
+            <path d="M0 250 Q160 232 320 252 T640 245 L640 320 L0 320 Z" fill="var(--svg-glow)" opacity="0.16"/>
+
+            <!-- Penhasco em primeiro plano -->
+            <path d="M0 265 L190 252 L295 215 L415 218 L475 268 L640 280 L640 320 L0 320 Z" fill="var(--svg-hill-2)"/>
+
+            <!-- Halo da lanterna do farol -->
+            <circle cx="356" cy="112" r="68" fill="url(#beaconGlow)"/>
+
+            <!-- Torre do farol -->
+            <polygon points="338,218 374,218 366,126 346,126" fill="var(--svg-hill-1)" stroke="var(--svg-accent)" stroke-width="1.5"/>
+            <rect x="342" y="102" width="28" height="24" rx="2" fill="var(--svg-sky-top)" stroke="var(--svg-accent)" stroke-width="1.5"/>
+            <circle cx="356" cy="114" r="6" fill="var(--svg-accent)"/>
+            <polygon points="338,102 356,82 374,102" fill="var(--svg-accent)"/>
+
+            <!-- Feixe de luz -->
+            <polygon points="342,108 110,68 110,148 342,120" fill="var(--svg-accent)" opacity="0.14"/>
+
+            <!-- Silhueta de pinheiros -->
+            <polygon points="118,262 130,224 142,262" fill="var(--svg-hill-1)"/>
+            <polygon points="145,260 155,232 165,260" fill="var(--svg-hill-1)"/>
+            <polygon points="505,274 518,236 531,274" fill="var(--svg-hill-1)"/>
+          </svg>
+        </div>
+
+        <p class="shared-context">
+          Ao dobrar a curva da estrada costeira, a neblina se abre por um instante. No alto do penhasco escuro, o antigo Farol de Cinza voltou a acender — sua chama pálida gira devagar, como se alguém lá dentro estivesse esperando o grupo antes da maré subir.
+        </p>
+
+        <div class="shared-footer">
+          <span>Cena compartilhada pelo mestre • Visível para toda a mesa</span>
+          <span>Atualizado há 2 min</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const buttons = document.querySelectorAll('[data-theme-target]');
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-theme-target');
+          root.setAttribute('data-theme', target);
+          buttons.forEach((b) => {
+            b.setAttribute('aria-pressed', String(b === btn));
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
