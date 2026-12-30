@@ -8,7 +8,7 @@ RPJOAO reúne contas, campanhas, personagens e informações compartilhadas pela
 
 ## Estado atual
 
-Os fluxos descritos passaram por revisão especializada e aguardam teste manual do usuário. O runtime atualmente servido está desatualizado em relação a este código de trabalho e ainda não recebeu deploy; não use a instância atual como validação da versão consolidada.
+A versão consolidada está implantada no servidor e o serviço está saudável. Os fluxos passaram por revisão especializada; a validação manual do usuário ainda está pendente.
 
 - Cadastro, login, administração de contas e papéis globais. Mestre/Jogador é independente em cada campanha.
 - Sistema por campanha; só D&D 2024 está habilitado. Outros sistemas ainda não têm regras/catálogos prontos.

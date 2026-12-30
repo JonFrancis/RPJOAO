@@ -1,6 +1,6 @@
 # RPJOAO — roteiro manual do MVP
 
-Os juízes especializados aprovaram os fluxos descritos; estes passos são a validação manual do usuário e ainda não foram executados. O runtime atualmente servido está desatualizado e sem deploy desta versão. Execute o roteiro depois de publicar o código consolidado.
+Os juízes especializados aprovaram os fluxos descritos; estes passos são a validação manual do usuário e ainda não foram executados. A versão consolidada está implantada e o serviço está saudável; execute o roteiro nesta instância.
 
 ## Contas, cargos e sistema
 
@@ -25,7 +25,7 @@ Os juízes especializados aprovaram os fluxos descritos; estes passos são a val
 
 - [ ] Desktop: navegação à esquerda, ficha legível e painel Mesa ao vivo com dados reais da campanha.
 - [ ] Celular: atalhos para Campanhas e Mesa ao vivo, abas acessíveis e sem rolagem horizontal.
-- [ ] Após o deploy, remova/revoque um acesso e confirme que conteúdo e controles somem quando a sessão/painel atualiza.
+- [ ] Remova/revoque um acesso e confirme que conteúdo e controles somem quando a sessão/painel atualiza.
 - [ ] Abra o caderno pela ficha e confirme rota separada.
 - [ ] Alterne temas claro/médio/escuro; confirme cabeçalho, conta e preferência persistida.
 - [ ] Confirme que não há conteúdo demonstrativo na mesa ao vivo.

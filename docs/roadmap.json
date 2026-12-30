@@ -30,14 +30,14 @@
     {
       "id": "R-003",
       "title": "Design A — Mesa de aventura",
-      "description": "Design A e atualização de acesso no PlayerLiveTablePanel passaram por revisão especializada. Layout desktop/mobile e navegação aguardam teste manual; o runtime servido está desatualizado e sem deploy da versão consolidada.",
+      "description": "Design A e atualização de acesso no PlayerLiveTablePanel passaram por revisão especializada. A versão consolidada está implantada e saudável; layout desktop/mobile e navegação aguardam teste manual.",
       "status": "user_review",
       "category": "Interface",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Juízes de design, API e bug hunter aprovaram; validação do usuário e deploy pendentes",
-      "next": "Publicar a versão consolidada; então testar desktop/mobile, acesso/revogação e atualização do painel.",
-      "updatedAt": "2026-12-30T18:48:20Z"
+      "reviewBy": "Juízes de design, API e bug hunter aprovaram; deploy concluído e validação do usuário pendente",
+      "next": "Testar desktop/mobile, acesso/revogação e atualização do painel na validação manual.",
+      "updatedAt": "2026-12-30T18:57:39Z"
     },
     {
       "id": "R-004",
@@ -48,7 +48,7 @@
       "phase": "MVP",
       "owner": "João",
       "reviewBy": "Juízes de API/segurança aprovaram; teste manual do usuário pendente",
-      "next": "Após deploy, conferir replay ordenado após reconectar, visibilidade privada e isolamento entre campanhas.",
+      "next": "Na validação manual, conferir replay ordenado após reconectar, visibilidade privada e isolamento entre campanhas.",
       "updatedAt": "2026-12-30T18:48:20Z"
     },
     {
@@ -60,7 +60,7 @@
       "phase": "MVP",
       "owner": "Codex + juiz de regras",
       "reviewBy": "Juiz de regras aprovou os fluxos; validação manual pendente e catálogo ainda incompleto",
-      "next": "Após deploy, testar persistência de ritual, escolhas distintas de Habilidoso e Recuperação Arcana após descanso.",
+      "next": "Na validação manual, testar persistência de ritual, escolhas distintas de Habilidoso e Recuperação Arcana após descanso.",
       "updatedAt": "2026-12-30T18:48:20Z"
     },
     {
@@ -179,9 +179,9 @@
       "detail": "Design, permissões de caderno/personagens/sistema, magia/descansos e rolagens/replay aprovados; teste manual do usuário segue pendente."
     },
     {
-      "at": "2026-12-30T18:48:20Z",
-      "title": "Runtime ainda não atualizado",
-      "detail": "O serviço ativo está desatualizado em relação ao código consolidado e ainda não recebeu deploy; não houve validação manual."
+      "at": "2026-12-30T18:57:39Z",
+      "title": "Validação manual ainda pendente",
+      "detail": "A versão consolidada está implantada e o serviço está saudável. Nenhum teste manual do usuário foi executado."
     },
     {
       "at": "2026-12-30T18:48:20Z",
@@ -189,6 +189,6 @@
       "detail": "38 magias seguem reviewNeeded com detailsStatus=draft; ID genérico de ferramenta não é salvo para comparação de Habilidoso; PDF do Manual dos Monstros é imagem-only e não auditado; só D&D 2024 habilitado."
     }
   ],
-  "runtimeStatus": "stale_un_deployed",
-  "runtimeNote": "O runtime servido está desatualizado em relação ao código consolidado; não foi feito deploy. Nenhum teste manual foi executado."
+  "runtimeStatus": "deployed_manual_validation_pending",
+  "runtimeNote": "A versão consolidada está implantada e o serviço está saudável. Nenhum teste manual do usuário foi executado."
 }
