@@ -77,11 +77,20 @@ export function AuthView({ bootstrapAvailable, onSignedIn }: AuthViewProps) {
 
   return (
     <main className="auth-layout">
-      <section className="auth-card card">
+      <aside className="auth-story" aria-labelledby="auth-story-heading">
         <div className="auth-brand">
           <span className="brand-mark">RPJOAO</span>
           <span className="eyebrow">Portal da mesa</span>
         </div>
+        <div className="auth-story-copy">
+          <p className="eyebrow">A mesa começa aqui</p>
+          <h2 id="auth-story-heading" className="serif">Sua campanha, pronta para jogar.</h2>
+          <p>Personagens, cenas compartilhadas, anotações e rolagens reunidos no espaço da sua mesa.</p>
+        </div>
+        <span className="auth-story-sigil" aria-hidden="true">✦</span>
+        <small className="auth-story-footer">Feito para jogar junto.</small>
+      </aside>
+      <section className="auth-card card">
         <div className="auth-intro">
           <h1 className="serif">{heading}</h1>
           <p>

@@ -529,6 +529,10 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
       </aside>
       <section className="player-sheet__main" id="player-sheet-main">
     <div className="page-toolbar player-sheet__toolbar"><span className="player-sheet__campaign-label">{character.campaignName}</span>{!character.completed && <button className="button button-primary" onClick={() => onContinueDraft(detail.creationData.abilityMethod === 'manual')}>Continuar criação</button>}</div>
+        <nav className="player-sheet__mobile-nav" aria-label="Navegação da ficha">
+          {tabs.map((item) => <button type="button" key={item.id} className={tab === item.id ? 'is-active' : ''} aria-current={tab === item.id ? 'page' : undefined} onClick={() => onTab(item.id)}><span aria-hidden="true">{item.id === 'summary' ? '◈' : item.id === 'skills' ? '◎' : item.id === 'combat' ? '⚔' : item.id === 'spells' ? '✦' : '▤'}</span><span>{item.id === 'summary' ? 'Geral' : item.id === 'skills' ? 'Perícias' : item.id === 'combat' ? 'Combate' : item.id === 'spells' ? 'Magias' : 'Itens'}</span></button>)}
+          <button type="button" className="player-sheet__mobile-note" onClick={onOpenNotebook}><span aria-hidden="true">✎</span><span>Notas</span></button>
+        </nav>
         <div className="player-sheet__mobile-actions" aria-label="Atalhos da ficha">
           <button type="button" className="button button-secondary" onClick={onBack}>← Campanhas</button>
           <button type="button" className="button button-secondary player-sheet__mobile-live-link" onClick={jumpToLiveTable}>Mesa ao vivo</button>
@@ -710,10 +714,6 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
       </section>
       {campaignDetail && <PlayerLiveTablePanel campaignId={character.campaignId} characterId={character.id} user={user} initialCampaign={campaignDetail} onRefreshCampaign={refreshCampaignAccess} />}
     </div>
-    <nav className="player-sheet__mobile-nav" aria-label="Navegação da ficha">
-      {tabs.map((item) => <button type="button" key={item.id} className={tab === item.id ? 'is-active' : ''} aria-current={tab === item.id ? 'page' : undefined} onClick={() => onTab(item.id)}><span aria-hidden="true">{item.id === 'summary' ? '◈' : item.id === 'skills' ? '◎' : item.id === 'combat' ? '⚔' : item.id === 'spells' ? '✦' : '▤'}</span><span>{item.id === 'summary' ? 'Geral' : item.id === 'skills' ? 'Perícias' : item.id === 'combat' ? 'Combate' : item.id === 'spells' ? 'Magias' : 'Itens'}</span></button>)}
-      <button type="button" className="player-sheet__mobile-note" onClick={onOpenNotebook}><span aria-hidden="true">✎</span><span>Notas</span></button>
-    </nav>
   </main>;
 }
 

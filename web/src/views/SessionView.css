@@ -419,3 +419,142 @@
   .session-experience .session-control-card > summary { padding: .8rem; }
   .session-experience .session-control-content { padding-inline: .8rem; }
 }
+
+
+/* Campaign pages use the same full-width, low-chrome workspace as character sheets. */
+.session-experience {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+}
+.session-experience > .page-toolbar { margin-bottom: .35rem; }
+.session-experience .session-hero-compact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem) auto;
+  align-items: center;
+  gap: clamp(.8rem, 1.5vw, 1.5rem);
+  margin: 0;
+  padding: .45rem 0 1rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+}
+.session-experience .session-hero-compact h1 { margin: .1rem 0 .25rem; }
+.session-experience .session-live-status {
+  min-width: 0;
+  padding: .4rem .75rem;
+  border: 0;
+  border-left: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+}
+.session-experience .session-panel-nav {
+  position: sticky;
+  top: var(--workspace-header-height, 4.1rem);
+  z-index: 20;
+  gap: .25rem;
+  margin: 0;
+  padding: .45rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(12px);
+}
+.session-experience .session-panel-nav .sheet-nav__item {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: .55rem .8rem;
+}
+.session-experience .session-panel-nav .sheet-nav__item--active {
+  border-color: var(--accent);
+  background: transparent;
+}
+.session-experience .session-panel:not(.session-live-panel) {
+  margin: .2rem 0 0;
+  padding: .85rem 0 1.4rem;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+}
+.session-experience .session-live-grid {
+  grid-template-columns: minmax(0, 1.2fr) minmax(330px, .8fr);
+  gap: clamp(1rem, 1.7vw, 1.7rem);
+}
+.session-experience .shared-feed,
+.session-experience .roll-room {
+  border-color: var(--border-subtle);
+  border-radius: 10px;
+  box-shadow: none;
+}
+.session-experience .shared-feed { min-height: 0; }
+.session-experience .session-live-panel { margin-top: .7rem; }
+.session-experience .session-members-panel .section-heading,
+.session-experience .session-history-panel .section-heading,
+.session-experience .session-characters-panel .section-heading { align-items: start; }
+.session-experience .session-members-panel .section-heading p,
+.session-experience .session-characters-panel .section-heading p { max-width: 58rem; }
+.session-experience .campaign-member-row,
+.session-experience .campaign-character-row { border-top-color: var(--border-subtle); }
+.session-experience .session-control-card,
+.session-experience .history-add-disclosure { border-color: var(--border-subtle); }
+.session-experience .session-control-card > summary { color: var(--accent); }
+.session-experience .session-control-content .gm-form { background: transparent; }
+
+@media (max-width: 980px) {
+  .session-experience .session-live-grid { grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr); }
+}
+@media (max-width: 760px) {
+  .session-experience .session-hero-compact {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: .8rem;
+  }
+  .session-experience .session-live-status {
+    grid-column: 1;
+    justify-items: start;
+    padding: .3rem 0;
+    border-left: 0;
+  }
+  .session-experience .session-hero-compact > .button {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+  }
+  .session-experience .session-panel-nav { top: var(--workspace-header-height, 4rem); }
+  .session-experience .session-live-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 540px) {
+  .session-experience .session-hero-compact { grid-template-columns: minmax(0, 1fr); }
+  .session-experience .session-hero-compact > .button { grid-column: 1; grid-row: auto; }
+  .session-experience .session-live-status { grid-column: 1; }
+  .session-experience .session-panel-nav .sheet-nav__item { padding-inline: .55rem; font-size: .75rem; }
+}
+
+/* The mobile sheet navigation is a sticky tab strip below the global header, never a bottom overlay. */
+@media (max-width: 900px) {
+  .player-sheet__mobile-nav {
+    position: sticky;
+    top: var(--workspace-header-height, 4.1rem);
+    z-index: 25;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin: 0 -.85rem .7rem;
+    padding: .18rem .85rem;
+    border-top: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: blur(12px);
+  }
+}
+@media (max-width: 540px) {
+  .player-sheet__mobile-nav { margin-inline: -.75rem; padding-inline: .75rem; }
+  .player-sheet__mobile-nav button { min-height: 42px; }
+}

@@ -63,9 +63,9 @@ export function AdminView({ currentUserId, onBack }: Props) {
 
   return <main className="admin-page">
     <div className="page-toolbar"><button className="back-link" onClick={onBack}>← Voltar para campanhas</button><button className="button button-secondary" onClick={() => void load()} disabled={loading}>Atualizar</button></div>
-    <section className="dashboard-welcome card"><div><p className="eyebrow">Administração global</p><h1 className="serif">Contas e campanhas</h1><p className="muted">Defina quem administra o portal, quem pode criar campanhas e quem participa como jogador.</p></div><span className="role-chip">Área restrita</span></section>
+    <section className="dashboard-welcome card admin-page-hero"><div><p className="eyebrow">Administração global</p><h1 className="serif">Contas e campanhas</h1><p className="muted">Defina quem administra o portal, quem pode criar campanhas e quem participa como jogador.</p></div></section>
     {error && <div className="inline-alert is-error" role="alert">{error}</div>}{notice && <div className="inline-alert is-success" role="status">{notice}</div>}
-    <section className="section-block"><div className="section-heading"><div><p className="eyebrow">Papel global da conta</p><h2 className="serif">Acessos de usuários</h2></div><span className="count-pill">{loading ? '…' : users.length}</span></div>
+    <section className="section-block admin-accounts-section"><div className="section-heading"><div><p className="eyebrow">Papel global da conta</p><h2 className="serif">Acessos de usuários</h2></div><span className="count-pill">{loading ? '…' : users.length}</span></div>
       <p className="muted admin-role-explanation">O papel global controla o acesso ao portal: Administrador gerencia contas, Mestre pode criar campanhas e Jogador participa das campanhas para as quais for convidado. O papel de Mestre ou Jogador dentro de cada campanha é independente e pode variar de uma mesa para outra.</p>
       {loading ? <div className="loading-card">Carregando usuários…</div> : <div className="admin-user-list">{users.map((user) => {
         const selectedRole = roleDrafts[user.id] ?? user.role;
@@ -88,9 +88,9 @@ export function AdminView({ currentUserId, onBack }: Props) {
         </article>;
       })}</div>}
     </section>
-    <section className="section-block"><div className="section-heading"><div><p className="eyebrow">Visão geral</p><h2 className="serif">Campanhas</h2></div><span className="count-pill">{loading ? '…' : campaigns.length}</span></div>
+    <section className="section-block admin-campaign-section"><div className="section-heading"><div><p className="eyebrow">Visão geral</p><h2 className="serif">Campanhas</h2></div><span className="count-pill">{loading ? '…' : campaigns.length}</span></div>
       <p className="muted admin-role-explanation">A equipe de cada campanha é gerenciada dentro da própria mesa; uma pessoa pode ser Mestre aqui e Jogador em outra campanha.</p>
-      {loading ? <div className="loading-card">Carregando campanhas…</div> : campaigns.length ? <div className="campaign-grid">{campaigns.map((campaign) => <article className="campaign-card card" key={campaign.id}><p className="eyebrow">Campanha</p><h3 className="serif">{campaign.name}</h3><p className="muted">Mestre responsável: {campaign.master.displayName}</p><div className="campaign-meta-row"><span>{campaign.memberCount} participantes</span><span>{campaign.characterCount} personagens</span></div></article>)}</div> : <div className="empty-card card"><p className="muted">Nenhuma campanha criada ainda.</p></div>}
+      {loading ? <div className="loading-card">Carregando campanhas…</div> : campaigns.length ? <div className="campaign-grid admin-campaign-grid">{campaigns.map((campaign) => <article className="campaign-card card admin-campaign-card" key={campaign.id}><p className="eyebrow">Campanha</p><h3 className="serif">{campaign.name}</h3><p className="muted">Mestre responsável: {campaign.master.displayName}</p><div className="campaign-meta-row"><span>{campaign.memberCount} participantes</span><span>{campaign.characterCount} personagens</span></div></article>)}</div> : <div className="empty-card card"><p className="muted">Nenhuma campanha criada ainda.</p></div>}
     </section>
   </main>;
 }

@@ -506,7 +506,7 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     ...(data.pageShares ?? []).map((grant) => ({ ...grant, scope: 'page' as const })),
   ];
   const character = data.character;
-  return <main className="notebook-page">
+  return <main className={canEdit ? 'notebook-page is-editable' : 'notebook-page'}>
     <div className="page-toolbar notebook-toolbar">
       <button className="back-link" onClick={onBack} disabled={navigationBusy}>← Voltar</button>
       <div className="notebook-heading"><p className="eyebrow">{character.campaignName}</p><h1 className="serif">Anotações · {character.name}</h1></div>

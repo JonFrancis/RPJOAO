@@ -548,9 +548,11 @@ export function CharacterWizard({ campaignId, characterId, manual = false, onCan
   return <main className="wizard-page">
     <div className="page-toolbar"><button className="back-link" onClick={onCancel}>← Voltar</button><button className="button button-secondary" onClick={() => void saveDraft()} disabled={busy}>Salvar rascunho</button></div>
     <section className="wizard-intro card"><div><p className="eyebrow">Ficha · {campaigns.find((item) => item.id === campaign)?.systemName || 'Sistema de regras'}</p><h1 className="serif">{manualMode ? characterId ? 'Continue a importação' : 'Adicione personagem existente' : characterId ? 'Continue sua ficha' : 'Crie seu personagem'}</h1><p className="muted">{manualMode ? 'Informe os dados que você já conhece. A importação fica salva como rascunho para revisão.' : 'Escolhas estruturadas com validação do servidor.'}</p></div><span className="rules-badge">Regras {rules.rulesVersion}</span></section>
-    <nav className="wizard-progress" aria-label="Etapas da criação">{steps.map((label, index) => <div className={index === step ? 'wizard-step is-active' : index < step ? 'wizard-step is-done' : 'wizard-step'} key={label}><span className="wizard-step-number">{index < step ? '✓' : index + 1}</span><span>{label}</span></div>)}</nav>
-    {notice && <div className="inline-alert is-success" role="status">{notice}</div>}
-    <section className="wizard-card card">
+    <div className="wizard-workspace">
+      <nav className="wizard-progress" aria-label="Etapas da criação">{steps.map((label, index) => <div className={index === step ? 'wizard-step is-active' : index < step ? 'wizard-step is-done' : 'wizard-step'} key={label}><span className="wizard-step-number">{index < step ? '✓' : index + 1}</span><span>{label}</span></div>)}</nav>
+      <div className="wizard-workspace-content">
+        {notice && <div className="inline-alert is-success" role="status">{notice}</div>}
+        <section className="wizard-card card">
       {step === 0 && <>
         <div className="wizard-section-heading"><div><p className="eyebrow">Etapa 1</p><h2 className="serif">{manualMode ? 'Dados conhecidos do personagem' : 'Identidade e origem'}</h2></div><p className="source-note">Conteúdo breve · páginas de referência</p></div>
         <div className="wizard-fields-grid">
@@ -665,7 +667,9 @@ export function CharacterWizard({ campaignId, characterId, manual = false, onCan
       </>}
       {error && <div ref={actionErrorRef} tabIndex={-1} className="inline-alert is-error wizard-action-error" role="alert">{error}</div>}
       <div className="wizard-actions"><button className="button button-secondary" onClick={() => step === 0 ? onCancel() : setStep((step - 1) as Step)}>{step === 0 ? 'Cancelar' : 'Voltar'}</button><div className="action-group"><button className="button button-secondary" onClick={() => void saveDraft()} disabled={busy}>Salvar rascunho</button><button className="button button-primary" onClick={() => void next()} disabled={busy}>{busy ? 'Salvando…' : manualMode ? step === 3 ? 'Salvar personagem importado' : 'Salvar e continuar' : step === 4 ? 'Concluir ficha' : 'Salvar e continuar'}</button></div></div>
-    </section>
+        </section>
+      </div>
+    </div>
   </main>;
 }
 

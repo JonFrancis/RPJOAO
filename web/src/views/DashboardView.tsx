@@ -102,7 +102,7 @@ export function DashboardView({
   const displayName = user.displayName || user.username;
 
   return (
-    <main className="dashboard-page">
+    <main className={sharedNotebooks.length > 0 || sharedNotebookError || sharedNotebookLoading ? 'dashboard-page has-shared-notebooks' : 'dashboard-page'}>
       <section className="dashboard-welcome card">
         <div>
           <p className="eyebrow">Sua mesa</p>
@@ -116,7 +116,6 @@ export function DashboardView({
           <button className="button button-secondary" onClick={onAddExistingCharacter}>
             Adicionar personagem existente
           </button>
-          <span className="role-chip">{user.role === 'GM' ? 'Mestre habilitado' : user.role === 'ADMIN' ? 'Administrador' : 'Jogador'}</span>
         </div>
       </section>
 
@@ -129,7 +128,7 @@ export function DashboardView({
         </div>
       )}
 
-      <section className="section-block" aria-labelledby="campaigns-heading">
+      <section className="section-block dashboard-campaigns" aria-labelledby="campaigns-heading">
         <div className="section-heading">
           <div>
             <p className="eyebrow">Campanhas</p>
@@ -181,9 +180,9 @@ export function DashboardView({
         )}
       </section>
 
-      {(sharedNotebooks.length > 0 || sharedNotebookError || sharedNotebookLoading) && <section className="section-block shared-notebook-inbox" aria-labelledby="shared-notebooks-heading"><div className="section-heading"><div><p className="eyebrow">Compartilhados com você</p><h2 id="shared-notebooks-heading" className="serif">Cadernos de personagem</h2></div><span className="count-pill">{sharedNotebooks.length}</span></div>{sharedNotebookError && <div className="inline-alert is-error" role="alert"><span>{sharedNotebookError}</span><button className="button button-quiet" onClick={() => void loadSharedNotebooks()} disabled={sharedNotebookLoading}>{sharedNotebookLoading ? 'Carregando…' : 'Tentar novamente'}</button></div>}{sharedNotebookLoading && sharedNotebooks.length === 0 && <p className="muted">Carregando cadernos compartilhados…</p>}{sharedNotebooks.length > 0 && <div className="inbox-list">{sharedNotebooks.map((entry) => <article className="inbox-row" key={entry.characterId + '-' + entry.scope + '-' + (entry.noteId || 'all') + '-' + entry.sharedAt}><div><strong>{entry.title || entry.characterName}</strong><span>{entry.scope === 'page' ? 'Página de ' + entry.characterName : 'Caderno de ' + entry.characterName}</span><small>{entry.campaignName} · Compartilhado por {entry.ownerDisplayName}</small></div><button className="button button-secondary" onClick={() => onOpenSharedNotebook(entry)}>Abrir caderno</button></article>)}</div>}{!sharedNotebookError && !sharedNotebookLoading && sharedNotebooks.length === 0 && <p className="muted">Nenhum caderno foi compartilhado com você.</p>}</section>}
+      {(sharedNotebooks.length > 0 || sharedNotebookError || sharedNotebookLoading) && <section className="section-block shared-notebook-inbox dashboard-shared-notes" aria-labelledby="shared-notebooks-heading"><div className="section-heading"><div><p className="eyebrow">Compartilhados com você</p><h2 id="shared-notebooks-heading" className="serif">Cadernos de personagem</h2></div><span className="count-pill">{sharedNotebooks.length}</span></div>{sharedNotebookError && <div className="inline-alert is-error" role="alert"><span>{sharedNotebookError}</span><button className="button button-quiet" onClick={() => void loadSharedNotebooks()} disabled={sharedNotebookLoading}>{sharedNotebookLoading ? 'Carregando…' : 'Tentar novamente'}</button></div>}{sharedNotebookLoading && sharedNotebooks.length === 0 && <p className="muted">Carregando cadernos compartilhados…</p>}{sharedNotebooks.length > 0 && <div className="inbox-list">{sharedNotebooks.map((entry) => <article className="inbox-row" key={entry.characterId + '-' + entry.scope + '-' + (entry.noteId || 'all') + '-' + entry.sharedAt}><div><strong>{entry.title || entry.characterName}</strong><span>{entry.scope === 'page' ? 'Página de ' + entry.characterName : 'Caderno de ' + entry.characterName}</span><small>{entry.campaignName} · Compartilhado por {entry.ownerDisplayName}</small></div><button className="button button-secondary" onClick={() => onOpenSharedNotebook(entry)}>Abrir caderno</button></article>)}</div>}{!sharedNotebookError && !sharedNotebookLoading && sharedNotebooks.length === 0 && <p className="muted">Nenhum caderno foi compartilhado com você.</p>}</section>}
 
-      <section className="section-block" aria-labelledby="characters-heading">
+      <section className="section-block dashboard-characters" aria-labelledby="characters-heading">
         <div className="section-heading">
           <div>
             <p className="eyebrow">Fichas</p>

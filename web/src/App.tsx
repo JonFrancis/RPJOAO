@@ -233,6 +233,23 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (!user || !authReady) return;
+    const shell = document.querySelector<HTMLElement>('.app-shell--workspace');
+    const header = shell?.querySelector<HTMLElement>('.app-header');
+    if (!shell || !header) return;
+    const updateHeaderHeight = () => {
+      shell.style.setProperty('--workspace-header-height', header.getBoundingClientRect().height + 'px');
+    };
+    updateHeaderHeight();
+    const observer = new ResizeObserver(updateHeaderHeight);
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      shell.style.removeProperty('--workspace-header-height');
+    };
+  }, [authReady, user]);
+
+  useEffect(() => {
     let live = true;
     async function loadUser() {
       try {
@@ -304,7 +321,7 @@ function App() {
   const theme = user?.theme ?? 'dark';
 
   return <div className="app-root" data-theme={theme}>
-    <div className={route.page === 'sheet' && user ? 'app-shell app-shell--player-sheet' : 'app-shell'}>
+    <div className={'app-shell' + (user ? ' app-shell--workspace' : ' app-shell--auth') + (route.page === 'sheet' && user ? ' app-shell--player-sheet' : '')}>
       {!authReady ? <div className="loading-card auth-loading">Conectando à mesa…</div> : !user ? <AuthView bootstrapAvailable={bootstrapAvailable} onSignedIn={(current) => { setUser(current); setBootstrapAvailable(false); navigate({ page: 'dashboard' }); }} /> : <>
         <header className="app-header">
           <div className="brand-block"><span className="brand-mark">RPJOAO</span><div className="campaign-meta"><h1 className="campaign-title serif">{pageTitle(route)}</h1><span className="character-header-sub">Olá, <strong>{user.displayName || user.username}</strong></span></div></div>
