@@ -1,6 +1,6 @@
 {
   "project": "RPJOAO",
-  "updatedAt": "2026-12-31T03:41:27Z",
+  "updatedAt": "2026-12-31T04:01:35Z",
   "updateIntervalSeconds": 10,
   "items": [
     {
@@ -30,14 +30,14 @@
     {
       "id": "R-003",
       "title": "Design A — Mesa de aventura",
-      "description": "HTMLs aprovados portados fielmente para login/cadastro, dashboard e ficha; cabeçalho, escala tipográfica, temas, papéis e ações reais preservados. Cookie seguro de sessão corrigido para o proxy Tailscale; build Compose e serviço passaram. Re-teste manual do login pendente.",
+      "description": "HTMLs aprovados portados fielmente para login/cadastro, dashboard e ficha. Correção pontual removeu interferências do CSS global nas abas e alinhou idioma/título do documento; sessão segura atrás do proxy Tailscale já está corrigida. Login ainda aguarda confirmação manual no navegador.",
       "status": "user_review",
       "category": "Interface",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Juiz de fidelidade aprovou os ports; juiz de proxy aprovou confiança no IP exato do gateway Docker. API saudável; re-teste manual do login e revisão visual pendentes.",
-      "next": "Tentar login novamente pela URL HTTPS; depois validar dashboard por papel e ficha em desktop e celular.",
-      "updatedAt": "2026-12-31T03:41:27Z"
+      "reviewBy": "Antigravity e juiz crítico aprovaram a correção das abas contra o HTML de login aprovado. Build passou; confirmação manual do login e inspeção visual ao vivo pendentes.",
+      "next": "Atualizar a página e tentar login pela URL HTTPS; depois validar dashboard por papel e ficha em desktop e celular.",
+      "updatedAt": "2026-12-31T04:01:35Z"
     },
     {
       "id": "R-004",
@@ -202,8 +202,13 @@
       "at": "2026-12-31T03:41:27Z",
       "title": "Cookie de sessão atrás do Tailscale corrigido",
       "detail": "A API agora confia somente no IP confirmado do gateway Docker para reconhecer HTTPS encaminhado pelo Tailscale Serve. Build e health check passaram; re-teste manual de login pendente."
+    },
+    {
+      "at": "2026-12-31T04:01:35Z",
+      "title": "Abas do login alinhadas ao HTML aprovado",
+      "detail": "CSS global que criava um bloco arredondado e esticava as abas foi neutralizado. Antigravity e juiz crítico aprovaram a comparação de fonte; build passou. Login real ainda aguarda confirmação no navegador."
     }
   ],
   "runtimeStatus": "deployed_manual_validation_pending",
-  "runtimeNote": "Design A está em produção. Cookie seguro configurado para o proxy Tailscale de IP único; API saudável. Re-teste manual de login e validação visual pelo usuário pendentes."
+  "runtimeNote": "Design A está em produção. Cookie seguro configurado para o proxy Tailscale de IP único; interferência global nas abas do login corrigida. Build passou; confirmação manual do login e validação visual pelo usuário pendentes."
 }
