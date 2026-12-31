@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { isIP } from 'node:net';
 import express from 'express';
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
@@ -27,6 +28,14 @@ export function createApp() {
     throw new Error('SESSION_SECRET must contain at least 32 characters.');
   }
   const app = express();
+  const trustedProxyIp = process.env.TRUST_PROXY_IP?.trim();
+  if (trustedProxyIp && !isIP(trustedProxyIp)) {
+    throw new Error('TRUST_PROXY_IP must be a single IPv4 or IPv6 address.');
+  }
+  const trustedProxyIps = trustedProxyIp
+    ? [trustedProxyIp, ...(isIP(trustedProxyIp) === 4 ? [`::ffff:${trustedProxyIp}`] : [])]
+    : false;
+  app.set('trust proxy', trustedProxyIps);
   app.disable('x-powered-by');
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
   app.use(express.json({ limit: '256kb' }));
