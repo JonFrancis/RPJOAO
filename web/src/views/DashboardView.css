@@ -60,14 +60,25 @@
 .dashboard-page *::before,
 .dashboard-page *::after { box-sizing: border-box; }
 .dashboard-page {
+  display: block;
   margin: 0;
   padding: 0;
   width: 100%;
   min-height: calc(100vh - 48px);
-  overflow-x: hidden;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--ink);
   font: 15px/1.5 var(--sans);
+}
+.app-shell--workspace > .dashboard-page {
+  display: block;
+  grid-template-columns: none;
+  align-items: initial;
+  gap: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
 }
 .dashboard-page button,
 .dashboard-page input,

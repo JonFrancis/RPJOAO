@@ -1,6 +1,6 @@
 {
   "project": "RPJOAO",
-  "updatedAt": "2026-12-31T04:01:35Z",
+  "updatedAt": "2026-12-31T04:24:29Z",
   "updateIntervalSeconds": 10,
   "items": [
     {
@@ -30,14 +30,14 @@
     {
       "id": "R-003",
       "title": "Design A — Mesa de aventura",
-      "description": "HTMLs aprovados portados fielmente para login/cadastro, dashboard e ficha. Correção pontual removeu interferências do CSS global nas abas e alinhou idioma/título do documento; sessão segura atrás do proxy Tailscale já está corrigida. Login ainda aguarda confirmação manual no navegador.",
+      "description": "HTMLs aprovados portados fielmente para login/cadastro, dashboard e ficha. As interferências globais nas abas de login e no wrapper do dashboard foram corrigidas; a tela de campanha volta a usar o split aprovado. Segredos de sessão e banco rotacionados após uma saída auxiliar insegura. Revisão visual após recarga ainda pendente.",
       "status": "user_review",
       "category": "Interface",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Antigravity e juiz crítico aprovaram a correção das abas contra o HTML de login aprovado. Build passou; confirmação manual do login e inspeção visual ao vivo pendentes.",
-      "next": "Atualizar a página e tentar login pela URL HTTPS; depois validar dashboard por papel e ficha em desktop e celular.",
-      "updatedAt": "2026-12-31T04:01:35Z"
+      "reviewBy": "Antigravity na conversa original e juiz crítico confirmaram o defeito da captura e aprovaram o reset do wrapper. Build, CSS compilado e serviço passaram; captura pós-recarga ainda pendente.",
+      "next": "Recarregar com Ctrl+F5, entrar novamente após a rotação de sessão e revisar dashboard em desktop e celular.",
+      "updatedAt": "2026-12-31T04:24:29Z"
     },
     {
       "id": "R-004",
@@ -207,8 +207,13 @@
       "at": "2026-12-31T04:01:35Z",
       "title": "Abas do login alinhadas ao HTML aprovado",
       "detail": "CSS global que criava um bloco arredondado e esticava as abas foi neutralizado. Antigravity e juiz crítico aprovaram a comparação de fonte; build passou. Login real ainda aguarda confirmação no navegador."
+    },
+    {
+      "at": "2026-12-31T04:24:29Z",
+      "title": "Composição aprovada do dashboard restaurada",
+      "detail": "O wrapper deixou de herdar a grade antiga de 12 colunas e padding do shell; a área principal e o painel lateral voltam ao layout da proposta. Antigravity e juiz crítico aprovaram; build passou, CSS compilado contém o reset e a URL responde 200. Segredos internos foram rotacionados; o próximo login exige atualização da página."
     }
   ],
   "runtimeStatus": "deployed_manual_validation_pending",
-  "runtimeNote": "Design A está em produção. Cookie seguro configurado para o proxy Tailscale de IP único; interferência global nas abas do login corrigida. Build passou; confirmação manual do login e validação visual pelo usuário pendentes."
+  "runtimeNote": "Design A está em produção. Abas de login e wrapper do dashboard corrigidos para corresponder ao HTML aprovado. Segredos de banco/sessão rotacionados; API saudável e URL 200. Recarregar para iniciar nova sessão e confirmar o layout no navegador."
 }
