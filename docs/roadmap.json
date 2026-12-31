@@ -1,6 +1,6 @@
 {
   "project": "RPJOAO",
-  "updatedAt": "2026-12-31T03:16:27Z",
+  "updatedAt": "2026-12-31T03:41:27Z",
   "updateIntervalSeconds": 10,
   "items": [
     {
@@ -30,14 +30,14 @@
     {
       "id": "R-003",
       "title": "Design A — Mesa de aventura",
-      "description": "HTMLs aprovados portados fielmente para login/cadastro, dashboard e ficha; cabeçalho, escala tipográfica, temas, papéis e ações reais preservados. Build Compose e serviço passaram; validação manual do usuário pendente.",
+      "description": "HTMLs aprovados portados fielmente para login/cadastro, dashboard e ficha; cabeçalho, escala tipográfica, temas, papéis e ações reais preservados. Cookie seguro de sessão corrigido para o proxy Tailscale; build Compose e serviço passaram. Re-teste manual do login pendente.",
       "status": "user_review",
       "category": "Interface",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Juiz de fidelidade aprovou os três ports; build Compose passou e /api/health respondeu saudável. Revisão visual e testes manuais do usuário continuam pendentes.",
-      "next": "Validar login/registro/bootstrap, dashboard por papel e ficha em desktop e celular; listar ajustes finais.",
-      "updatedAt": "2026-12-31T03:16:27Z"
+      "reviewBy": "Juiz de fidelidade aprovou os ports; juiz de proxy aprovou confiança no IP exato do gateway Docker. API saudável; re-teste manual do login e revisão visual pendentes.",
+      "next": "Tentar login novamente pela URL HTTPS; depois validar dashboard por papel e ficha em desktop e celular.",
+      "updatedAt": "2026-12-31T03:41:27Z"
     },
     {
       "id": "R-004",
@@ -197,8 +197,13 @@
       "at": "2026-12-31T03:16:27Z",
       "title": "HTMLs aprovados portados para login, dashboard e ficha",
       "detail": "Port fiel da Proposta A preserva ações reais e recursos extras; build passou e API respondeu saudável. Validação visual/manual do usuário pendente."
+    },
+    {
+      "at": "2026-12-31T03:41:27Z",
+      "title": "Cookie de sessão atrás do Tailscale corrigido",
+      "detail": "A API agora confia somente no IP confirmado do gateway Docker para reconhecer HTTPS encaminhado pelo Tailscale Serve. Build e health check passaram; re-teste manual de login pendente."
     }
   ],
   "runtimeStatus": "deployed_manual_validation_pending",
-  "runtimeNote": "Design A aplicado a login/cadastro, dashboard e ficha; build e serviço saudáveis. Revisão visual e validação manual pelo usuário pendentes."
+  "runtimeNote": "Design A está em produção. Cookie seguro configurado para o proxy Tailscale de IP único; API saudável. Re-teste manual de login e validação visual pelo usuário pendentes."
 }
