@@ -1,6 +1,6 @@
 {
   "project": "RPJOAO",
-  "updatedAt": "2026-12-31T01:24:45Z",
+  "updatedAt": "2026-12-31T03:16:27Z",
   "updateIntervalSeconds": 10,
   "items": [
     {
@@ -30,14 +30,14 @@
     {
       "id": "R-003",
       "title": "Design A — Mesa de aventura",
-      "description": "Design A — Mesa de aventura, ampliado para login/cadastro, dashboard, sessão, caderno, administração, criação e ficha. Build e serviço saudáveis; login/cadastro conferidos no desktop e em viewport móvel de 400 px. Demais rotas e fluxos integrados aguardam validação manual.",
+      "description": "HTMLs aprovados portados fielmente para login/cadastro, dashboard e ficha; cabeçalho, escala tipográfica, temas, papéis e ações reais preservados. Build Compose e serviço passaram; validação manual do usuário pendente.",
       "status": "user_review",
       "category": "Interface",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Juiz de código aprovou o layout; login/cadastro inspecionados no navegador em desktop e 400 px. O Antigravity não conseguiu anexar ao Chrome; não houve inspeção dele.",
-      "next": "Testar no link publicado o dashboard, ficha, sessão, caderno e administração em desktop/celular; apontar os ajustes finais.",
-      "updatedAt": "2026-12-31T01:24:45Z"
+      "reviewBy": "Juiz de fidelidade aprovou os três ports; build Compose passou e /api/health respondeu saudável. Revisão visual e testes manuais do usuário continuam pendentes.",
+      "next": "Validar login/registro/bootstrap, dashboard por papel e ficha em desktop e celular; listar ajustes finais.",
+      "updatedAt": "2026-12-31T03:16:27Z"
     },
     {
       "id": "R-004",
@@ -192,8 +192,13 @@
       "at": "2026-12-31T01:24:45Z",
       "title": "Layout geral implantado para validação",
       "detail": "Build e serviço saudáveis; juiz de código aprovou. Login/cadastro conferidos em desktop e viewport móvel de 400 px. Antigravity não conectou ao Chrome; validação das demais rotas aguarda o usuário."
+    },
+    {
+      "at": "2026-12-31T03:16:27Z",
+      "title": "HTMLs aprovados portados para login, dashboard e ficha",
+      "detail": "Port fiel da Proposta A preserva ações reais e recursos extras; build passou e API respondeu saudável. Validação visual/manual do usuário pendente."
     }
   ],
   "runtimeStatus": "deployed_manual_validation_pending",
-  "runtimeNote": "Layout geral implantado; serviço respondeu saudável. Login/cadastro foram vistos no preview desktop e móvel de 400 px; validação integrada das demais rotas está pendente."
+  "runtimeNote": "Design A aplicado a login/cadastro, dashboard e ficha; build e serviço saudáveis. Revisão visual e validação manual pelo usuário pendentes."
 }
