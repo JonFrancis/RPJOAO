@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RPJOAO · Portal da mesa</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #111418;
+  --rail-bg: #0e1014;
+  --surface: #171b21;
+  --surface-soft: #1f252d;
+  --ink: #f3efe6;
+  --muted: #b8c0ca;
+  --line: rgba(184, 192, 202, 0.14);
+  --line-strong: rgba(216, 179, 106, 0.28);
+  --accent: #d8b36a;
+  --accent-ink: #121417;
+  --teal: #64af9e;
+  --teal-soft: rgba(100, 175, 158, 0.14);
+  --danger: #e38c84;
+  --danger-bg: rgba(227, 140, 132, 0.12);
+  --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+body[data-theme="medium"] {
+  color-scheme: dark;
+  --bg: #111916;
+  --rail-bg: #0d1411;
+  --surface: #17221e;
+  --surface-soft: #21302a;
+  --ink: #f1eee4;
+  --muted: #b9c5ba;
+  --line: rgba(185, 197, 186, 0.16);
+  --line-strong: rgba(215, 188, 114, 0.30);
+  --accent: #d7bc72;
+  --accent-ink: #101714;
+  --teal: #78b097;
+  --teal-soft: rgba(120, 176, 151, 0.16);
+  --danger: #e49088;
+  --danger-bg: rgba(228, 144, 136, 0.13);
+}
+body[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eee7d8;
+  --rail-bg: #e5dcc9;
+  --surface: #f7f1e5;
+  --surface-soft: #ebe2d0;
+  --ink: #27241c;
+  --muted: #5a5447;
+  --line: rgba(90, 84, 71, 0.19);
+  --line-strong: rgba(118, 77, 36, 0.32);
+  --accent: #764d24;
+  --accent-ink: #fbf7ef;
+  --teal: #2c5b48;
+  --teal-soft: rgba(44, 91, 72, 0.11);
+  --danger: #7f2b33;
+  --danger-bg: rgba(127, 43, 51, 0.1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 var(--sans);
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  z-index: 40;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-decoration: none;
+  font-weight: 700;
+}
+.skip:focus { top: 8px; }
+[hidden] { display: none !important; }
+
+/* Slim full-width topbar (48px — Proposta A) */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 48px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px 0 10px;
+  background: color-mix(in srgb, var(--rail-bg) 88%, var(--bg));
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+}
+.brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font: 700 14px/1 var(--serif);
+}
+.brand-title {
+  font: 700 13px/1 var(--serif);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.prop-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  white-space: nowrap;
+}
+.crumb {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.themes {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px;
+  background: var(--surface);
+}
+.theme-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 999px;
+  min-width: 30px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.theme-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.theme-btn:hover:not([aria-pressed="true"]) { color: var(--ink); }
+
+/* Edge-to-edge 2-column architectural split (Proposta A) */
+.auth-workspace {
+  width: 100%;
+  min-height: calc(100vh - 48px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 34vw, 470px);
+  align-items: stretch;
+}
+
+/* Left column — brief editorial intro so the form stays the focus */
+.editorial-col {
+  min-width: 0;
+  padding: clamp(20px, 2.6vw, 32px) clamp(18px, 2.6vw, 32px) 28px;
+  display: flex;
+  flex-direction: column;
+}
+.editorial-inner {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.editorial-story {
+  margin: auto 0;
+  padding: 6px 0 6px 20px;
+  border-left: 2px solid var(--line-strong);
+}
+.page-kicker {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+.page-title {
+  margin: 0;
+  max-width: 16ch;
+  font: 700 clamp(24px, 2.3vw, 30px)/1.1 var(--serif);
+}
+.editorial-rule {
+  height: 1px;
+  margin: 18px 0;
+  background: var(--line);
+}
+.page-sub {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.editorial-footer {
+  padding-top: 20px;
+}
+.editorial-footer-bar {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.footer-signoff {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Right docked Auth column (Proposta A surface + 1px hairline border) */
+.auth-col {
+  min-width: 0;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  padding: clamp(24px, 3vw, 36px) clamp(20px, 2.4vw, 32px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.auth-ready-view {
+  width: 100%;
+  max-width: 390px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-header {
+  padding-bottom: 2px;
+}
+.auth-header.is-ruled {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.auth-kicker {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.auth-heading {
+  margin: 0;
+  font: 700 24px/1.15 var(--serif);
+}
+.auth-intro {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+/* Underline tabs — Proposta A */
+.auth-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin-top: -2px;
+}
+.auth-tab {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 12px 9px;
+  font-size: 13px;
+  font-weight: 700;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.14s ease, border-color 0.14s ease;
+}
+.auth-tab:hover:not([aria-selected="true"]) { color: var(--ink); }
+.auth-tab[aria-selected="true"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* Form controls — Proposta A */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.field input {
+  width: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 10px 12px;
+  font-size: 14px;
+  transition: border-color 0.14s ease;
+}
+.field input::placeholder {
+  color: var(--muted);
+  opacity: 0.72;
+}
+.field input:focus {
+  border-color: var(--line-strong);
+}
+
+.form-message {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.form-message.is-error {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-left: 3px solid var(--danger);
+}
+.form-message.is-success {
+  color: var(--teal);
+  background: var(--teal-soft);
+  border-left: 3px solid var(--teal);
+}
+
+.primary-btn {
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 7px;
+  padding: 11px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  width: 100%;
+  margin-top: 2px;
+  transition: filter 0.14s ease;
+}
+.primary-btn:hover:not(:disabled) { filter: brightness(1.06); }
+.primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.auth-footnote {
+  margin: 2px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* Initial loading state (!authReady in App.tsx) */
+.auth-loading-shell {
+  min-height: calc(100vh - 48px);
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+.auth-loading-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 22px 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.loading-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+  flex-shrink: 0;
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+/* Tablet (<= 1180px — Proposta A) */
+@media (max-width: 1180px) {
+  .editorial-col { padding: 20px 24px 24px; }
+  .auth-col { padding: 24px 24px; }
+  .crumb { display: none; }
+}
+
+/* Compact tablet / large mobile (<= 900px — form moves to top) */
+@media (max-width: 900px) {
+  .auth-workspace {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+  .auth-col {
+    order: -1;
+    justify-content: flex-start;
+    border-left: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 22px 18px 24px;
+  }
+  .auth-ready-view {
+    max-width: 440px;
+  }
+  .editorial-col {
+    padding: 22px 18px 28px;
+  }
+  .editorial-inner {
+    max-width: 440px;
+    margin: 0 auto;
+  }
+  .editorial-story {
+    margin: 0;
+    padding: 2px 0 2px 16px;
+  }
+  .page-title {
+    max-width: none;
+    font-size: clamp(22px, 5.5vw, 28px);
+  }
+  .editorial-rule { margin: 14px 0; }
+  .page-sub { font-size: 14px; }
+}
+
+/* Phone (<= 560px — Proposta A) */
+@media (max-width: 560px) {
+  .topbar { height: auto; min-height: 48px; padding: 8px 10px; gap: 8px; }
+  .prop-badge { display: none; }
+  .theme-btn { min-width: 28px; padding: 0 6px; font-size: 11px; }
+  .auth-col { padding: 18px 16px 22px; }
+  .editorial-col { padding: 18px 16px 24px; }
+  .primary-btn { min-height: 44px; }
+  .auth-tab { padding: 9px 12px; }
+  .field input { min-height: 44px; font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body data-theme="dark">
+<a class="skip" href="#auth-panel">Pular para o acesso</a>
+
+<header class="topbar">
+  <div class="brand-group">
+    <div class="brand-mark" aria-hidden="true">R</div>
+    <span class="brand-title">RPJOAO</span>
+    <span class="prop-badge">Portal da mesa</span>
+    <span class="crumb" id="topbar-crumb">Acesso à conta</span>
+  </div>
+  <div class="topbar-right">
+    <div class="themes" role="group" aria-label="Tema de iluminação">
+      <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" title="Claro (Pergaminho)">Claro</button>
+      <button type="button" class="theme-btn" data-theme-choice="medium" aria-pressed="false" title="Médio (Bosque)">Médio</button>
+      <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="true" title="Escuro (Obsidiana)">Escuro</button>
+    </div>
+  </div>
+</header>
+
+<main class="auth-workspace" id="auth-main">
+  <aside class="editorial-col" aria-labelledby="auth-story-heading">
+    <div class="editorial-inner">
+      <div class="editorial-story">
+        <p class="page-kicker">A mesa começa aqui</p>
+        <h2 id="auth-story-heading" class="page-title">Sua campanha, pronta para jogar.</h2>
+        <div class="editorial-rule" aria-hidden="true"></div>
+        <p class="page-sub">Personagens, cenas compartilhadas, anotações e rolagens reunidos no espaço da sua mesa.</p>
+      </div>
+
+      <footer class="editorial-footer">
+        <div class="editorial-footer-bar">
+          <small class="footer-signoff">Feito para jogar junto.</small>
+        </div>
+      </footer>
+    </div>
+  </aside>
+
+  <section class="auth-col" id="auth-panel" aria-labelledby="auth-heading">
+    <div class="auth-ready-view" id="auth-ready-view">
+      <div class="auth-header" id="auth-header">
+        <p class="auth-kicker" id="auth-kicker">Acesso à conta</p>
+        <h1 class="auth-heading" id="auth-heading">Entre na campanha</h1>
+        <p class="auth-intro" id="auth-intro">Acesse suas campanhas e fichas com sua conta.</p>
+      </div>
+
+      <div class="auth-tabs" id="auth-tabs" role="tablist" aria-label="Acesso à conta">
+        <button type="button" role="tab" id="tab-login" class="auth-tab" data-auth-tab="login" aria-selected="true" tabindex="0">Entrar</button>
+        <button type="button" role="tab" id="tab-register" class="auth-tab" data-auth-tab="register" aria-selected="false" tabindex="-1">Criar conta</button>
+      </div>
+
+      <form class="auth-form" id="auth-form">
+        <div class="field" id="field-display-name" hidden>
+          <label for="input-display-name">Como devemos chamar você?</label>
+          <input
+            id="input-display-name"
+            name="displayName"
+            type="text"
+            autocomplete="name"
+            maxlength="80"
+            placeholder="Nome de exibição"
+          >
+        </div>
+
+        <div class="field" id="field-username">
+          <label for="input-username">Nome de usuário</label>
+          <input
+            id="input-username"
+            name="username"
+            type="text"
+            autocomplete="username"
+            required
+            maxlength="48"
+            placeholder="Seu nome de usuário"
+          >
+        </div>
+
+        <div class="field" id="field-password">
+          <label for="input-password" id="label-password">Senha ou PIN</label>
+          <input
+            id="input-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            placeholder="Senha ou PIN da conta"
+          >
+        </div>
+
+        <div class="field" id="field-confirm-password" hidden>
+          <label for="input-confirm-password">Confirme a senha ou PIN</label>
+          <input
+            id="input-confirm-password"
+            name="confirmPassword"
+            type="password"
+            autocomplete="new-password"
+            minlength="4"
+            maxlength="256"
+            placeholder="Digite a senha ou PIN novamente"
+          >
+        </div>
+
+        <p class="form-message is-error" id="auth-error" role="alert" hidden></p>
+        <p class="form-message is-success" id="auth-notice" role="status" hidden></p>
+
+        <button class="primary-btn" id="auth-submit" type="submit">Entrar</button>
+      </form>
+
+      <p class="auth-footnote">Sua senha não fica salva no navegador.</p>
+    </div>
+  </section>
+</main>
+
+<main class="auth-loading-shell" id="auth-loading-view" hidden role="status" aria-live="polite">
+  <div class="auth-loading-card">
+    <span class="loading-dot" aria-hidden="true"></span>
+    <span>Conectando à mesa…</span>
+  </div>
+</main>
+
+<script>
+const themeBtns = [...document.querySelectorAll('[data-theme-choice]')];
+function setTheme(name) {
+  document.body.dataset.theme = name;
+  themeBtns.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.themeChoice === name)));
+  try { localStorage.setItem('rpjoao-auth-theme', name); } catch {}
+}
+try {
+  const saved = localStorage.getItem('rpjoao-auth-theme');
+  if (saved && ['light', 'medium', 'dark'].includes(saved)) setTheme(saved);
+} catch {}
+themeBtns.forEach(btn => btn.addEventListener('click', () => setTheme(btn.dataset.themeChoice)));
+
+let currentState = 'login'; // 'login' | 'register' | 'bootstrap' | 'loading'
+let busy = false;
+
+const els = {
+  main: document.getElementById('auth-main'),
+  loadingView: document.getElementById('auth-loading-view'),
+  crumb: document.getElementById('topbar-crumb'),
+  authHeader: document.getElementById('auth-header'),
+  kicker: document.getElementById('auth-kicker'),
+  heading: document.getElementById('auth-heading'),
+  intro: document.getElementById('auth-intro'),
+  tabs: document.getElementById('auth-tabs'),
+  tabLogin: document.getElementById('tab-login'),
+  tabRegister: document.getElementById('tab-register'),
+  form: document.getElementById('auth-form'),
+  fieldDisplayName: document.getElementById('field-display-name'),
+  inputDisplayName: document.getElementById('input-display-name'),
+  fieldUsername: document.getElementById('field-username'),
+  inputUsername: document.getElementById('input-username'),
+  labelPassword: document.getElementById('label-password'),
+  inputPassword: document.getElementById('input-password'),
+  fieldConfirmPassword: document.getElementById('field-confirm-password'),
+  inputConfirmPassword: document.getElementById('input-confirm-password'),
+  error: document.getElementById('auth-error'),
+  notice: document.getElementById('auth-notice'),
+  submit: document.getElementById('auth-submit')
+};
+
+function setFeedback(errorText, noticeText) {
+  els.error.textContent = errorText || '';
+  els.error.hidden = !errorText;
+  els.notice.textContent = noticeText || '';
+  els.notice.hidden = !noticeText;
+}
+
+function submitLabelFor(state) {
+  if (busy) return 'Aguarde…';
+  if (state === 'bootstrap') return 'Definir senha/PIN e continuar';
+  if (state === 'register') return 'Criar conta';
+  return 'Entrar';
+}
+
+function applyState(nextState, opts = {}) {
+  const validStates = ['login', 'register', 'bootstrap', 'loading'];
+  const state = validStates.includes(nextState) ? nextState : 'login';
+  currentState = state;
+  if (!opts.keepNotice) setFeedback('', '');
+
+  const isLoading = state === 'loading';
+  const isBootstrap = state === 'bootstrap';
+  const isRegister = state === 'register';
+
+  els.main.hidden = isLoading;
+  els.loadingView.hidden = !isLoading;
+
+  if (isLoading) {
+    els.crumb.textContent = 'Conectando à mesa…';
+    return;
+  }
+
+  els.tabs.hidden = isBootstrap;
+  els.authHeader.classList.toggle('is-ruled', isBootstrap);
+  els.tabLogin.setAttribute('aria-selected', String(!isRegister));
+  els.tabRegister.setAttribute('aria-selected', String(isRegister));
+  els.tabLogin.tabIndex = !isRegister ? 0 : -1;
+  els.tabRegister.tabIndex = isRegister ? 0 : -1;
+
+  els.fieldDisplayName.hidden = !isRegister;
+  els.inputDisplayName.required = isRegister;
+
+  els.fieldUsername.hidden = isBootstrap;
+  els.inputUsername.required = !isBootstrap;
+
+  els.fieldConfirmPassword.hidden = !isRegister;
+  els.inputConfirmPassword.required = isRegister;
+
+  if (isBootstrap) {
+    els.crumb.textContent = 'Configuração inicial';
+    els.kicker.textContent = 'Configuração inicial';
+    els.heading.textContent = 'Configure o acesso inicial';
+    els.intro.textContent = 'Defina uma senha ou PIN de 4 a 256 caracteres para a conta de administração.';
+    els.labelPassword.textContent = 'Senha ou PIN do administrador';
+    els.inputPassword.autocomplete = 'new-password';
+    els.inputPassword.minLength = 4;
+    els.inputPassword.maxLength = 256;
+    els.inputPassword.placeholder = 'Mínimo 4 caracteres; PIN numérico aceito';
+  } else if (isRegister) {
+    els.crumb.textContent = 'Criar conta';
+    els.kicker.textContent = 'Acesso à conta';
+    els.heading.textContent = 'Crie sua conta';
+    els.intro.textContent = 'Crie sua conta com uma senha ou PIN de 4 a 256 caracteres.';
+    els.labelPassword.textContent = 'Senha ou PIN';
+    els.inputPassword.autocomplete = 'new-password';
+    els.inputPassword.minLength = 4;
+    els.inputPassword.maxLength = 256;
+    els.inputPassword.placeholder = 'Mínimo 4 caracteres; PIN numérico aceito';
+  } else {
+    els.crumb.textContent = 'Acesso à conta';
+    els.kicker.textContent = 'Acesso à conta';
+    els.heading.textContent = 'Entre na campanha';
+    els.intro.textContent = 'Acesse suas campanhas e fichas com sua conta.';
+    els.labelPassword.textContent = 'Senha ou PIN';
+    els.inputPassword.autocomplete = 'current-password';
+    els.inputPassword.removeAttribute('minlength');
+    els.inputPassword.removeAttribute('maxlength');
+    els.inputPassword.placeholder = 'Senha ou PIN da conta';
+  }
+
+  els.submit.textContent = submitLabelFor(state);
+  els.submit.disabled = busy;
+}
+
+document.querySelectorAll('[data-auth-tab]').forEach(tab => {
+  tab.addEventListener('click', () => applyState(tab.dataset.authTab));
+});
+
+els.tabs.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault();
+  const next = currentState === 'register' ? 'login' : 'register';
+  applyState(next);
+  (next === 'register' ? els.tabRegister : els.tabLogin).focus();
+});
+
+els.form.addEventListener('submit', e => {
+  e.preventDefault();
+  if (busy) return;
+  setFeedback('', '');
+
+  const password = els.inputPassword.value;
+  const confirmPassword = els.inputConfirmPassword.value;
+
+  if (currentState !== 'login' && (password.length < 4 || password.length > 256)) {
+    setFeedback('Use de 4 a 256 caracteres. Um PIN numérico também é aceito.', '');
+    els.inputPassword.focus();
+    return;
+  }
+  if (currentState === 'register' && password !== confirmPassword) {
+    setFeedback('As senhas não são iguais.', '');
+    els.inputConfirmPassword.focus();
+    return;
+  }
+
+  busy = true;
+  els.submit.disabled = true;
+  els.submit.textContent = submitLabelFor(currentState);
+
+  setTimeout(() => {
+    busy = false;
+    els.submit.disabled = false;
+    if (currentState === 'register') {
+      els.inputPassword.value = '';
+      els.inputConfirmPassword.value = '';
+      applyState('login', { keepNotice: true });
+      setFeedback('', 'Conta criada. Entre com seu nome de usuário e senha ou PIN.');
+      els.inputPassword.focus();
+      return;
+    }
+    els.submit.textContent = submitLabelFor(currentState);
+  }, 320);
+});
+
+function stateFromLocation() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('state') || params.get('mode') || window.location.hash.replace(/^#/, '') || 'login';
+}
+
+window.addEventListener('hashchange', () => {
+  const next = window.location.hash.replace(/^#/, '');
+  if (['login', 'register', 'bootstrap', 'loading'].includes(next)) {
+    applyState(next);
+  }
+});
+
+applyState(stateFromLocation());
+</script>
+</body>
+</html>

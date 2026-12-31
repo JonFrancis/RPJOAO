@@ -1,0 +1,1666 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RPJOAO · Suas campanhas</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #111418;
+  --rail-bg: #0e1014;
+  --surface: #171b21;
+  --surface-soft: #1f252d;
+  --ink: #f3efe6;
+  --muted: #b8c0ca;
+  --line: rgba(184, 192, 202, 0.14);
+  --line-strong: rgba(216, 179, 106, 0.28);
+  --accent: #d8b36a;
+  --accent-soft: rgba(216, 179, 106, 0.13);
+  --accent-ink: #121417;
+  --teal: #64af9e;
+  --teal-soft: rgba(100, 175, 158, 0.14);
+  --danger: #e38c84;
+  --danger-bg: rgba(227, 140, 132, 0.12);
+  --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+body[data-theme="medium"] {
+  color-scheme: dark;
+  --bg: #111916;
+  --rail-bg: #0d1411;
+  --surface: #17221e;
+  --surface-soft: #21302a;
+  --ink: #f1eee4;
+  --muted: #b9c5ba;
+  --line: rgba(185, 197, 186, 0.16);
+  --line-strong: rgba(215, 188, 114, 0.30);
+  --accent: #d7bc72;
+  --accent-soft: rgba(215, 188, 114, 0.14);
+  --accent-ink: #101714;
+  --teal: #78b097;
+  --teal-soft: rgba(120, 176, 151, 0.16);
+  --danger: #e49088;
+  --danger-bg: rgba(228, 144, 136, 0.13);
+}
+body[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eee7d8;
+  --rail-bg: #e5dcc9;
+  --surface: #f7f1e5;
+  --surface-soft: #ebe2d0;
+  --ink: #27241c;
+  --muted: #5a5447;
+  --line: rgba(90, 84, 71, 0.19);
+  --line-strong: rgba(118, 77, 36, 0.32);
+  --accent: #764d24;
+  --accent-soft: rgba(118, 77, 36, 0.11);
+  --accent-ink: #fbf7ef;
+  --teal: #2c5b48;
+  --teal-soft: rgba(44, 91, 72, 0.11);
+  --danger: #7f2b33;
+  --danger-bg: rgba(127, 43, 51, 0.10);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 var(--sans);
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  z-index: 40;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-decoration: none;
+  font-weight: 700;
+}
+.skip:focus { top: 8px; }
+.num { font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+
+/* Slim full-width topbar (48px — Proposta A) */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 48px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px 0 10px;
+  background: color-mix(in srgb, var(--rail-bg) 88%, var(--bg));
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+}
+.brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font: 700 14px/1 var(--serif);
+}
+.brand-title {
+  font: 700 13px/1 var(--serif);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.crumb {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.role-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.themes {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px;
+  background: var(--surface);
+}
+.theme-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 999px;
+  min-width: 30px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.theme-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.theme-btn:hover:not([aria-pressed="true"]) { color: var(--ink); }
+
+.topbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+.topbar-btn:hover { border-color: var(--line-strong); color: var(--accent); }
+.topbar-btn--quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  padding: 0 7px;
+}
+.topbar-btn--quiet:hover {
+  border-color: transparent;
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+/* Edge-to-edge architectural workspace (Proposta A) */
+.dash-workspace {
+  width: 100%;
+  min-height: calc(100vh - 48px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 31vw, 430px);
+  align-items: start;
+}
+.dash-workspace.is-solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Main canvas column */
+.dash-main {
+  min-width: 0;
+  padding: 20px clamp(18px, 2.6vw, 34px) 40px;
+}
+
+/* Compact editorial header — mirrors Proposal A .char-header */
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 20px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.page-kicker-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0 0 3px;
+}
+.page-kicker {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+.demo-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.page-title {
+  margin: 0;
+  font: 700 clamp(24px, 2.3vw, 30px)/1.1 var(--serif);
+}
+.page-sub {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Inline alerts */
+.inline-alert {
+  margin: 14px 0 0;
+  padding: 9px 12px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.inline-alert.is-error {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-left: 3px solid var(--danger);
+}
+.alert-retry {
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+  background: transparent;
+  color: var(--danger);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.alert-retry:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+/* Content flow inside main column */
+.dash-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  margin-top: 20px;
+}
+/* When PLAYER has no side column, split Campaigns and Characters into 2 calm editorial columns */
+.dash-workspace.is-solo .dash-sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  gap: 28px clamp(20px, 2.8vw, 36px);
+  align-items: start;
+}
+
+.section-block { min-width: 0; }
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+.section-kicker {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.section-head h2 {
+  margin: 0;
+  font: 700 17px/1.2 var(--serif);
+}
+.count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* Flat hairline-ruled lists (Proposal A editorial workbench) */
+.ledger-list {
+  border-top: 1px solid var(--line);
+}
+.campaign-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 18px;
+  align-items: center;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.campaign-row.is-live {
+  box-shadow: inset 3px 0 0 var(--teal);
+  padding-left: 14px;
+}
+.campaign-main { min-width: 0; }
+.campaign-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.campaign-name {
+  margin: 0;
+  font: 700 16px/1.25 var(--serif);
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.status-pill--live {
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+.status-pill--idle {
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+.status-pill--ready {
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+.status-pill--draft {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.session-started {
+  font-size: 11.5px;
+  color: var(--teal);
+  font-weight: 500;
+}
+.campaign-desc {
+  margin: 4px 0 6px;
+  max-width: 64ch;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.meta-line span {
+  position: relative;
+}
+.meta-line strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.row-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+/* Character rows */
+.character-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 10px 12px;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+.char-monogram {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font: 700 15px/1 var(--serif);
+}
+.character-row.is-draft .char-monogram {
+  border-color: var(--line);
+  color: var(--muted);
+}
+.character-main { min-width: 0; }
+.character-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+}
+.character-name {
+  margin: 0;
+  font: 700 15px/1.25 var(--serif);
+}
+.character-class {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.character-sub {
+  margin: 3px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.character-updated {
+  font-size: 11.5px;
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+/* Buttons — Proposta A hierarchy */
+.primary-btn {
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 7px;
+  padding: 8px 13px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: filter 0.14s ease;
+}
+.primary-btn:hover:not(:disabled) { filter: brightness(1.06); }
+.primary-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.secondary-btn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+.secondary-btn:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  color: var(--accent);
+}
+.secondary-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.live-btn {
+  border: 1px solid color-mix(in srgb, var(--teal) 45%, transparent);
+  background: var(--teal-soft);
+  color: var(--teal);
+  border-radius: 7px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: filter 0.14s ease, border-color 0.14s ease;
+}
+.live-btn:hover {
+  border-color: var(--teal);
+  filter: brightness(1.08);
+}
+
+.quiet-danger-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 7px;
+  padding: 7px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 0.14s ease, background 0.14s ease;
+}
+.quiet-danger-btn:hover:not(:disabled) {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+.quiet-danger-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Empty & Loading states (calm, ruled, zero bulky boxes) */
+.state-panel {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 20px 4px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.state-mark {
+  color: var(--accent);
+  font-size: 18px;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+.state-panel h3 {
+  margin: 0 0 3px;
+  font: 700 15.5px/1.25 var(--serif);
+}
+.state-panel p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  max-width: 52ch;
+}
+.loading-strip {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 16px 2px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.loading-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--teal);
+  flex-shrink: 0;
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+/* Docked Right Side Column (Proposal A .live-col / approved login .auth-col) */
+.dash-side {
+  position: sticky;
+  top: 48px;
+  min-height: calc(100vh - 48px);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  min-width: 0;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  padding: 20px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.side-block { min-width: 0; }
+.side-divider {
+  height: 1px;
+  background: var(--line);
+}
+
+/* Shared notebooks inbox inside right column */
+.inbox-list {
+  border-top: 1px solid var(--line);
+}
+.inbox-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.inbox-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.inbox-copy strong {
+  font-size: 13.5px;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox-copy span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.inbox-copy small {
+  font-size: 11.5px;
+  color: var(--muted);
+  opacity: 0.85;
+}
+.side-muted {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Create campaign form (GM / ADMIN) */
+.create-intro {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.field-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+  gap: 9px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.field label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.field input,
+.field select {
+  width: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 13.5px;
+  transition: border-color 0.14s ease;
+}
+.field input::placeholder {
+  color: var(--muted);
+  opacity: 0.72;
+}
+.field input:focus,
+.field select:focus {
+  border-color: var(--line-strong);
+}
+.field select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.create-form .primary-btn {
+  width: 100%;
+  padding: 9px 14px;
+  margin-top: 2px;
+}
+.form-message {
+  margin: 2px 0 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.form-message.is-error {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-left: 3px solid var(--danger);
+}
+.form-message.is-success {
+  color: var(--teal);
+  background: var(--teal-soft);
+  border-left: 3px solid var(--teal);
+}
+
+/* Subtle transient feedback when clicking demo navigation actions */
+.demo-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 9px 13px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-size: 12.5px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+/* Tablet (<= 1180px — Proposta A) */
+@media (max-width: 1280px) {
+  .dash-workspace.is-solo .campaign-row {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .dash-workspace.is-solo .row-actions { justify-content: flex-start; }
+  .dash-workspace.is-solo .character-row {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+  .dash-workspace.is-solo .character-row .row-actions {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 1180px) {
+  .dash-workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 35%);
+  }
+  .dash-main { padding: 18px 20px 32px; }
+  .dash-side { padding: 18px 16px 28px; }
+  .crumb { display: none; }
+}
+
+/* Compact tablet / large mobile (<= 900px) */
+@media (max-width: 900px) {
+  .dash-workspace,
+  .dash-workspace.is-solo .dash-sections {
+    grid-template-columns: 1fr;
+  }
+  .dash-main { padding: 16px 16px 24px; }
+  .dash-side {
+    position: static;
+    min-height: auto;
+    max-height: none;
+    overflow: visible;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 18px 16px 32px;
+  }
+  .campaign-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .row-actions { justify-content: flex-start; }
+  .character-row {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+  .character-row .row-actions {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}
+
+/* Phone (<= 560px — Proposta A) */
+@media (max-width: 560px) {
+  .topbar {
+    height: auto;
+    min-height: 48px;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .brand-group { gap: 7px; }
+  .brand-title { letter-spacing: 0.06em; }
+  .topbar-right { gap: 4px; }
+  .role-pill { padding: 5px 6px; }
+  .role-pill .role-label { display: none; }
+  .topbar-btn .admin-label { display: none; }
+  .topbar-btn { padding: 0 7px; }
+  .theme-btn { min-width: 26px; padding: 0 6px; font-size: 11px; }
+
+  .page-header { align-items: flex-start; }
+  .header-actions { width: 100%; }
+  .header-actions .primary-btn,
+  .header-actions .secondary-btn {
+    flex: 1 1 auto;
+    min-height: 42px;
+    text-align: center;
+  }
+  .field-pair { grid-template-columns: 1fr; }
+  .field input,
+  .field select { min-height: 44px; font-size: 16px; }
+  .create-form .primary-btn { min-height: 44px; }
+  .character-row .row-actions { grid-column: 1 / -1; }
+  .inbox-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body data-theme="dark">
+<a class="skip" href="#dashboard-main">Pular para suas campanhas</a>
+
+<header class="topbar">
+  <div class="brand-group">
+    <div class="brand-mark" aria-hidden="true">R</div>
+    <span class="brand-title">RPJOAO</span>
+    <span class="crumb" id="topbar-crumb">Suas campanhas · João</span>
+  </div>
+  <div class="topbar-right">
+    <span class="role-pill" id="topbar-role" title="Administrador" aria-label="Papel da conta: Administrador">
+      <span class="role-dot" aria-hidden="true"></span>
+      <span class="role-label" id="topbar-role-label">Administrador</span>
+    </span>
+    <div class="themes" role="group" aria-label="Tema de iluminação">
+      <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" title="Claro (Pergaminho)">Claro</button>
+      <button type="button" class="theme-btn" data-theme-choice="medium" aria-pressed="false" title="Médio (Bosque)">Médio</button>
+      <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="true" title="Escuro (Obsidiana)">Escuro</button>
+    </div>
+    <button type="button" class="topbar-btn" id="btn-admin" title="Gerenciar contas" aria-label="Gerenciar contas">
+      <span aria-hidden="true">⚙</span>
+      <span class="admin-label">Gerenciar contas</span>
+    </button>
+    <button type="button" class="topbar-btn topbar-btn--quiet" id="btn-logout">Sair</button>
+  </div>
+</header>
+
+<div class="dash-workspace" id="dash-workspace">
+  <main class="dash-main" id="dashboard-main">
+    <header class="page-header">
+      <div>
+        <div class="page-kicker-row">
+          <p class="page-kicker">Sua mesa</p>
+          <span class="demo-tag">Dados de demonstração</span>
+        </div>
+        <h1 class="page-title" id="welcome-heading">Bem-vindo, João</h1>
+        <p class="page-sub">Suas campanhas e personagens ficam reunidos aqui.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="primary-btn" id="btn-create-character">Criar personagem</button>
+        <button type="button" class="secondary-btn" id="btn-add-existing">Adicionar personagem existente</button>
+      </div>
+    </header>
+
+    <div class="inline-alert is-error" id="dashboard-error" role="alert" hidden>
+      <span id="dashboard-error-text">Não foi possível carregar suas campanhas.</span>
+      <button type="button" class="alert-retry" id="btn-retry-dashboard">Tentar novamente</button>
+    </div>
+
+    <div class="dash-sections">
+      <section class="section-block" aria-labelledby="campaigns-heading">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">Campanhas</p>
+            <h2 id="campaigns-heading">Suas mesas</h2>
+          </div>
+          <span class="count-pill num" id="campaigns-count">2</span>
+        </div>
+        <div id="campaigns-body"></div>
+      </section>
+
+      <section class="section-block" aria-labelledby="characters-heading">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">Fichas</p>
+            <h2 id="characters-heading">Seus personagens</h2>
+          </div>
+          <span class="count-pill num" id="characters-count">2</span>
+        </div>
+        <div class="inline-alert is-error" id="delete-error" role="alert" hidden></div>
+        <div id="characters-body"></div>
+      </section>
+    </div>
+  </main>
+
+  <aside class="dash-side" id="dash-side" aria-label="Cadernos e criação de campanha">
+    <section class="side-block" id="shared-notebooks-section" aria-labelledby="shared-notebooks-heading">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Compartilhados com você</p>
+          <h2 id="shared-notebooks-heading">Cadernos de personagem</h2>
+        </div>
+        <span class="count-pill num" id="shared-count">2</span>
+      </div>
+      <div class="inline-alert is-error" id="shared-error" role="alert" hidden>
+        <span id="shared-error-text">Não foi possível carregar os cadernos compartilhados.</span>
+        <button type="button" class="alert-retry" id="btn-retry-shared">Tentar novamente</button>
+      </div>
+      <div id="shared-body"></div>
+    </section>
+
+    <div class="side-divider" id="side-divider" aria-hidden="true"></div>
+
+    <section class="side-block" id="create-campaign-section" aria-labelledby="create-campaign-heading">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Permissão global de mestre</p>
+          <h2 id="create-campaign-heading">Criar campanha</h2>
+        </div>
+      </div>
+      <p class="create-intro">Sua conta pode criar campanhas. O papel de mestre ou jogador é definido separadamente em cada mesa.</p>
+      <form class="create-form" id="create-campaign-form">
+        <div class="field">
+          <label for="input-campaign-name">Nome da campanha</label>
+          <input
+            id="input-campaign-name"
+            name="name"
+            type="text"
+            maxlength="120"
+            required
+            placeholder="Nome da sua mesa"
+          >
+        </div>
+        <div class="field">
+          <label for="input-campaign-desc">Descrição (opcional)</label>
+          <input
+            id="input-campaign-desc"
+            name="description"
+            type="text"
+            maxlength="300"
+            placeholder="Uma frase sobre a aventura"
+          >
+        </div>
+        <div class="field-pair">
+          <div class="field">
+            <label for="select-system">Sistema de regras</label>
+            <select id="select-system" name="systemId" required></select>
+          </div>
+          <div class="field">
+            <label for="select-min-score">Atributo mínimo (opcional)</label>
+            <select id="select-min-score" name="minimumAbilityScore">
+              <option value="">Sem mínimo</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="primary-btn" id="btn-create-campaign" disabled>Criar campanha</button>
+        <p class="form-message is-error" id="create-campaign-error" role="alert" hidden></p>
+        <p class="form-message is-error" id="no-systems-error" role="alert" hidden>Nenhum sistema de regras está disponível.</p>
+        <p class="form-message is-success" id="create-campaign-notice" role="status" hidden></p>
+      </form>
+    </section>
+  </aside>
+</div>
+
+<div class="demo-toast" id="demo-toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+// Theme switcher (Proposta A tokens)
+const themeBtns = [...document.querySelectorAll('[data-theme-choice]')];
+function setTheme(name) {
+  document.body.dataset.theme = name;
+  themeBtns.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.themeChoice === name)));
+  try { localStorage.setItem('rpjoao-dashboard-theme', name); } catch {}
+}
+try {
+  const saved = localStorage.getItem('rpjoao-dashboard-theme');
+  if (saved && ['light', 'medium', 'dark'].includes(saved)) setTheme(saved);
+} catch {}
+themeBtns.forEach(btn => btn.addEventListener('click', () => setTheme(btn.dataset.themeChoice)));
+
+// Format helpers matching web/src/lib/format.ts
+const dateFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+const dateTimeFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+function formatDate(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '—' : dateFmt.format(d);
+}
+function formatDateTime(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '—' : dateTimeFmt.format(d);
+}
+function escapeHtml(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// Populate minimum ability score options (3..18 from DashboardView.tsx)
+const minScoreSelect = document.getElementById('select-min-score');
+for (let score = 3; score <= 18; score++) {
+  const opt = document.createElement('option');
+  opt.value = String(score);
+  opt.textContent = String(score);
+  minScoreSelect.appendChild(opt);
+}
+
+// Authentic fixture data matching web/src/lib/types.ts
+const USERS_BY_ROLE = {
+  ADMIN: { id: 'u-admin', username: 'joao', displayName: 'João', role: 'ADMIN' },
+  GM: { id: 'u-gm', username: 'marina', displayName: 'Marina', role: 'GM' },
+  PLAYER: { id: 'u-player', username: 'clara', displayName: 'Clara', role: 'PLAYER' },
+};
+
+const ENABLED_SYSTEMS = [
+  { id: 'dnd-2024', name: 'D&D 5.5 (2024)', providerKey: 'dnd-2024', enabled: true },
+];
+
+function initialCampaigns(user) {
+  const campaigns = [
+    {
+      id: 'camp-farol',
+      name: 'Farol de Bruma',
+      description: 'Mistério costeiro ao redor de um farol apagado no arquipélago.',
+      systemId: 'dnd-2024',
+      systemName: 'D&D 5.5 (2024)',
+      minimumAbilityScore: null,
+      master: { id: 'u-admin', displayName: 'João' },
+      memberCount: 5,
+      characterCount: 5,
+      activeSession: { id: 'sess-1', startedAt: '2026-12-30T20:15:00-03:00' },
+    },
+    {
+      id: 'camp-pedra',
+      name: 'Crônicas de Pedra Alta',
+      description: 'Expedição pelas ruínas da cordilheira após o degelo.',
+      systemId: 'dnd-2024',
+      systemName: 'D&D 5.5 (2024)',
+      minimumAbilityScore: 8,
+      master: { id: 'u-gm', displayName: 'Marina' },
+      memberCount: 4,
+      characterCount: 5,
+      activeSession: null,
+    },
+  ];
+  return campaigns.map(c => ({
+    ...c,
+    role: c.master.id === user.id ? 'GM' : 'PLAYER',
+  }));
+}
+
+function initialCharacters(role) {
+  if (role === 'GM') {
+    return [
+      {
+        id: 'char-helena',
+        campaignId: 'camp-farol',
+        campaignName: 'Farol de Bruma',
+        name: 'Helena Voss',
+        level: 3,
+        className: 'Barda',
+        speciesName: 'Humana',
+        backgroundName: 'Marinheira',
+        completed: true,
+        updatedAt: '2026-12-29T20:15:00-03:00',
+      },
+      {
+        id: 'char-vesper',
+        campaignId: 'camp-farol',
+        campaignName: 'Farol de Bruma',
+        name: 'Vesper',
+        level: 1,
+        className: 'Feiticeira',
+        speciesName: null,
+        backgroundName: null,
+        completed: false,
+        updatedAt: '2026-12-30T18:50:00-03:00',
+      },
+    ];
+  }
+  if (role === 'PLAYER') {
+    return [
+      {
+        id: 'char-tessa',
+        campaignId: 'camp-farol',
+        campaignName: 'Farol de Bruma',
+        name: 'Tessa Vaelor',
+        level: 3,
+        className: 'Patrulheira',
+        speciesName: 'Meio-Elfa',
+        backgroundName: 'Guia Costeira',
+        completed: true,
+        updatedAt: '2026-12-29T18:40:00-03:00',
+      },
+      {
+        id: 'char-lira',
+        campaignId: 'camp-pedra',
+        campaignName: 'Crônicas de Pedra Alta',
+        name: 'Lira Neves',
+        level: 2,
+        className: 'Druida',
+        speciesName: 'Elfa',
+        backgroundName: 'Eremita',
+        completed: true,
+        updatedAt: '2026-12-26T16:20:00-03:00',
+      },
+      {
+        id: 'char-nilo',
+        campaignId: 'camp-pedra',
+        campaignName: 'Crônicas de Pedra Alta',
+        name: 'Nilo',
+        level: 1,
+        className: 'Ladino',
+        speciesName: null,
+        backgroundName: null,
+        completed: false,
+        updatedAt: '2026-12-30T19:05:00-03:00',
+      },
+    ];
+  }
+  return [
+    {
+      id: 'char-orin',
+      campaignId: 'camp-pedra',
+      campaignName: 'Crônicas de Pedra Alta',
+      name: 'Orin Pedrafunda',
+      level: 2,
+      className: 'Clérigo',
+      speciesName: 'Anão',
+      backgroundName: 'Acólito',
+      completed: true,
+      updatedAt: '2026-12-24T21:10:00-03:00',
+    },
+    {
+      id: 'char-kaelen',
+      campaignId: 'camp-pedra',
+      campaignName: 'Crônicas de Pedra Alta',
+      name: 'Kaelen',
+      level: 1,
+      className: 'Mago',
+      speciesName: null,
+      backgroundName: null,
+      completed: false,
+      updatedAt: '2026-12-30T19:05:00-03:00',
+    },
+  ];
+}
+
+function initialSharedNotebooks(role) {
+  if (role === 'GM') {
+    return [
+      {
+        characterId: 'char-orin',
+        characterName: 'Orin Pedrafunda',
+        campaignId: 'camp-pedra',
+        campaignName: 'Crônicas de Pedra Alta',
+        ownerId: 'u-admin',
+        ownerDisplayName: 'João',
+        noteId: 'note-geleiras',
+        title: 'Mapa das geleiras',
+        scope: 'page',
+        sharedAt: '2026-12-29T19:45:00-03:00',
+      },
+      {
+        characterId: 'char-lira',
+        characterName: 'Lira Neves',
+        campaignId: 'camp-pedra',
+        campaignName: 'Crônicas de Pedra Alta',
+        ownerId: 'u-player',
+        ownerDisplayName: 'Clara',
+        noteId: null,
+        title: 'Inventário da expedição',
+        scope: 'notebook',
+        sharedAt: '2026-12-27T21:20:00-03:00',
+      },
+    ];
+  }
+  if (role === 'PLAYER') {
+    return [
+      {
+        characterId: 'char-breno',
+        characterName: 'Breno Alencar',
+        campaignId: 'camp-farol',
+        campaignName: 'Farol de Bruma',
+        ownerId: 'u-lucas',
+        ownerDisplayName: 'Lucas',
+        noteId: null,
+        title: 'Diário de viagem',
+        scope: 'notebook',
+        sharedAt: '2026-12-28T22:10:00-03:00',
+      },
+    ];
+  }
+  return [
+    {
+      characterId: 'char-tessa',
+      characterName: 'Tessa Vaelor',
+      campaignId: 'camp-farol',
+      campaignName: 'Farol de Bruma',
+      ownerId: 'u-player',
+      ownerDisplayName: 'Clara',
+      noteId: 'note-cais',
+      title: 'Anotações do cais',
+      scope: 'page',
+      sharedAt: '2026-12-30T18:30:00-03:00',
+    },
+    {
+      characterId: 'char-breno',
+      characterName: 'Breno Alencar',
+      campaignId: 'camp-farol',
+      campaignName: 'Farol de Bruma',
+      ownerId: 'u-lucas',
+      ownerDisplayName: 'Lucas',
+      noteId: null,
+      title: 'Diário de viagem',
+      scope: 'notebook',
+      sharedAt: '2026-12-28T22:10:00-03:00',
+    },
+  ];
+}
+
+const state = {
+  user: USERS_BY_ROLE.ADMIN,
+  loading: false,
+  error: '',
+  campaigns: [],
+  characters: [],
+  systems: ENABLED_SYSTEMS.slice(),
+  sharedNotebooks: [],
+  sharedLoading: false,
+  sharedError: '',
+  deletingId: '',
+  deleteError: '',
+  creating: false,
+};
+
+const els = {
+  workspace: document.getElementById('dash-workspace'),
+  side: document.getElementById('dash-side'),
+  sideDivider: document.getElementById('side-divider'),
+  crumb: document.getElementById('topbar-crumb'),
+  rolePill: document.getElementById('topbar-role'),
+  roleLabel: document.getElementById('topbar-role-label'),
+  adminBtn: document.getElementById('btn-admin'),
+  welcomeHeading: document.getElementById('welcome-heading'),
+  dashboardError: document.getElementById('dashboard-error'),
+  dashboardErrorText: document.getElementById('dashboard-error-text'),
+  campaignsCount: document.getElementById('campaigns-count'),
+  campaignsBody: document.getElementById('campaigns-body'),
+  charactersCount: document.getElementById('characters-count'),
+  charactersBody: document.getElementById('characters-body'),
+  deleteError: document.getElementById('delete-error'),
+  sharedSection: document.getElementById('shared-notebooks-section'),
+  sharedCount: document.getElementById('shared-count'),
+  sharedError: document.getElementById('shared-error'),
+  sharedErrorText: document.getElementById('shared-error-text'),
+  sharedBody: document.getElementById('shared-body'),
+  createSection: document.getElementById('create-campaign-section'),
+  createForm: document.getElementById('create-campaign-form'),
+  campaignName: document.getElementById('input-campaign-name'),
+  campaignDesc: document.getElementById('input-campaign-desc'),
+  systemSelect: document.getElementById('select-system'),
+  minScoreSelect,
+  createBtn: document.getElementById('btn-create-campaign'),
+  createError: document.getElementById('create-campaign-error'),
+  noSystemsError: document.getElementById('no-systems-error'),
+  createNotice: document.getElementById('create-campaign-notice'),
+  toast: document.getElementById('demo-toast'),
+};
+
+let toastTimer;
+function showToast(message) {
+  els.toast.textContent = message;
+  els.toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { els.toast.hidden = true; }, 2600);
+}
+
+function roleTitle(role) {
+  if (role === 'ADMIN') return 'Administrador';
+  if (role === 'GM') return 'Mestre habilitado';
+  return 'Jogador';
+}
+
+function populateSystems() {
+  const prev = els.systemSelect.value;
+  els.systemSelect.innerHTML = '';
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.disabled = true;
+  placeholder.textContent = 'Escolha um sistema';
+  els.systemSelect.appendChild(placeholder);
+
+  state.systems.forEach(sys => {
+    const opt = document.createElement('option');
+    opt.value = sys.id;
+    opt.textContent = sys.name;
+    els.systemSelect.appendChild(opt);
+  });
+
+  if (state.systems.some(s => s.id === prev)) {
+    els.systemSelect.value = prev;
+  } else {
+    els.systemSelect.value = '';
+  }
+  els.systemSelect.disabled = state.systems.length === 0;
+  els.noSystemsError.hidden = state.systems.length > 0;
+  syncCreateButton();
+}
+
+function syncCreateButton() {
+  const valid = Boolean(els.campaignName.value.trim()) && Boolean(els.systemSelect.value) && !state.creating;
+  els.createBtn.disabled = !valid;
+  els.createBtn.textContent = state.creating ? 'Criando…' : 'Criar campanha';
+}
+
+function render() {
+  const displayName = state.user.displayName || state.user.username;
+  const roleText = roleTitle(state.user.role);
+  const canCreateCampaign = state.user.role === 'GM' || state.user.role === 'ADMIN';
+  const showShared = state.sharedNotebooks.length > 0 || Boolean(state.sharedError) || state.sharedLoading;
+  const hasSide = canCreateCampaign || showShared;
+
+  els.crumb.textContent = `Suas campanhas · ${displayName}`;
+  els.rolePill.title = roleText;
+  els.rolePill.setAttribute('aria-label', `Papel da conta: ${roleText}`);
+  els.roleLabel.textContent = roleText;
+  els.adminBtn.hidden = state.user.role !== 'ADMIN';
+  els.welcomeHeading.textContent = `Bem-vindo, ${displayName}`;
+
+  els.dashboardError.hidden = !state.error;
+  els.dashboardErrorText.textContent = state.error;
+
+  els.deleteError.hidden = !state.deleteError;
+  els.deleteError.textContent = state.deleteError;
+
+  els.workspace.classList.toggle('is-solo', !hasSide);
+  els.side.hidden = !hasSide;
+  els.sharedSection.hidden = !showShared;
+  els.createSection.hidden = !canCreateCampaign;
+  els.sideDivider.hidden = !(showShared && canCreateCampaign);
+
+  // Campaigns
+  els.campaignsCount.textContent = state.loading ? '…' : String(state.campaigns.length);
+  if (state.loading) {
+    els.campaignsBody.innerHTML = '<div class="loading-strip" role="status"><span class="loading-dot" aria-hidden="true"></span><span>Carregando suas campanhas…</span></div>';
+  } else if (state.campaigns.length === 0) {
+    els.campaignsBody.innerHTML = `
+      <div class="state-panel">
+        <span class="state-mark" aria-hidden="true">✦</span>
+        <div>
+          <h3>Sua próxima aventura começa com um convite</h3>
+          <p>Quando o mestre adicionar seu usuário à campanha, ela aparecerá aqui.</p>
+        </div>
+      </div>`;
+  } else {
+    els.campaignsBody.innerHTML = `<div class="ledger-list">${state.campaigns.map(c => {
+      const live = Boolean(c.activeSession);
+      const systemMeta = `Sistema: ${escapeHtml(c.systemName || 'Sistema não informado')}${c.minimumAbilityScore ? ` · mínimo de atributo ${c.minimumAbilityScore}` : ''}`;
+      const roleMeta = c.role === 'GM'
+        ? '<strong>Mestre nesta campanha</strong>'
+        : `Jogador nesta campanha · Mestre: ${escapeHtml(c.master.displayName)}`;
+      return `
+        <article class="campaign-row${live ? ' is-live' : ''}">
+          <div class="campaign-main">
+            <div class="campaign-title-line">
+              <h3 class="campaign-name">${escapeHtml(c.name)}</h3>
+              <span class="status-pill ${live ? 'status-pill--live' : 'status-pill--idle'}">
+                <span class="status-dot" aria-hidden="true"></span>${live ? 'Sessão ativa' : 'Entre sessões'}
+              </span>
+              ${live ? `<span class="session-started num">Iniciada em ${escapeHtml(formatDateTime(c.activeSession.startedAt))}</span>` : ''}
+            </div>
+            <p class="campaign-desc">${escapeHtml(c.description || 'Uma campanha compartilhada com sua mesa.')}</p>
+            <div class="meta-line">
+              <span>${systemMeta}</span>
+              <span>${roleMeta}</span>
+              <span class="num">${c.memberCount} ${c.memberCount === 1 ? 'participante' : 'participantes'}</span>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="${live ? 'live-btn' : 'secondary-btn'}" data-action="open-session" data-id="${escapeHtml(c.id)}">Ver sessão</button>
+            <button type="button" class="secondary-btn" data-action="new-char-campaign" data-id="${escapeHtml(c.id)}">Novo personagem</button>
+          </div>
+        </article>`;
+    }).join('')}</div>`;
+  }
+
+  // Characters
+  els.charactersCount.textContent = state.loading ? '…' : String(state.characters.length);
+  if (state.loading) {
+    els.charactersBody.innerHTML = '<div class="loading-strip" role="status"><span class="loading-dot" aria-hidden="true"></span><span>Carregando seus personagens…</span></div>';
+  } else if (state.characters.length === 0) {
+    els.charactersBody.innerHTML = `
+      <div class="state-panel">
+        <div>
+          <h3>Nenhuma ficha ainda</h3>
+          <p>Crie uma ficha de nível 1 em uma das suas campanhas.</p>
+        </div>
+      </div>`;
+  } else {
+    els.charactersBody.innerHTML = `<div class="ledger-list">${state.characters.map(ch => {
+      const initial = (ch.name || '').trim().charAt(0).toUpperCase() || '✦';
+      const deleting = state.deletingId === ch.id;
+      return `
+        <article class="character-row${ch.completed ? '' : ' is-draft'}">
+          <div class="char-monogram" aria-hidden="true">${escapeHtml(initial)}</div>
+          <div class="character-main">
+            <div class="character-title-line">
+              <h3 class="character-name">${escapeHtml(ch.name || 'Personagem sem nome')}</h3>
+              <span class="status-pill ${ch.completed ? 'status-pill--ready' : 'status-pill--draft'}">${ch.completed ? 'Concluída' : 'Rascunho'}</span>
+              <span class="character-class num">${escapeHtml(ch.className || 'Classe não definida')} · Nível ${ch.level}</span>
+            </div>
+            <div class="character-sub">
+              <span>${escapeHtml(ch.speciesName || 'Espécie pendente')}</span>
+              <span>${escapeHtml(ch.backgroundName || 'Antecedente pendente')}</span>
+              <span>${escapeHtml(ch.campaignName)}</span>
+              <span class="character-updated num">Atualizada em ${escapeHtml(formatDate(ch.updatedAt))}</span>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="secondary-btn" data-action="open-char" data-id="${escapeHtml(ch.id)}">${ch.completed ? 'Abrir ficha' : 'Continuar criação'}</button>
+            ${!ch.completed ? `<button type="button" class="quiet-danger-btn" data-action="delete-draft" data-id="${escapeHtml(ch.id)}"${deleting ? ' disabled' : ''}>${deleting ? 'Excluindo…' : 'Excluir rascunho'}</button>` : ''}
+          </div>
+        </article>`;
+    }).join('')}</div>`;
+  }
+
+  // Shared notebooks
+  els.sharedCount.textContent = state.sharedLoading && state.sharedNotebooks.length === 0 ? '…' : String(state.sharedNotebooks.length);
+  els.sharedError.hidden = !state.sharedError;
+  els.sharedErrorText.textContent = state.sharedError;
+  if (state.sharedLoading && state.sharedNotebooks.length === 0) {
+    els.sharedBody.innerHTML = '<div class="loading-strip" role="status"><span class="loading-dot" aria-hidden="true"></span><span>Carregando cadernos compartilhados…</span></div>';
+  } else if (state.sharedNotebooks.length > 0) {
+    els.sharedBody.innerHTML = `<div class="inbox-list">${state.sharedNotebooks.map((entry, idx) => `
+      <article class="inbox-row">
+        <div class="inbox-copy">
+          <strong>${escapeHtml(entry.title || entry.characterName)}</strong>
+          <span>${entry.scope === 'page' ? `Página de ${escapeHtml(entry.characterName)}` : `Caderno de ${escapeHtml(entry.characterName)}`}</span>
+          <small>${escapeHtml(entry.campaignName)} · Compartilhado por ${escapeHtml(entry.ownerDisplayName)}</small>
+        </div>
+        <button type="button" class="secondary-btn" data-action="open-notebook" data-index="${idx}">Abrir caderno</button>
+      </article>`).join('')}</div>`;
+  } else if (!state.sharedError) {
+    els.sharedBody.innerHTML = '<p class="side-muted">Nenhum caderno foi compartilhado com você.</p>';
+  } else {
+    els.sharedBody.innerHTML = '';
+  }
+
+  populateSystems();
+}
+
+function applyPreset(roleKey, stateKey) {
+  const roleUpper = (roleKey || 'admin').toUpperCase();
+  state.user = USERS_BY_ROLE[roleUpper] || USERS_BY_ROLE.ADMIN;
+  state.error = '';
+  state.sharedError = '';
+  state.deleteError = '';
+  state.deletingId = '';
+  state.loading = false;
+  state.sharedLoading = false;
+  state.systems = ENABLED_SYSTEMS.slice();
+  els.createError.hidden = true;
+  els.createNotice.hidden = true;
+
+  if (stateKey === 'loading') {
+    state.loading = true;
+    state.sharedLoading = true;
+    state.campaigns = [];
+    state.characters = [];
+    state.sharedNotebooks = [];
+  } else if (stateKey === 'empty') {
+    state.campaigns = [];
+    state.characters = [];
+    state.sharedNotebooks = [];
+  } else if (stateKey === 'error') {
+    state.error = 'Não foi possível carregar suas campanhas.';
+    state.sharedError = 'Não foi possível carregar os cadernos compartilhados.';
+    state.campaigns = [];
+    state.characters = [];
+    state.sharedNotebooks = [];
+  } else if (stateKey === 'no-shared') {
+    state.campaigns = initialCampaigns(state.user);
+    state.characters = initialCharacters(state.user.role);
+    state.sharedNotebooks = [];
+  } else if (stateKey === 'no-systems') {
+    state.campaigns = initialCampaigns(state.user);
+    state.characters = initialCharacters(state.user.role);
+    state.sharedNotebooks = initialSharedNotebooks(state.user.role);
+    state.systems = [];
+  } else {
+    state.campaigns = initialCampaigns(state.user);
+    state.characters = initialCharacters(state.user.role);
+    state.sharedNotebooks = initialSharedNotebooks(state.user.role);
+  }
+  render();
+}
+
+// Event wiring for real dashboard actions
+els.campaignName.addEventListener('input', syncCreateButton);
+els.systemSelect.addEventListener('change', syncCreateButton);
+
+els.createForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const name = els.campaignName.value.trim();
+  const systemId = els.systemSelect.value;
+  if (!name || !systemId || state.creating) return;
+
+  state.creating = true;
+  els.createError.hidden = true;
+  els.createNotice.hidden = true;
+  syncCreateButton();
+
+  const description = els.campaignDesc.value.trim();
+  const minScore = els.minScoreSelect.value ? Number(els.minScoreSelect.value) : null;
+  const sys = state.systems.find(s => s.id === systemId);
+
+  setTimeout(() => {
+    state.campaigns.unshift({
+      id: 'camp-' + Date.now(),
+      name,
+      description: description || undefined,
+      systemId,
+      systemName: sys ? sys.name : 'Sistema de regras',
+      minimumAbilityScore: minScore,
+      role: 'GM',
+      master: { id: state.user.id, displayName: state.user.displayName },
+      memberCount: 1,
+      characterCount: 0,
+      activeSession: null,
+    });
+    state.creating = false;
+    els.campaignName.value = '';
+    els.campaignDesc.value = '';
+    els.minScoreSelect.value = '';
+    els.createNotice.textContent = `Campanha "${name}" criada.`;
+    els.createNotice.hidden = false;
+    render();
+  }, 240);
+});
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const action = btn.dataset.action;
+
+  if (action === 'open-session') {
+    const camp = state.campaigns.find(c => c.id === btn.dataset.id);
+    if (camp) showToast(`Abrindo sessão de ${camp.name}…`);
+  } else if (action === 'new-char-campaign') {
+    const camp = state.campaigns.find(c => c.id === btn.dataset.id);
+    if (camp) showToast(`Criando personagem em ${camp.name}…`);
+  } else if (action === 'open-char') {
+    const ch = state.characters.find(c => c.id === btn.dataset.id);
+    if (ch) showToast(ch.completed ? `Abrindo ficha de ${ch.name}…` : `Continuando criação de ${ch.name || 'rascunho'}…`);
+  } else if (action === 'delete-draft') {
+    const ch = state.characters.find(c => c.id === btn.dataset.id);
+    if (!ch || ch.completed) return;
+    const label = ch.name || 'este rascunho';
+    if (!window.confirm(`Excluir ${label}? Esta ação não pode ser desfeita.`)) return;
+    state.deletingId = ch.id;
+    state.deleteError = '';
+    render();
+    setTimeout(() => {
+      state.characters = state.characters.filter(item => item.id !== ch.id);
+      state.deletingId = '';
+      render();
+      showToast(`Rascunho "${label}" excluído.`);
+    }, 220);
+  } else if (action === 'open-notebook') {
+    const entry = state.sharedNotebooks[Number(btn.dataset.index)];
+    if (entry) showToast(`Abrindo caderno "${entry.title || entry.characterName}"…`);
+  }
+});
+
+document.getElementById('btn-create-character').addEventListener('click', () => showToast('Iniciando criação de personagem…'));
+document.getElementById('btn-add-existing').addEventListener('click', () => showToast('Abrindo importação de personagem existente…'));
+document.getElementById('btn-admin').addEventListener('click', () => showToast('Abrindo gerenciamento de contas…'));
+document.getElementById('btn-logout').addEventListener('click', () => showToast('Encerrando sessão da conta…'));
+document.getElementById('btn-retry-dashboard').addEventListener('click', () => applyPreset(state.user.role, 'populated'));
+document.getElementById('btn-retry-shared').addEventListener('click', () => {
+  state.sharedError = '';
+  state.sharedNotebooks = initialSharedNotebooks(state.user.role);
+  render();
+});
+
+// URL query / hash support for inspecting roles and states (?role=admin|gm|player&state=populated|empty|loading|error|no-shared|no-systems)
+function initFromLocation() {
+  const params = new URLSearchParams(window.location.search);
+  const hash = window.location.hash.replace(/^#/, '').toLowerCase();
+  let role = params.get('role') || 'admin';
+  let viewState = params.get('state') || 'populated';
+  if (['admin', 'gm', 'player'].includes(hash)) role = hash;
+  else if (['populated', 'empty', 'loading', 'error', 'no-shared', 'no-systems'].includes(hash)) viewState = hash;
+  applyPreset(role, viewState);
+}
+window.addEventListener('hashchange', initFromLocation);
+initFromLocation();
+</script>
+</body>
+</html>

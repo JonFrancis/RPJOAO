@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiRequest, jsonBody } from '../lib/api';
 import { PlayerLiveTablePanel } from './PlayerLiveTablePanel';
 import './SpellFlow.css';
-import { formatDate, sentenceCasePtBr, translateEquipmentChoicePtBr } from '../lib/format';
+import { sentenceCasePtBr, translateEquipmentChoicePtBr } from '../lib/format';
 import type { AbilityKey, ArmorClassBreakdown, CampaignDetail, CampaignRoll, CharacterDetail, EquipmentEntry, RuleOption, RuleResource, RulesOptions, SpellCatalog, SpellOption, StatEntry, User } from '../lib/types';
 
 type SheetTab = 'summary' | 'skills' | 'combat' | 'spells' | 'equipment';
@@ -14,6 +14,7 @@ interface Props {
   onBack: () => void;
   onContinueDraft: (manual?: boolean) => void;
   onOpenNotebook: () => void;
+  onActiveSessionChange: (startedAt: string | null) => void;
 }
 
 const tabs: Array<{ id: SheetTab; label: string }> = [
@@ -209,10 +210,19 @@ function resourceActionLabel(resource: RuleResource) {
   return resource.activation ? labels[resource.activation] ?? sentenceCasePtBr(resource.activation) : '';
 }
 
-export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onContinueDraft, onOpenNotebook }: Props) {
+export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onContinueDraft, onOpenNotebook, onActiveSessionChange }: Props) {
   const [detail, setDetail] = useState<CharacterDetail | null>(null);
   const [rules, setRules] = useState<RulesOptions | null>(null);
   const [campaignDetail, setCampaignDetail] = useState<CampaignDetail | null>(null);
+  useEffect(() => {
+    onActiveSessionChange(null);
+  }, [characterId, onActiveSessionChange]);
+  useEffect(() => {
+    const activeSession = campaignDetail?.currentSession
+      ?? campaignDetail?.sessionHistory.find((item) => item.status.toLowerCase() === 'active')
+      ?? null;
+    onActiveSessionChange(activeSession?.startedAt ?? null);
+  }, [campaignDetail, onActiveSessionChange]);
   const campaignAccessSequence = useRef(0);
   const characterDetailSequence = useRef(0);
   const [spellCatalog, setSpellCatalog] = useState<SpellCatalog | null>(null);
@@ -528,7 +538,6 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
         </div>
       </aside>
       <section className="player-sheet__main" id="player-sheet-main">
-    <div className="page-toolbar player-sheet__toolbar"><span className="player-sheet__campaign-label">{character.campaignName}</span>{!character.completed && <button className="button button-primary" onClick={() => onContinueDraft(detail.creationData.abilityMethod === 'manual')}>Continuar criação</button>}</div>
         <nav className="player-sheet__mobile-nav" aria-label="Navegação da ficha">
           {tabs.map((item) => <button type="button" key={item.id} className={tab === item.id ? 'is-active' : ''} aria-current={tab === item.id ? 'page' : undefined} onClick={() => onTab(item.id)}><span aria-hidden="true">{item.id === 'summary' ? '◈' : item.id === 'skills' ? '◎' : item.id === 'combat' ? '⚔' : item.id === 'spells' ? '✦' : '▤'}</span><span>{item.id === 'summary' ? 'Geral' : item.id === 'skills' ? 'Perícias' : item.id === 'combat' ? 'Combate' : item.id === 'spells' ? 'Magias' : 'Itens'}</span></button>)}
           <button type="button" className="player-sheet__mobile-note" onClick={onOpenNotebook}><span aria-hidden="true">✎</span><span>Notas</span></button>
@@ -537,10 +546,9 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
           <button type="button" className="button button-secondary" onClick={onBack}>← Campanhas</button>
           <button type="button" className="button button-secondary player-sheet__mobile-live-link" onClick={jumpToLiveTable}>Mesa ao vivo</button>
         </div>{rollMessage && <div className={rollMessageError ? 'inline-alert is-error sheet-roll-message' : 'inline-alert is-success sheet-roll-message'} role={rollMessageError ? 'alert' : 'status'} aria-live="polite">{rolling ? 'Rolando…' : rollMessage}</div>}
-    {!character.completed && <div className="inline-alert is-info">Esta ficha está salva como rascunho. Continue a criação para concluir os dados de nível 1.</div>}
     <header className="sheet-hero card">
-      <div><p className="eyebrow">{character.campaignName}</p><h1 className="serif">{character.name}</h1><p className="muted">{character.speciesName ? sentenceCasePtBr(character.speciesName) : 'Espécie pendente'} · {character.backgroundName ? sentenceCasePtBr(character.backgroundName) : 'Antecedente pendente'} · {character.className ? sentenceCasePtBr(character.className) : 'Classe pendente'} · nível {character.level}</p></div>
-      <div className="sheet-hero-meta"><span className="small-status is-ready">{character.completed ? 'Ficha ativa' : 'Rascunho'}</span><span className="muted">Atualizada em {formatDate(character.updatedAt)}</span></div>
+      <div><p className="eyebrow">{character.campaignName} · Nível {character.level}</p><h1 className="serif">{character.name}</h1><p className="muted">{character.speciesName ? sentenceCasePtBr(character.speciesName) : 'Espécie pendente'} · {character.className ? sentenceCasePtBr(character.className) : 'Classe pendente'} · {character.backgroundName ? sentenceCasePtBr(character.backgroundName) : 'Antecedente pendente'}</p></div>
+      <div className="sheet-hero-meta"><span className="small-status is-ready">{character.completed ? 'Ficha ativa' : 'Rascunho'}</span>{!character.completed && <button className="button button-secondary player-sheet__continue-draft" onClick={() => onContinueDraft(detail.creationData.abilityMethod === 'manual')}>Continuar criação</button>}</div>
     </header>
     <nav className="sheet-nav" aria-label="Seções da ficha">{tabs.map((item) => <button key={item.id} className={tab === item.id ? 'sheet-nav__item sheet-nav__item--active' : 'sheet-nav__item'} aria-current={tab === item.id ? 'page' : undefined} onClick={() => onTab(item.id)}>{item.label}</button>)}</nav>
 
