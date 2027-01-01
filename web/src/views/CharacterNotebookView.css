@@ -57,10 +57,10 @@
   box-sizing: border-box;
   scrollbar-color: var(--accent) var(--surface-1);
   scrollbar-width: thin;
-  left: min(var(--card-x, 0%), calc(100% - min(295px, 30%)));
-  top: min(var(--card-y, 0%), calc(100% - 220px));
-  width: min(295px, 30%);
-  height: 220px;
+  left: min(var(--card-x, 0%), calc(100% - min(320px, calc(100% - 1rem))));
+  top: min(var(--card-y, 0%), calc(100% - 320px));
+  width: min(320px, calc(100% - 1rem));
+  height: 320px;
   max-height: calc(100% - 1rem);
   overflow-x: hidden;
   overflow-y: auto;
@@ -241,10 +241,10 @@
   }
 
   .notebook-card {
-    left: min(var(--card-x, 0%), calc(100% - min(250px, 72%)));
-    top: min(var(--card-y, 0%), calc(100% - 210px));
-    width: min(250px, 72%);
-    height: 210px;
+    left: min(var(--card-x, 0%), calc(100% - min(300px, calc(100% - 1rem))));
+    top: min(var(--card-y, 0%), calc(100% - 320px));
+    width: min(300px, calc(100% - 1rem));
+    height: 320px;
     max-height: calc(100% - 1rem);
     padding: .7rem;
   }

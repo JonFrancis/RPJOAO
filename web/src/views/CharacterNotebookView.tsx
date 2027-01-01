@@ -1,5 +1,6 @@
-import { type CSSProperties, type PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type PointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, apiRequest, jsonBody } from '../lib/api';
+import { clampNotebookCardPosition, firstFreeNotebookCardPosition, layoutNotebookCards, moveNotebookCardSafely, notebookBoardMetrics, notebookCardLimits } from '../lib/notebook-layout.mjs';
 import type { NotebookItem, NotebookMember, NotebookResponse } from '../lib/types';
 import './CharacterNotebookView.css';
 
@@ -39,8 +40,10 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
   const [sharing, setSharing] = useState(false);
   const [shareError, setShareError] = useState('');
   const [dragPreview, setDragPreview] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [boardWidth, setBoardWidth] = useState(0);
+  const [boardViewportHeight, setBoardViewportHeight] = useState(0);
   const boardRef = useRef<HTMLDivElement>(null);
-  const pointerDragRef = useRef<{ id: string; pointerId: number; offsetX: number; offsetY: number; left: number; top: number; width: number; height: number; cardWidth: number; cardHeight: number } | null>(null);
+  const pointerDragRef = useRef<{ id: string; pointerId: number; offsetX: number; offsetY: number; left: number; top: number; width: number; height: number; cardWidth: number; cardHeight: number; startX: number; startY: number } | null>(null);
   const [removingId, setRemovingId] = useState('');
   const savedVersions = useRef(new Map<string, string>());
   const latestItemsRef = useRef(new Map<string, NotebookItem>());
@@ -183,6 +186,30 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
   const pages = useMemo(() => [...(data?.items ?? [])].filter((item) => item.kind === 'page').sort((a, b) => a.sortOrder - b.sortOrder), [data]);
   const cards = useMemo(() => [...(data?.items ?? [])].filter((item) => item.kind === 'card').sort((a, b) => a.sortOrder - b.sortOrder), [data]);
   const visibleItems = view === 'book' ? pages : cards;
+  const mobileBoard = window.matchMedia('(max-width: 640px)').matches;
+  const fallbackBoardWidth = mobileBoard ? Math.max(320, window.innerWidth - 32) : Math.max(360, window.innerWidth - 240);
+  const boardMetrics = notebookBoardMetrics(boardWidth || fallbackBoardWidth, cards.length, mobileBoard, boardViewportHeight || window.innerHeight);
+  const cardPositions = layoutNotebookCards(cards, boardMetrics);
+
+  useLayoutEffect(() => {
+    if (view !== 'board') return;
+    const board = boardRef.current;
+    if (!board) return;
+    const measure = () => {
+      const nextWidth = board.clientWidth;
+      const nextHeight = window.innerHeight;
+      setBoardWidth((current) => current === nextWidth ? current : nextWidth);
+      setBoardViewportHeight((current) => current === nextHeight ? current : nextHeight);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(board);
+    window.addEventListener('resize', measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [view, characterId]);
   const active = visibleItems.find((item) => item.id === selectedId) ?? visibleItems[0] ?? null;
 
   function updateSaveIndicator() {
@@ -342,6 +369,27 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     const count = data.items.filter((item) => item.kind === kind).length;
     try {
       await withSaveGuard(async () => {
+        let cardPosition = { x: 0, y: 0 };
+        let scaledPositions: Array<{ id: string; x: number; y: number }> = [];
+        if (kind === 'card') {
+          const board = boardRef.current;
+          const mobile = window.matchMedia('(max-width: 640px)').matches;
+          const width = board?.clientWidth || boardWidth || (mobile ? Math.max(320, window.innerWidth - 32) : Math.max(360, window.innerWidth - 240));
+          const currentMetrics = notebookBoardMetrics(width, count, mobile, window.innerHeight);
+          const nextMetrics = notebookBoardMetrics(width, count + 1, mobile, window.innerHeight);
+          const currentHeight = board?.clientHeight || currentMetrics.height;
+          const currentPositions = layoutNotebookCards(cards, currentMetrics);
+          const nextCards = cards.map((card, index) => {
+            const visiblePosition = currentPositions[index];
+            if (nextMetrics.height <= currentHeight) return { ...card, x: visiblePosition.x, y: visiblePosition.y };
+            const maxCurrentY = Math.max(0, ((currentHeight - currentMetrics.cardHeight) / currentHeight) * 100);
+            const visibleY = Math.min(maxCurrentY, Math.max(0, visiblePosition.y));
+            const nextY = (visibleY * currentHeight) / nextMetrics.height;
+            scaledPositions.push({ id: card.id, x: visiblePosition.x, y: nextY });
+            return { ...card, x: visiblePosition.x, y: nextY };
+          });
+          cardPosition = firstFreeNotebookCardPosition(nextCards, nextMetrics);
+        }
         const created = await apiRequest<{ item: NotebookItem }>('/characters/' + characterId + '/notes', {
           method: 'POST',
           body: jsonBody({
@@ -349,13 +397,19 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
             title: kind === 'page' ? 'Nova página' : 'Novo cartão',
             content: '',
             sortOrder: count,
-            x: kind === 'card' ? 8 + (count % 4) * 23 : 0,
-            y: kind === 'card' ? 8 + Math.floor(count / 4) * 28 : 0,
+            x: cardPosition.x,
+            y: cardPosition.y,
           }),
         });
-        await load();
+        scaledPositions.forEach((position) => updateItem(position.id, { x: position.x, y: position.y }));
+        latestItemsRef.current.set(created.item.id, created.item);
+        savedVersions.current.set(created.item.id, fingerprint(created.item));
+        setData((current) => current ? { ...current, items: [...current.items, created.item] } : current);
         setSelectedId(created.item.id);
         setView(kind === 'page' ? 'book' : 'board');
+        if (scaledPositions.length > 0 && !(await saveAllDirty())) {
+          setError('O novo cartão foi criado, mas não foi possível salvar todos os ajustes de posição. Tente salvar novamente.');
+        }
       });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível criar o item.');
@@ -411,27 +465,21 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
   }
 
   function cardLimits() {
-    const board = boardRef.current;
-    const width = board?.clientWidth ?? 0;
-    const height = board?.clientHeight ?? 0;
-    const mobile = window.matchMedia('(max-width: 640px)').matches;
-    const cardWidth = Math.min(mobile ? 250 : 295, width * (mobile ? 0.72 : 0.3));
-    const cardHeight = mobile ? 210 : 220;
-    return {
-      maxX: width > 0 ? Math.max(0, ((width - cardWidth) / width) * 100) : 84,
-      maxY: height > 0 ? Math.max(0, ((height - cardHeight) / height) * 100) : 82,
-      cardWidth,
-      cardHeight,
-    };
+    return notebookCardLimits(boardMetrics);
   }
   function moveActiveCard(axis: 'x' | 'y', delta: number) {
     if (!active || active.kind !== 'card') return;
     const limits = cardLimits();
     const maximum = axis === 'x' ? limits.maxX : limits.maxY;
-    const current = Math.max(0, Math.min(maximum, active[axis] ?? 0));
+    const activeIndex = cards.findIndex((card) => card.id === active.id);
+    if (activeIndex < 0) return;
+    const displayed = cardPositions[activeIndex];
+    const current = Math.max(0, Math.min(maximum, displayed[axis]));
     const next = Math.max(0, Math.min(maximum, current + delta));
-    if (axis === 'x') updateActive({ x: next });
-    else updateActive({ y: next });
+    const target = axis === 'x' ? { x: next, y: displayed.y } : { x: displayed.x, y: next };
+    const otherPositions = cardPositions.filter((_, index) => index !== activeIndex);
+    const safePosition = moveNotebookCardSafely(displayed, target, otherPositions, boardMetrics);
+    updateActive(safePosition);
   }
 
   function startCardDrag(event: PointerEvent<HTMLButtonElement>, card: NotebookItem) {
@@ -446,6 +494,9 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     const left = boardBounds.left + boardRef.current.clientLeft;
     const top = boardBounds.top + boardRef.current.clientTop;
     if (!cardBounds || !width || !height) return;
+    const cardIndex = cards.findIndex((item) => item.id === card.id);
+    if (cardIndex < 0) return;
+    const displayedPosition = cardPositions[cardIndex];
     pointerDragRef.current = {
       id: card.id,
       pointerId: event.pointerId,
@@ -457,8 +508,10 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
       height,
       cardWidth: cardBounds.width,
       cardHeight: cardBounds.height,
+      startX: displayedPosition.x,
+      startY: displayedPosition.y,
     };
-    setDragPreview({ id: card.id, x: card.x ?? 0, y: card.y ?? 0 });
+    setDragPreview({ id: card.id, x: displayedPosition.x, y: displayedPosition.y });
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
@@ -469,7 +522,10 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     const maxY = Math.max(0, ((drag.height - drag.cardHeight) / drag.height) * 100);
     const x = Math.round(Math.max(0, Math.min(maxX, ((event.clientX - drag.left - drag.offsetX) / drag.width) * 100)));
     const y = Math.round(Math.max(0, Math.min(maxY, ((event.clientY - drag.top - drag.offsetY) / drag.height) * 100)));
-    setDragPreview({ id: drag.id, x, y });
+    const cardIndex = cards.findIndex((card) => card.id === drag.id);
+    const otherPositions = cardPositions.filter((_, index) => index !== cardIndex);
+    const safePosition = moveNotebookCardSafely({ x: drag.startX, y: drag.startY }, { x, y }, otherPositions, boardMetrics);
+    setDragPreview({ id: drag.id, ...safePosition });
   }
 
   function endCardDrag(event: PointerEvent<HTMLDivElement>) {
@@ -479,10 +535,13 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     const maxY = Math.max(0, ((drag.height - drag.cardHeight) / drag.height) * 100);
     const x = Math.round(Math.max(0, Math.min(maxX, ((event.clientX - drag.left - drag.offsetX) / drag.width) * 100)));
     const y = Math.round(Math.max(0, Math.min(maxY, ((event.clientY - drag.top - drag.offsetY) / drag.height) * 100)));
+    const cardIndex = cards.findIndex((card) => card.id === drag.id);
+    const otherPositions = cardPositions.filter((_, index) => index !== cardIndex);
+    const safePosition = moveNotebookCardSafely({ x: drag.startX, y: drag.startY }, { x, y }, otherPositions, boardMetrics);
     pointerDragRef.current = null;
     setDragPreview(null);
     void withSaveGuard(() => {
-      updateItem(drag.id, { x, y });
+      updateItem(drag.id, safePosition);
       setSelectedId(drag.id);
     });
   }
@@ -554,12 +613,10 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
 
     {view === 'board' && <section className="notebook-board-wrap">
       <div className="notebook-board-help">{canEdit ? 'Arraste um cartão para reorganizar. Os botões de direção também funcionam por teclado.' : 'Cartões compartilhados com você.'}</div>
-      <div ref={boardRef} className="notebook-board" role="region" aria-label="Quadro de cartões" onPointerMove={moveCard} onPointerUp={endCardDrag} onPointerCancel={cancelCardDrag}>
+      <div ref={boardRef} className="notebook-board" style={{ height: boardMetrics.height + 'px', minHeight: boardMetrics.height + 'px' }} role="region" aria-label="Quadro de cartões" onPointerMove={moveCard} onPointerUp={endCardDrag} onPointerCancel={cancelCardDrag}>
         {cards.map((card, index) => {
-          const position = dragPreview?.id === card.id ? dragPreview : { x: card.x ?? (8 + (index % 4) * 23), y: card.y ?? (8 + Math.floor(index / 4) * 28) };
-          const limits = cardLimits();
-          const x = Math.max(0, Math.min(limits.maxX, position.x));
-          const y = Math.max(0, Math.min(limits.maxY, position.y));
+          const position = dragPreview?.id === card.id ? dragPreview : cardPositions[index];
+          const { x, y } = clampNotebookCardPosition(position, boardMetrics);
           const title = card.title || 'Sem título';
           return <article
             className={active?.id === card.id ? 'notebook-card is-selected' : 'notebook-card'}
