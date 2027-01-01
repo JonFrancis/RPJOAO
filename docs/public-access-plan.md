@@ -51,7 +51,7 @@ O último comando ativa exposição pública e só deve ser executado depois dos
 4. Rodar `scripts/deploy-server.sh --expected-sha "$SHA" --dry-run` no checkout principal depois de preencher esses valores. O dry-run valida configuração Compose, rede e permissões sem reiniciar serviços.
 5. Aplicar a release pelo script guarded somente depois do backup externo confirmado. A API é recriada em default+edge e o banco continua em default. O perfil `public` permanece desligado; nenhum sidecar/relay é iniciado e Funnel continua OFF.
 6. Validar a release privada: health, login, campanha, ficha, imagens, dados de regras e SSE pela URL privada. Verificar cookie Secure sem imprimir o valor e testar a rota privada Serve. A API já está na edge; registrar o teste do peer `172.24.0.3` quando o sidecar for conectado na etapa seguinte.
-7. Com Funnel ainda desligado, iniciar sidecar e relay de forma explícita: `sudo docker compose --profile public up -d rpjoao-funnel-relay`. Confirmar `tailscale status`, que o hostname é `rpjoao-public`, que o relay escuta em `127.0.0.1:18080` e que a API observa `172.24.0.3` como peer. Testar login e requests pela rota privada Serve.
+7. Com Funnel ainda desligado, iniciar sidecar e relay de forma explícita: `sudo docker compose --profile public up -d rpjoao-funnel-relay`. Confirmar `sudo docker compose --profile public exec rpjoao-funnel tailscale status`, que o hostname é `rpjoao-public`, que o relay escuta em `127.0.0.1:18080` e que a API observa `172.24.0.3` como peer. Testar login e requests pela rota privada Serve.
 8. Trocar o PIN administrativo pela tela Conta antes de abrir a janela pública.
 9. Só então ativar o Funnel pelo sidecar com `sudo docker compose --profile public exec rpjoao-funnel tailscale funnel --bg --https=443 http://127.0.0.1:18080` e testar de redes externas. Durante a janela, qualquer pessoa que conheça ou descubra o hostname poderá alcançar a página de login. Testar login, cadastro, limites por IP/conta, campanhas, permissões, imagens, SSE sem buffering e reconexão. Não inserir a URL em registro público ou mensagens antes de todos os gates passarem.
 10. Se algum teste falhar, desligar Funnel e confirmar de uma rede externa que RPJOAO não responde; depois parar sidecar/relay. Se todos passarem, manter Funnel e publicar a URL em `docs/public-links.json`. Esse arquivo pertence ao repositório público e deixa o link visível a qualquer pessoa; login, associação à campanha e permissões protegem os dados. Só depois enviar o link aos amigos.
@@ -74,10 +74,14 @@ De fora da rede, verificar que a URL temporária entrega somente RPJOAO e que ba
 
 Se qualquer gate falhar, primeiro desativar o Funnel dentro do sidecar com os mesmos flags e target usados para ligar:
 
-    tailscale funnel --bg --https=443 http://127.0.0.1:18080 off
-    tailscale funnel status
+    sudo docker compose --profile public exec rpjoao-funnel tailscale funnel --bg --https=443 http://127.0.0.1:18080 off
+    sudo docker compose --profile public exec rpjoao-funnel tailscale funnel status
 
-Conferir o status enquanto o sidecar ainda está rodando; então executar `docker compose stop rpjoao-funnel`. O relay TCP já é o serviço Compose separado `rpjoao-funnel-relay`; depois de confirmar o Funnel desligado, parar esse serviço. Por fim, testar de uma rede externa que a URL não serve RPJOAO. A CLI exige repetir os flags e target originais na ação `off` ([tailscale funnel](https://tailscale.com/docs/reference/tailscale-cli/funnel)). Não executar `tailscale serve reset` nem parar o Tailscale do host.
+Conferir o status enquanto o sidecar ainda está rodando. Depois de confirmar o Funnel desligado, parar o relay e o sidecar:
+
+    sudo docker compose --profile public stop rpjoao-funnel-relay rpjoao-funnel
+
+Por fim, testar de uma rede externa que a URL não serve RPJOAO. A CLI exige repetir os flags e target originais na ação `off` ([tailscale funnel](https://tailscale.com/docs/reference/tailscale-cli/funnel)). Não executar `tailscale serve reset` nem parar o Tailscale do host.
 
 Os segredos do aplicativo e a credencial/estado do sidecar não entram no repositório público nem no backup de dados; .env também fica fora do backup. Se não houver cofre externo com esses valores, recuperar com um SESSION_SECRET novo (mínimo de 32 caracteres) e um POSTGRES_PASSWORD novo: em cluster PostgreSQL recém-criado, configurar a senha antes de restaurar o dump; em volume existente, parar a API, redefinir a senha da role de POSTGRES_USER pelo prompt local do superusuário PostgreSQL e gravar o mesmo valor no .env, sem colocá-lo em argumentos/histórico do shell. Recriar a API, validar o login privado e trocar o PIN administrativo. O SESSION_SECRET novo invalida todas as sessões. Reemitir a chave Tailscale pelo painel, reingressar o sidecar com Funnel desligado e medir de novo os peers exatos.
 

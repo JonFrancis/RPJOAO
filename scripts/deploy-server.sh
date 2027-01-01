@@ -98,7 +98,7 @@ DIRTY_RUNTIME="$(git -C "$ROOT" status --porcelain --untracked-files=all -- Dock
 ENV_MODE="$(stat -c '%a' "$ROOT/.env")"
 ENV_MODE_BITS=$((8#$ENV_MODE))
 (( (ENV_MODE_BITS & 077) == 0 )) || fail ".env precisa ser legível somente pelo proprietário (por exemplo, modo 600)"
-if grep -Eq '^[[:space:]]*(export[[:space:]]+)?TS_AUTHKEY=' "$ROOT/.env"; then
+if grep -Eq '^[[:space:]]*(export[[:space:]]+)?TS_AUTHKEY[[:space:]]*[:=]' "$ROOT/.env"; then
   fail "TS_AUTHKEY deve ficar somente em /srv/storage/RPJOAO/secrets/funnel.env, nunca no .env da aplicação"
 fi
 FUNNEL_SECRET_DIR="/srv/storage/RPJOAO/secrets"
@@ -136,9 +136,7 @@ EXPECTED_RULE_DATA_DIR="/srv/storage/RPJOAO/data"
 if ! CONFIG_MOUNTS="$(
   "${COMPOSE[@]}" config --format json 2>/dev/null | python3 -c '
 import json
-import re
 import sys
-from pathlib import Path
 config = json.load(sys.stdin)
 volumes = config.get("services", {}).get("api", {}).get("volumes", [])
 for target in ("/app/uploads", "/app/data"):
@@ -173,6 +171,18 @@ def reject():
 def network_names(service):
     value = service.get("networks", {})
     return set(value) if isinstance(value, dict) else set(value or [])
+
+def environment_names(service):
+    value = service.get("environment", {})
+    if isinstance(value, dict):
+        return set(value)
+    if isinstance(value, list):
+        return {item.split("=", 1)[0].split(":", 1)[0] for item in value if isinstance(item, str)}
+    return set()
+
+for service_name, service in services.items():
+    if service_name != "rpjoao-funnel" and "TS_AUTHKEY" in environment_names(service):
+        reject()
 
 ipam = edge.get("ipam", {}).get("config", [])
 expected_subnet = any(item.get("subnet") == "172.24.0.0/29" for item in ipam if isinstance(item, dict))
@@ -210,23 +220,40 @@ if relay.get("ports") or network_names(relay):
     reject()
 if "TCP-LISTEN:18080,bind=127.0.0.1,reuseaddr,fork" not in relay_command or "TCP:172.24.0.2:3000" not in relay_command:
     reject()
-try:
-    with open(sys.argv[1], encoding="utf-8") as compose_file:
-        compose_lines = compose_file.read().splitlines()
-except OSError:
-    reject()
-secret_path = "      - path: /srv/storage/RPJOAO/secrets/funnel.env"
-expected_env_file = [
-    "    env_file:",
-    secret_path,
-    "        required: false",
-]
-if compose_lines.count(secret_path) != 1:
-    reject()
-if not any(compose_lines[index:index + len(expected_env_file)] == expected_env_file for index in range(len(compose_lines))):
-    reject()
-' "$ROOT/compose.yaml" >/dev/null; then
+' >/dev/null; then
   fail "configuração de borda inválida: API precisa de default+edge estática, DB só de default, e Tailscale/relay precisam ficar opt-in sem portas publicadas"
+fi
+
+if ! "${COMPOSE[@]}" --profile public config --no-env-resolution --format json 2>/dev/null | python3 -c '
+import json
+import sys
+
+config = json.load(sys.stdin)
+services = config.get("services", {})
+funnel = services.get("rpjoao-funnel", {})
+secret_path = "/srv/storage/RPJOAO/secrets/funnel.env"
+
+def env_entries(service):
+    return service.get("env_file", []) or []
+
+def env_paths(service):
+    paths = []
+    for entry in env_entries(service):
+        if isinstance(entry, str):
+            paths.append(entry)
+        elif isinstance(entry, dict):
+            paths.append(entry.get("path"))
+    return paths
+
+entries = env_entries(funnel)
+if len(entries) != 1 or not isinstance(entries[0], dict):
+    raise SystemExit(10)
+if entries[0].get("path") != secret_path or entries[0].get("required") is not False:
+    raise SystemExit(10)
+if any(secret_path in env_paths(service) for name, service in services.items() if name != "rpjoao-funnel"):
+    raise SystemExit(10)
+' >/dev/null; then
+  fail "funnel.env precisa ser opcional e estar associado somente ao serviço rpjoao-funnel"
 fi
 
 if ! RUNTIME_MOUNTS="$(
