@@ -224,11 +224,13 @@ test('first card creation accepts an empty snapshot and integer coordinates', as
     x: 2,
     y: 1,
     expectedPositions: [],
+    reflowPositions: [],
   }));
 
   assert.equal(database.insertions, 1);
   assert.equal(database.commits, 1);
-  assert.deepEqual({ kind: created.kind, x: created.x, y: created.y }, { kind: 'card', x: 2, y: 1 });
+  assert.deepEqual({ kind: created.item.kind, x: created.item.x, y: created.item.y }, { kind: 'card', x: 2, y: 1 });
+  assert.deepEqual(created.items, []);
 });
 
 test('card creation rejects fractional coordinates before insert', async () => {
@@ -246,6 +248,7 @@ test('card creation rejects fractional coordinates before insert', async () => {
       x: 2.2857142857,
       y: 1,
       expectedPositions: [],
+      reflowPositions: [],
     })),
     (error) => error.status === 400,
   );
@@ -277,6 +280,7 @@ test('stale card creation rejects a slot another tab occupied after moving C', a
       x: 40,
       y: 0,
       expectedPositions: staleSnapshot,
+      reflowPositions: initial.map(({ id, x, y }) => ({ id, x, y })),
     })),
     (error) => error.status === 409 && error.code === 'notebook_positions_conflict',
   );
@@ -306,11 +310,69 @@ test('card creation rejects an occupied target even with a current snapshot', as
       x: 10,
       y: 0,
       expectedPositions: snapshot(initial),
+      reflowPositions: snapshot(initial),
     })),
     (error) => error.status === 409 && error.code === 'notebook_positions_conflict',
   );
 
   assert.equal(database.insertions, 0);
+  assert.equal(database.rollbacks, 1);
+});
+
+test('delete-and-create reflow moves a raw occupied slot before inserting', async () => {
+  const initial = [
+    note(firstId, 0, 0),
+    note(secondId, 0, 0),
+    note(thirdId, 40, 60),
+    note('30000000-0000-4000-8000-000000000004', 1, 68),
+  ];
+  const database = fakePool(initial);
+  const target = { x: 1, y: 68 };
+  const reflowPositions = [
+    { id: firstId, x: 1, y: 1 },
+    { id: secondId, x: 50, y: 1 },
+    { id: thirdId, x: 1, y: 35 },
+    { id: '30000000-0000-4000-8000-000000000004', x: 50, y: 35 },
+  ];
+  assert.equal(initial.some((item) => item.x === target.x && item.y === target.y), true);
+
+  const created = await runTransaction(database.pool, (client) => createNotebookItem(client, {
+    characterId,
+    ownerId,
+    kind: 'card',
+    title: 'Fifth card',
+    content: '',
+    sortOrder: 4,
+    ...target,
+    expectedPositions: snapshot(initial),
+    reflowPositions,
+  }));
+
+  assert.equal(database.commits, 1);
+  assert.equal(database.insertions, 1);
+  assert.equal(database.updates, 4);
+  assert.equal(created.items.length, 4);
+  const cards = database.persisted.filter((item) => item.kind === 'card');
+  const destinations = cards.map(({ x, y }) => JSON.stringify([x, y]));
+  assert.equal(new Set(destinations).size, cards.length);
+  assert.deepEqual(created.item && { x: created.item.x, y: created.item.y }, target);
+});
+
+test('batch rejects duplicate target slots between moving cards', async () => {
+  const initial = [note(firstId, 0, 0), note(secondId, 10, 0)];
+  const database = fakePool(initial);
+
+  await assert.rejects(
+    runTransaction(database.pool, (client) => updateNotebookCardPositions(client, {
+      characterId,
+      ownerId,
+      expectedPositions: snapshot(initial),
+      positions: [{ id: firstId, x: 50, y: 50 }, { id: secondId, x: 50, y: 50 }],
+    })),
+    (error) => error.status === 400,
+  );
+
+  assert.equal(database.updates, 0);
   assert.equal(database.rollbacks, 1);
 });
 

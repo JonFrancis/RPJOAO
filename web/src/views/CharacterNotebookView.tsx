@@ -1,6 +1,6 @@
 import { type CSSProperties, type PointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, apiRequest, jsonBody } from '../lib/api';
-import { clampNotebookCardPosition, firstFreeNotebookCardPosition, layoutNotebookCards, moveNotebookCardInDirection, moveNotebookCardWithDropTarget, notebookBoardMetrics } from '../lib/notebook-layout.mjs';
+import { clampNotebookCardPosition, layoutNotebookCards, planNotebookCardCreation, moveNotebookCardInDirection, moveNotebookCardWithDropTarget, notebookBoardMetrics } from '../lib/notebook-layout.mjs';
 import type { NotebookItem, NotebookMember, NotebookResponse } from '../lib/types';
 import './CharacterNotebookView.css';
 
@@ -38,6 +38,9 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
   const [saveError, setSaveError] = useState('');
   const [shareTarget, setShareTarget] = useState('');
   const [sharing, setSharing] = useState(false);
+  const [sharingOpen, setSharingOpen] = useState(false);
+  const shareTriggerRef = useRef<HTMLButtonElement>(null);
+  const shareCloseRef = useRef<HTMLButtonElement>(null);
   const [shareError, setShareError] = useState('');
   const [dragPreview, setDragPreview] = useState<{ id: string; x: number; y: number; swapId?: string; swapX?: number; swapY?: number } | null>(null);
   const [boardWidth, setBoardWidth] = useState(0);
@@ -185,6 +188,18 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
       controller?.abort();
     };
   }, [data?.access, data?.character.id, characterId]);
+
+  useEffect(() => {
+    if (!sharingOpen) return;
+    shareCloseRef.current?.focus();
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setSharingOpen(false);
+      shareTriggerRef.current?.focus();
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [sharingOpen]);
 
   const canEdit = data?.access === 'owner';
   const pages = useMemo(() => [...(data?.items ?? [])].filter((item) => item.kind === 'page').sort((a, b) => a.sortOrder - b.sortOrder), [data]);
@@ -412,54 +427,57 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
   async function createItem(kind: 'page' | 'card') {
     if (!canEdit || !data || navigationBusyRef.current) return;
     setError('');
-    const count = data.items.filter((item) => item.kind === kind).length;
     try {
       await withSaveGuard(async () => {
+        const currentItems = [...latestItemsRef.current.values()];
+        const itemsOfKind = currentItems.filter((item) => item.kind === kind);
+        const sortOrder = itemsOfKind.reduce((next, item) => Math.max(next, item.sortOrder + 1), 0);
         let cardPosition = { x: 0, y: 0 };
-        let scaledPositions: Array<{ id: string; x: number; y: number }> = [];
+        let reflowPositions: Array<{ id: string; x: number; y: number }> = [];
         if (kind === 'card') {
+          const currentCards = currentItems.filter((item) => item.kind === 'card').sort((a, b) => a.sortOrder - b.sortOrder);
           const board = boardRef.current;
           const mobile = window.matchMedia('(max-width: 640px)').matches;
           const width = board?.clientWidth || boardWidth || (mobile ? Math.max(320, window.innerWidth - 32) : Math.max(360, window.innerWidth - 240));
-          const currentMetrics = notebookBoardMetrics(width, count, mobile, window.innerHeight);
-          const nextMetrics = notebookBoardMetrics(width, count + 1, mobile, window.innerHeight);
+          const currentMetrics = notebookBoardMetrics(width, currentCards.length, mobile, window.innerHeight);
+          const nextMetrics = notebookBoardMetrics(width, currentCards.length + 1, mobile, window.innerHeight);
           const currentHeight = board?.clientHeight || currentMetrics.height;
-          const currentPositions = layoutNotebookCards(cards, currentMetrics);
-          const nextCards = cards.map((card, index) => {
-            const visiblePosition = currentPositions[index];
-            if (nextMetrics.height <= currentHeight) return { ...card, x: visiblePosition.x, y: visiblePosition.y };
-            const maxCurrentY = Math.max(0, ((currentHeight - currentMetrics.cardHeight) / currentHeight) * 100);
-            const visibleY = Math.min(maxCurrentY, Math.max(0, visiblePosition.y));
-            const nextY = Math.round((visibleY * currentHeight) / nextMetrics.height);
-            const nextX = Math.round(visiblePosition.x);
-            scaledPositions.push({ id: card.id, x: nextX, y: nextY });
-            return { ...card, x: nextX, y: nextY };
-          });
-          const candidate = firstFreeNotebookCardPosition(nextCards, nextMetrics);
-          cardPosition = { x: Math.round(candidate.x), y: Math.round(candidate.y) };
+          const plan = planNotebookCardCreation(currentCards, currentMetrics, nextMetrics, currentHeight);
+          cardPosition = plan.position;
+          reflowPositions = plan.positions;
         }
-        const created = await apiRequest<{ item: NotebookItem }>('/characters/' + characterId + '/notes', {
+        const created = await apiRequest<{ item: NotebookItem; items: NotebookItem[] }>('/characters/' + characterId + '/notes', {
           method: 'POST',
           body: jsonBody({
             kind,
             title: kind === 'page' ? 'Nova página' : 'Novo cartão',
             content: '',
-            sortOrder: count,
+            sortOrder,
             x: cardPosition.x,
             y: cardPosition.y,
-            ...(kind === 'card' ? { expectedPositions: savedCardPositionSnapshot() } : {}),
+            ...(kind === 'card' ? {
+              expectedPositions: savedCardPositionSnapshot(),
+              reflowPositions,
+            } : {}),
           }),
         });
-        scaledPositions.forEach((position) => updateItem(position.id, { x: position.x, y: position.y }));
+        created.items.forEach((item) => {
+          latestItemsRef.current.set(item.id, item);
+          savedVersions.current.set(item.id, fingerprint(item));
+          savedPositions.current.set(item.id, { x: item.x, y: item.y });
+          desiredSaveRef.current.delete(item.id);
+          saveErrorsRef.current.delete(item.id);
+        });
         latestItemsRef.current.set(created.item.id, created.item);
         savedVersions.current.set(created.item.id, fingerprint(created.item));
         savedPositions.current.set(created.item.id, { x: created.item.x, y: created.item.y });
-        setData((current) => current ? { ...current, items: [...current.items, created.item] } : current);
+        setData((current) => current ? {
+          ...current,
+          items: [...current.items.map((item) => created.items.find((updated) => updated.id === item.id) ?? item), created.item],
+        } : current);
         setSelectedId(created.item.id);
         setView(kind === 'page' ? 'book' : 'board');
-        if (scaledPositions.length > 0 && !(await saveAllDirty())) {
-          setError('O novo cartão foi criado, mas não foi possível salvar todos os ajustes de posição. Tente salvar novamente.');
-        }
+        updateSaveIndicator();
       });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível criar o item.');
@@ -720,6 +738,14 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     <nav className="notebook-view-nav" aria-label="Visualização do caderno">
       <button className={view === 'book' ? 'sheet-nav__item sheet-nav__item--active' : 'sheet-nav__item'} aria-pressed={view === 'book'} onClick={() => chooseView('book')} disabled={navigationBusy}>Livro</button>
       <button className={view === 'board' ? 'sheet-nav__item sheet-nav__item--active' : 'sheet-nav__item'} aria-pressed={view === 'board'} onClick={() => chooseView('board')} disabled={navigationBusy}>Quadro de cartões</button>
+      {canEdit && <button
+        ref={shareTriggerRef}
+        className="button button-quiet notebook-share-trigger"
+        aria-expanded={sharingOpen}
+        aria-controls="notebook-share-dialog"
+        onClick={() => setSharingOpen(true)}
+        disabled={navigationBusy}
+      >Compartilhar</button>}
       {canEdit && <div className="notebook-create-actions"><button className="button button-secondary" onClick={() => void createItem('page')} disabled={navigationBusy}>Nova página</button><button className="button button-secondary" onClick={() => void createItem('card')} disabled={navigationBusy}>Novo cartão</button></div>}
     </nav>
 
@@ -772,11 +798,40 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
       </div>
     </section>}
 
-    {canEdit && <section className="notebook-sharing" aria-labelledby="notebook-sharing-heading">
-      <div><p className="eyebrow">Acesso</p><h2 id="notebook-sharing-heading" className="serif">Compartilhar anotações</h2><p className="muted">Quem recebe pode ler o caderno ou a página selecionada, sem editar.</p></div>
-      <div className="notebook-share-form"><label className="field"><span>Participante da campanha</span><select value={shareTarget} onChange={(event) => setShareTarget(event.target.value)} disabled={sharing || navigationBusy}><option value="">Escolha alguém</option>{members.map((member) => <option key={member.id} value={member.id}>{member.displayName || member.username}</option>)}</select></label><button className="button button-secondary" onClick={() => void changeShare('notebook')} disabled={sharing || navigationBusy || !shareTarget}>{sharing ? 'Salvando…' : 'Compartilhar caderno'}</button><button className="button button-secondary" onClick={() => void changeShare('page')} disabled={sharing || navigationBusy || !shareTarget || view !== 'book' || !active}>Compartilhar página aberta</button></div>
-      {shareError && <p className="form-message is-error" role="alert">{shareError}</p>}
-      {allGrants.length > 0 && <div className="notebook-grants"><h3>Compartilhamentos ativos</h3>{allGrants.map((grant, index) => <div className="notebook-grant-row" key={grant.scope + '-' + (grant.noteId ?? 'all') + '-' + grant.userId + '-' + index}><span>{grant.displayName || grant.username} · {grant.scope === 'notebook' ? 'caderno inteiro' : 'página: ' + (data.items.find((item) => item.id === grant.noteId)?.title ?? 'compartilhada')}</span><button className="button button-quiet" onClick={() => void changeShare(grant.scope, true, { id: grant.id, userId: grant.userId, noteId: grant.noteId })} disabled={sharing || navigationBusy}>Revogar</button></div>)}</div>}
-    </section>}
+    {canEdit && sharingOpen && <div
+      className="notebook-share-overlay"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) setSharingOpen(false);
+      }}
+    >
+      <section
+        id="notebook-share-dialog"
+        className="notebook-share-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="notebook-sharing-heading"
+      >
+        <header className="notebook-share-dialog__header">
+          <div><p className="eyebrow">Acesso</p><h2 id="notebook-sharing-heading" className="serif">Compartilhar anotações</h2></div>
+          <button
+            ref={shareCloseRef}
+            type="button"
+            className="button button-quiet"
+            onClick={() => {
+              setSharingOpen(false);
+              shareTriggerRef.current?.focus();
+            }}
+          >Fechar</button>
+        </header>
+        <p className="muted">Quem recebe pode ler o caderno ou a página selecionada, sem editar.</p>
+        <div className="notebook-share-form">
+          <label className="field"><span>Participante da campanha</span><select value={shareTarget} onChange={(event) => setShareTarget(event.target.value)} disabled={sharing || navigationBusy}><option value="">Escolha alguém</option>{members.map((member) => <option key={member.id} value={member.id}>{member.displayName || member.username}</option>)}</select></label>
+          <button className="button button-secondary" onClick={() => void changeShare('notebook')} disabled={sharing || navigationBusy || !shareTarget}>{sharing ? 'Salvando…' : 'Compartilhar caderno'}</button>
+          <button className="button button-secondary" onClick={() => void changeShare('page')} disabled={sharing || navigationBusy || !shareTarget || view !== 'book' || !active}>Compartilhar página aberta</button>
+        </div>
+        {shareError && <p className="form-message is-error" role="alert">{shareError}</p>}
+        {allGrants.length > 0 && <div className="notebook-grants"><h3>Compartilhamentos ativos</h3>{allGrants.map((grant, index) => <div className="notebook-grant-row" key={grant.scope + '-' + (grant.noteId ?? 'all') + '-' + grant.userId + '-' + index}><span>{grant.displayName || grant.username} · {grant.scope === 'notebook' ? 'caderno inteiro' : 'página: ' + (data.items.find((item) => item.id === grant.noteId)?.title ?? 'compartilhada')}</span><button className="button button-quiet" onClick={() => void changeShare(grant.scope, true, { id: grant.id, userId: grant.userId, noteId: grant.noteId })} disabled={sharing || navigationBusy}>Revogar</button></div>)}</div>}
+      </section>
+    </div>}
   </main>;
 }

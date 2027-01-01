@@ -109,6 +109,43 @@ export function firstFreeNotebookCardPosition(items, metrics) {
   return firstFreePosition(expandedItems, expandedMetrics);
 }
 
+export function planNotebookCardCreation(items, currentMetrics, nextMetrics, currentHeight = currentMetrics.height) {
+  const currentPositions = layoutNotebookCards(items, currentMetrics);
+  const expandBoard = nextMetrics.height > currentHeight;
+  const maxCurrentY = Math.max(0, ((currentHeight - currentMetrics.cardHeight) / currentHeight) * 100);
+  let positions = items.map((item, index) => {
+    const visible = currentPositions[index];
+    const y = expandBoard
+      ? Math.round((Math.min(maxCurrentY, Math.max(0, visible.y)) * currentHeight) / nextMetrics.height)
+      : Math.round(visible.y);
+    return { id: item.id, x: Math.round(visible.x), y };
+  });
+  const positionById = new Map(positions.map((position) => [position.id, position]));
+  const nextItems = items.map((item) => {
+    const position = positionById.get(item.id);
+    return { ...item, x: position.x, y: position.y };
+  });
+  let candidate = firstFreeNotebookCardPosition(nextItems, nextMetrics);
+  candidate = { x: Math.round(candidate.x), y: Math.round(candidate.y) };
+
+  const hasOverlap = (existing, next) => [
+    ...existing.map((position) => ({ x: position.x, y: position.y })),
+    next,
+  ].some((position, index, all) => all.slice(index + 1).some((other) => positionsOverlap(position, other, nextMetrics)));
+  if (hasOverlap(positions, candidate)) {
+    positions = items.map((item, index) => ({
+      id: item.id,
+      ...defaultNotebookCardPosition(index, nextMetrics),
+    }));
+    candidate = defaultNotebookCardPosition(items.length, nextMetrics);
+    if (hasOverlap(positions, candidate)) {
+      throw new Error('The card board cannot fit another non-overlapping slot at these dimensions.');
+    }
+  }
+
+  return { positions, position: candidate };
+}
+
 export function moveNotebookCardSafely(start, target, otherPositions, metrics) {
   const safeTarget = clampNotebookCardPosition(target, metrics);
   if (!otherPositions.some((other) => positionsOverlap(safeTarget, other, metrics))) return safeTarget;
