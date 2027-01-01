@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { pool, withTransaction } from '../db.js';
-import { updateNotebookCardPositions } from '../notebook-service.js';
+import { assertNotebookCardSnapshot, lockNotebookCharacter, updateNotebookCardPositions } from '../notebook-service.js';
 import { asyncRoute, HttpError, notFound, requireAuth } from '../security.js';
 
 export const notebooksRouter = Router();
@@ -155,32 +155,43 @@ notebooksRouter.post('/characters/:characterId/notes', asyncRoute(async (req, re
   await requireOwner(character, req.user.id);
   const parsed = noteCreateSchema.safeParse(req.body);
   if (!parsed.success) throw new HttpError(400, 'invalid_input', 'Confira tipo, título, conteúdo e posição da anotação.');
-  const result = await pool.query(
-    `INSERT INTO character_notebook_items(character_id, owner_id, kind, title, content, sort_order, x, y)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-     RETURNING ${noteColumns}`,
-    [character.id, req.user.id, parsed.data.kind, parsed.data.title, parsed.data.content, parsed.data.sortOrder, parsed.data.x, parsed.data.y]
-  );
+  const result = await withTransaction(async (client) => {
+    await lockNotebookCharacter(client, character.id, req.user.id);
+    return client.query(
+      `INSERT INTO character_notebook_items(character_id, owner_id, kind, title, content, sort_order, x, y)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING ${noteColumns}`,
+      [character.id, req.user.id, parsed.data.kind, parsed.data.title, parsed.data.content, parsed.data.sortOrder, parsed.data.x, parsed.data.y]
+    );
+  });
   res.status(201).json({ item: formatNote(result.rows[0]) });
 }));
 
 notebooksRouter.patch('/characters/:characterId/notes/positions', asyncRoute(async (req, res) => {
   const character = await getCharacter(req.params.characterId);
   await requireOwner(character, req.user.id);
+  const coordinate = z.number().int().min(-10000).max(10000);
+  const snapshotPosition = z.object({
+    id: z.string().uuid(),
+    x: coordinate.nullable(),
+    y: coordinate.nullable(),
+  }).strict();
   const parsed = z.object({
     positions: z.array(z.object({
       id: z.string().uuid(),
-      x: z.number().int().min(-10000).max(10000),
-      y: z.number().int().min(-10000).max(10000),
-    }).strict()).length(2),
+      x: coordinate,
+      y: coordinate,
+    }).strict()).min(1).max(2),
+    expectedPositions: z.array(snapshotPosition),
   }).strict().safeParse(req.body);
-  if (!parsed.success || new Set(parsed.data?.positions.map((position) => position.id)).size !== 2) {
-    throw new HttpError(400, 'invalid_input', 'Informe dois cartões diferentes para reorganizar.');
+  if (!parsed.success || new Set(parsed.data?.positions.map((position) => position.id)).size !== parsed.data?.positions.length) {
+    throw new HttpError(400, 'invalid_input', 'Informe um ou dois cartões diferentes para reorganizar.');
   }
 
   const rows = await withTransaction((client) => updateNotebookCardPositions(client, {
     characterId: character.id,
     ownerId: req.user.id,
+    expectedPositions: parsed.data.expectedPositions,
     positions: parsed.data.positions,
   }));
   res.json({ items: rows.map((row) => formatNote(row)) });
@@ -189,38 +200,80 @@ notebooksRouter.patch('/characters/:characterId/notes/positions', asyncRoute(asy
 notebooksRouter.patch('/characters/:characterId/notes/:noteId', asyncRoute(async (req, res) => {
   const character = await getCharacter(req.params.characterId);
   await requireOwner(character, req.user.id);
-  const parsed = notePatchSchema.safeParse(req.body);
-  if (!parsed.success || Object.keys(parsed.data || {}).length === 0) {
-    throw new HttpError(400, 'invalid_input', 'Informe ao menos um campo válido para atualizar.');
+  const coordinate = z.number().int().min(-10000).max(10000);
+  const parsed = notePatchSchema.extend({
+    expectedPosition: z.object({ x: coordinate.nullable(), y: coordinate.nullable() }).strict().optional(),
+    expectedPositions: z.array(z.object({
+      id: z.string().uuid(),
+      x: coordinate.nullable(),
+      y: coordinate.nullable(),
+    }).strict()).optional(),
+  }).strict().safeParse(req.body);
+  const hasX = parsed.success && Object.hasOwn(parsed.data, 'x');
+  const hasY = parsed.success && Object.hasOwn(parsed.data, 'y');
+  if (!parsed.success || Object.keys(parsed.data || {}).length === 0
+      || hasX !== hasY
+      || (hasX && !parsed.data.expectedPosition)
+      || (!hasX && (parsed.data.expectedPosition || parsed.data.expectedPositions))) {
+    throw new HttpError(400, 'invalid_input', 'Informe ao menos um campo valido para atualizar e a posição esperada quando mover um item.');
   }
-  const result = await pool.query(
-    `UPDATE character_notebook_items
-        SET kind = COALESCE($4, kind),
-            title = COALESCE($5, title),
-            content = COALESCE($6, content),
-            sort_order = COALESCE($7, sort_order),
-            x = COALESCE($8, x),
-            y = COALESCE($9, y),
-            updated_at = now()
-      WHERE id = $1 AND character_id = $2 AND owner_id = $3
-      RETURNING ${noteColumns}`,
-    [
-      req.params.noteId, character.id, req.user.id,
-      parsed.data.kind ?? null, parsed.data.title ?? null, parsed.data.content ?? null,
-      parsed.data.sortOrder ?? null, parsed.data.x ?? null, parsed.data.y ?? null,
-    ]
-  );
-  if (!result.rows[0]) throw notFound();
+
+  const result = await withTransaction(async (client) => {
+    await lockNotebookCharacter(client, character.id, req.user.id);
+    if (hasX) {
+      const current = await client.query(
+        `SELECT id, kind, x, y FROM character_notebook_items
+          WHERE id = $1 AND character_id = $2 AND owner_id = $3
+          FOR UPDATE`,
+        [req.params.noteId, character.id, req.user.id]
+      );
+      if (!current.rows[0]) throw notFound();
+      const item = current.rows[0];
+      if (item.x !== parsed.data.expectedPosition.x || item.y !== parsed.data.expectedPosition.y) {
+        throw new HttpError(409, 'notebook_positions_conflict', 'O quadro mudou em outra aba. Recarregue as anotações antes de mover os cartões.');
+      }
+      if (item.kind === 'card') {
+        await assertNotebookCardSnapshot(client, {
+          characterId: character.id,
+          ownerId: req.user.id,
+          expectedPositions: parsed.data.expectedPositions,
+        });
+      }
+    }
+
+    const updated = await client.query(
+      `UPDATE character_notebook_items
+          SET kind = COALESCE($4, kind),
+              title = COALESCE($5, title),
+              content = COALESCE($6, content),
+              sort_order = COALESCE($7, sort_order),
+              x = COALESCE($8, x),
+              y = COALESCE($9, y),
+              updated_at = now()
+        WHERE id = $1 AND character_id = $2 AND owner_id = $3
+        RETURNING ${noteColumns}`,
+      [
+        req.params.noteId, character.id, req.user.id,
+        parsed.data.kind ?? null, parsed.data.title ?? null, parsed.data.content ?? null,
+        parsed.data.sortOrder ?? null, parsed.data.x ?? null, parsed.data.y ?? null,
+      ]
+    );
+    if (!updated.rows[0]) throw notFound();
+    return updated;
+  });
   res.json({ item: formatNote(result.rows[0]) });
 }));
 
 notebooksRouter.delete('/characters/:characterId/notes/:noteId', asyncRoute(async (req, res) => {
   const character = await getCharacter(req.params.characterId);
   await requireOwner(character, req.user.id);
-  const result = await pool.query(
-    'DELETE FROM character_notebook_items WHERE id = $1 AND character_id = $2 AND owner_id = $3 RETURNING id',
-    [req.params.noteId, character.id, req.user.id]
-  );
+  const result = await withTransaction(async (client) => {
+    await lockNotebookCharacter(client, character.id, req.user.id);
+    return client.query(
+      'DELETE FROM character_notebook_items WHERE id = $1 AND character_id = $2 AND owner_id = $3 RETURNING id',
+      [req.params.noteId, character.id, req.user.id]
+    );
+  });
   if (!result.rows[0]) throw notFound();
   res.status(204).end();
 }));

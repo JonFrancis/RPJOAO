@@ -46,6 +46,7 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
   const pointerDragRef = useRef<{ id: string; pointerId: number; offsetX: number; offsetY: number; left: number; top: number; width: number; height: number; cardWidth: number; cardHeight: number; startX: number; startY: number } | null>(null);
   const [removingId, setRemovingId] = useState('');
   const savedVersions = useRef(new Map<string, string>());
+  const savedPositions = useRef(new Map<string, { x: number | null; y: number | null }>());
   const latestItemsRef = useRef(new Map<string, NotebookItem>());
   const desiredSaveRef = useRef(new Map<string, NotebookItem>());
   const saveQueuesRef = useRef(new Map<string, Promise<boolean>>());
@@ -65,6 +66,7 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     setSelectedId('');
     latestItemsRef.current.clear();
     savedVersions.current.clear();
+    savedPositions.current.clear();
     desiredSaveRef.current.clear();
     saveErrorsRef.current.clear();
     setSaveState('saved');
@@ -103,6 +105,7 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
       setSelectedId(initial);
       latestItemsRef.current = new Map(next.items.map((item) => [item.id, item]));
       savedVersions.current = new Map(next.items.map((item) => [item.id, fingerprint(item)]));
+      savedPositions.current = new Map(next.items.map((item) => [item.id, { x: item.x, y: item.y }]));
       desiredSaveRef.current.clear();
       saveErrorsRef.current.clear();
       setSaveState('saved');
@@ -162,6 +165,7 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
         setSelectedId((current) => next.items.some((item) => item.id === current) ? current : [...next.items].sort((a, b) => a.sortOrder - b.sortOrder)[0]?.id ?? '');
         latestItemsRef.current = new Map(next.items.map((item) => [item.id, item]));
         savedVersions.current = new Map(next.items.map((item) => [item.id, fingerprint(item)]));
+        savedPositions.current = new Map(next.items.map((item) => [item.id, { x: item.x, y: item.y }]));
       } catch (cause) {
         if (!live || requestController.signal.aborted || requestGeneration !== notebookRequestGenerationRef.current) return;
         setError(cause instanceof Error ? cause.message : 'Não foi possível validar este caderno compartilhado.');
@@ -229,6 +233,15 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     setSaveError('');
   }
 
+  function savedCardPositionSnapshot() {
+    return [...latestItemsRef.current.values()]
+      .filter((item) => item.kind === 'card')
+      .map((item) => {
+        const position = savedPositions.current.get(item.id) ?? { x: item.x, y: item.y };
+        return { id: item.id, x: position.x, y: position.y };
+      });
+  }
+
   async function persistItem(itemId: string): Promise<boolean> {
     const initial = latestItemsRef.current.get(itemId);
     if (!canEdit || !initial) return true;
@@ -256,21 +269,54 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
         }
         desiredSaveRef.current.set(itemId, item);
         updateSaveIndicator();
+        const persistedPosition = savedPositions.current.get(itemId) ?? { x: item.x, y: item.y };
+        const positionChanged = item.x !== persistedPosition.x || item.y !== persistedPosition.y;
+        const body: Record<string, unknown> = {
+          kind: item.kind,
+          title: item.title,
+          content: item.content,
+          sortOrder: item.sortOrder,
+        };
+        if (positionChanged) {
+          body.x = item.x;
+          body.y = item.y;
+          body.expectedPosition = persistedPosition;
+          if (item.kind === 'card') body.expectedPositions = savedCardPositionSnapshot();
+        }
+
+        let saved: NotebookItem;
         try {
-          await apiRequest<void>('/characters/' + characterId + '/notes/' + itemId, {
+          const response = await apiRequest<{ item: NotebookItem }>('/characters/' + characterId + '/notes/' + itemId, {
             method: 'PATCH',
-            body: jsonBody({ kind: item.kind, title: item.title, content: item.content, sortOrder: item.sortOrder, x: item.x, y: item.y }),
+            body: jsonBody(body),
           });
-          savedVersions.current.set(itemId, key);
+          saved = response.item;
+          savedPositions.current.set(itemId, { x: saved.x, y: saved.y });
+          const newest = latestItemsRef.current.get(itemId) ?? item;
+          const keepLocalPosition = newest.x !== item.x || newest.y !== item.y;
+          const reconciled: NotebookItem = {
+            ...saved,
+            kind: newest.kind !== item.kind ? newest.kind : saved.kind,
+            title: newest.title !== item.title ? newest.title : saved.title,
+            content: newest.content !== item.content ? newest.content : saved.content,
+            sortOrder: newest.sortOrder !== item.sortOrder ? newest.sortOrder : saved.sortOrder,
+            ...(keepLocalPosition ? { x: newest.x, y: newest.y } : {}),
+          };
+          latestItemsRef.current.set(itemId, reconciled);
+          setData((current) => current
+            ? { ...current, items: current.items.map((candidate) => candidate.id === itemId ? reconciled : candidate) }
+            : current);
+          savedVersions.current.set(itemId, fingerprint(saved));
           saveErrorsRef.current.delete(itemId);
         } catch (cause) {
           const message = cause instanceof Error ? cause.message : 'Não foi possível salvar esta página.';
           saveErrorsRef.current.set(itemId, message);
+          if (cause instanceof ApiError && cause.status === 409) setError(message);
           updateSaveIndicator();
           return false;
         }
         const newest = latestItemsRef.current.get(itemId);
-        if (!newest || fingerprint(newest) === key) {
+        if (!newest || fingerprint(newest) === fingerprint(saved)) {
           desiredSaveRef.current.delete(itemId);
           return true;
         }
@@ -404,6 +450,7 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
         scaledPositions.forEach((position) => updateItem(position.id, { x: position.x, y: position.y }));
         latestItemsRef.current.set(created.item.id, created.item);
         savedVersions.current.set(created.item.id, fingerprint(created.item));
+        savedPositions.current.set(created.item.id, { x: created.item.x, y: created.item.y });
         setData((current) => current ? { ...current, items: [...current.items, created.item] } : current);
         setSelectedId(created.item.id);
         setView(kind === 'page' ? 'book' : 'board');
@@ -427,6 +474,7 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
         await apiRequest<void>('/characters/' + characterId + '/notes/' + itemId, { method: 'DELETE' });
         latestItemsRef.current.delete(itemId);
         savedVersions.current.delete(itemId);
+        savedPositions.current.delete(itemId);
         desiredSaveRef.current.delete(itemId);
         saveErrorsRef.current.delete(itemId);
         await load();
@@ -470,35 +518,36 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     swappedItem?: { id: string; position: { x: number; y: number } },
   ) {
     const normalizedPosition = { x: Math.round(position.x), y: Math.round(position.y) };
-    if (swappedItem) {
-      const response = await apiRequest<{ items: NotebookItem[] }>('/characters/' + characterId + '/notes/positions', {
-        method: 'PATCH',
-        body: jsonBody({
-          positions: [
-            { id: itemId, ...normalizedPosition },
-            { id: swappedItem.id, x: Math.round(swappedItem.position.x), y: Math.round(swappedItem.position.y) },
-          ],
-        }),
-      });
-      const returnedItems = new Map(response.items.map((item) => [item.id, item]));
-      if (!returnedItems.has(itemId) || !returnedItems.has(swappedItem.id)) {
-        throw new Error('O servidor não confirmou as duas posições do quadro.');
-      }
-      response.items.forEach((item) => {
-        latestItemsRef.current.set(item.id, item);
-        savedVersions.current.set(item.id, fingerprint(item));
-        desiredSaveRef.current.delete(item.id);
-        saveErrorsRef.current.delete(item.id);
-      });
-      setData((current) => current
-        ? { ...current, items: current.items.map((item) => returnedItems.get(item.id) ?? item) }
-        : current);
-      updateSaveIndicator();
-      return;
+    const positions = [
+      { id: itemId, ...normalizedPosition },
+      ...(swappedItem ? [{
+        id: swappedItem.id,
+        x: Math.round(swappedItem.position.x),
+        y: Math.round(swappedItem.position.y),
+      }] : []),
+    ];
+    const response = await apiRequest<{ items: NotebookItem[] }>('/characters/' + characterId + '/notes/positions', {
+      method: 'PATCH',
+      body: jsonBody({
+        positions,
+        expectedPositions: savedCardPositionSnapshot(),
+      }),
+    });
+    const returnedItems = new Map(response.items.map((item) => [item.id, item]));
+    if (positions.some(({ id }) => !returnedItems.has(id))) {
+      throw new Error('O servidor não confirmou todas as posições do quadro.');
     }
-
-    updateItem(itemId, normalizedPosition);
-    if (!(await saveAllDirty())) throw new Error('O cartão mudou de lugar, mas não foi possível salvar a posição. Tente salvar novamente.');
+    response.items.forEach((item) => {
+      latestItemsRef.current.set(item.id, item);
+      savedVersions.current.set(item.id, fingerprint(item));
+      savedPositions.current.set(item.id, { x: item.x, y: item.y });
+      desiredSaveRef.current.delete(item.id);
+      saveErrorsRef.current.delete(item.id);
+    });
+    setData((current) => current
+      ? { ...current, items: current.items.map((item) => returnedItems.get(item.id) ?? item) }
+      : current);
+    updateSaveIndicator();
   }
 
   function moveActiveCard(axis: 'x' | 'y', delta: number) {
@@ -663,7 +712,7 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
       </span>
     </div>
     {error && <div className="inline-alert is-error notebook-refresh-error" role="alert"><span>{error}</span>{data && <button className="button button-quiet" onClick={() => void load()} disabled={loading}>Tentar atualizar</button>}</div>}
-    {saveError && saveState === 'error' && <div className="inline-alert is-error notebook-save-error" role="alert"><span>{saveError}</span><button className="button button-quiet" onClick={() => void saveAllDirty()} disabled={navigationBusy}>Tentar salvar novamente</button></div>}
+    {saveError && saveState === 'error' && !error && <div className="inline-alert is-error notebook-save-error" role="alert"><span>{saveError}</span><button className="button button-quiet" onClick={() => void saveAllDirty()} disabled={navigationBusy}>Tentar salvar novamente</button></div>}
     {data.access === 'shared' && <div className="inline-alert is-info">Caderno compartilhado com você · somente leitura.</div>}
     <nav className="notebook-view-nav" aria-label="Visualização do caderno">
       <button className={view === 'book' ? 'sheet-nav__item sheet-nav__item--active' : 'sheet-nav__item'} aria-pressed={view === 'book'} onClick={() => chooseView('book')} disabled={navigationBusy}>Livro</button>

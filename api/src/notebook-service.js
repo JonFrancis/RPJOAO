@@ -3,24 +3,71 @@ import { HttpError, notFound } from './security.js';
 const itemColumns = `id, character_id AS "characterId", kind, title, content,
   sort_order AS "sortOrder", x, y, created_at AS "createdAt", updated_at AS "updatedAt"`;
 
-export async function updateNotebookCardPositions(client, { characterId, ownerId, positions }) {
-  if (!Array.isArray(positions)
-      || positions.length !== 2
-      || new Set(positions.map((position) => position.id)).size !== positions.length) {
-    throw new HttpError(400, 'invalid_input', 'Informe dois cartões diferentes para reorganizar.');
+const invalidPositions = () => new HttpError(400, 'invalid_input', 'Informe um ou dois cartões diferentes para reorganizar.');
+const positionConflict = () => new HttpError(409, 'notebook_positions_conflict', 'O quadro mudou em outra aba. Recarregue as anotações antes de mover os cartões.');
+
+export async function lockNotebookCharacter(client, characterId, ownerId) {
+  const result = await client.query(
+    'SELECT id FROM characters WHERE id = $1 AND owner_id = $2 FOR UPDATE',
+    [characterId, ownerId]
+  );
+  if (!result.rows[0]) throw notFound();
+}
+
+export async function assertNotebookCardSnapshot(client, { characterId, ownerId, expectedPositions }) {
+  if (!Array.isArray(expectedPositions)
+      || expectedPositions.some((position) => !position || typeof position.id !== 'string')
+      || new Set(expectedPositions.map((position) => position.id)).size !== expectedPositions.length) {
+    throw new HttpError(400, 'invalid_input', 'O quadro enviado para validação é inválido.');
   }
 
-  const ids = positions.map((position) => position.id);
-  const existing = await client.query(
-    `SELECT id, kind
+  const result = await client.query(
+    `SELECT id, kind, x, y
        FROM character_notebook_items
-      WHERE id = ANY($1::uuid[]) AND character_id = $2 AND owner_id = $3
+      WHERE character_id = $1 AND owner_id = $2
       FOR UPDATE`,
-    [ids, characterId, ownerId]
+    [characterId, ownerId]
   );
-  if (existing.rows.length !== positions.length) throw notFound();
-  if (existing.rows.some((row) => row.kind !== 'card')) {
-    throw new HttpError(400, 'invalid_input', 'Só é possível reorganizar cartões do quadro.');
+  const currentCards = result.rows.filter((item) => item.kind === 'card');
+  if (currentCards.length !== expectedPositions.length) throw positionConflict();
+
+  const expectedById = new Map(expectedPositions.map((position) => [position.id, position]));
+  for (const item of currentCards) {
+    const expected = expectedById.get(item.id);
+    if (!expected || expected.x !== item.x || expected.y !== item.y) throw positionConflict();
+  }
+
+  return { items: result.rows, cards: currentCards };
+}
+
+export async function updateNotebookCardPositions(client, {
+  characterId,
+  ownerId,
+  expectedPositions,
+  positions,
+}) {
+  if (!Array.isArray(positions)
+      || positions.length < 1
+      || positions.length > 2
+      || new Set(positions.map((position) => position.id)).size !== positions.length) {
+    throw invalidPositions();
+  }
+
+  await lockNotebookCharacter(client, characterId, ownerId);
+  const snapshot = await assertNotebookCardSnapshot(client, { characterId, ownerId, expectedPositions });
+  const itemById = new Map(snapshot.items.map((item) => [item.id, item]));
+  const movingIds = new Set(positions.map((position) => position.id));
+
+  for (const position of positions) {
+    const item = itemById.get(position.id);
+    if (!item) throw notFound();
+    if (item.kind !== 'card') {
+      throw new HttpError(400, 'invalid_input', 'Só é possível reorganizar cartões do quadro.');
+    }
+    const occupied = snapshot.cards.some((card) => !movingIds.has(card.id)
+      && card.x !== null && card.y !== null
+      && card.x === position.x && card.y === position.y);
+    if (occupied) throw positionConflict();
   }
 
   const updated = [];
