@@ -1,14 +1,15 @@
 # RPJOAO — roteiro manual do MVP
 
-Os juízes especializados aprovaram a revisão de código; estes passos são a validação manual do usuário e ainda não foram executados. Confirme que a instância está na release mais recente antes de testar.
+A release v0.2.7 passou pela revisão especializada e pelos testes automatizados. Estes passos são a validação manual do usuário e ainda não foram executados. Confirme que a instância privada está na release v0.2.7 antes de testar.
 
 ## Contas, cargos e sistema
 
 - [ ] Admin lista usuários/campanhas; cadastro novo começa como Jogador.
 - [ ] Atualize a sessão da conta promovida a Admin e confirme que o painel global de contas aparece. Teste concessão e remoção do cargo Mestre habilitado.
-- **Pendente de implementação:** remoção de participante da campanha.
+- [ ] Mestre remove um participante da campanha e confirma que o acesso à campanha, ficha e caderno é revogado.
 - [ ] Na criação da campanha, confirme seleção/persistência do sistema; D&D 2024 é a única opção ativa.
 - [ ] Adicione contas existentes. Confirme papel Mestre/Jogador independente por campanha e acesso somente às campanhas do jogador.
+- [ ] Na tela Conta, troque o próprio PIN/senha com a credencial atual; confirme que a sessão atual segue ativa, a antiga não autentica e o novo PIN funciona sem informá-lo a ninguém.
 
 ## Ficha e permissões
 
@@ -31,15 +32,25 @@ Os juízes especializados aprovaram a revisão de código; estes passos são a v
 - [ ] Abra o caderno pela ficha e confirme rota separada.
 - [ ] Alterne temas claro/médio/escuro; confirme cabeçalho, conta e preferência persistida.
 - [ ] Confirme que não há conteúdo demonstrativo na mesa ao vivo.
+- [ ] No quadro de cards, arraste e use as setas para mover cartões; confirme que não se sobrepõem, permanecem dentro do quadro e mantêm posição após atualizar em desktop e celular.
 
 ## Sessão e dados compartilhados
 
-- [ ] Mestre inicia/encerra sessão; confira horário, duração e histórico. Antes de iniciar, o cronômetro deve mostrar `00:00:00`; autores do histórico devem aparecer por nome.
+- [ ] Mestre inicia, pausa, retoma e encerra sessão; confira horário, duração pausada e histórico. Antes de iniciar, o cronômetro deve mostrar `00:00:00`; autores do histórico devem aparecer por nome.
+- [ ] Durante pausa, confirme que rolagens e eventos de sessão são bloqueados; ao retomar, o tempo pausado não entra na duração ativa.
 - [ ] Publique texto e imagem com descrição; a imagem sem descrição deve ser rejeitada e outra conta participante deve ver ambos.
+- [ ] Apague uma cena com imagem e confirme que o arquivo também é removido; confira a mensagem e integridade se a remoção de arquivo falhar.
 - [ ] Role publicamente: animação e resultado devem chegar a Mestre e Jogadores da campanha.
 - [ ] Role privadamente como Mestre: Jogador não deve ver a rolagem.
 - [ ] Confirme que rolagens e cena não vazam entre campanhas.
 - [ ] Atualize/reconecte com rolagens recentes; valide cursor assinado, ordem cronológica do replay e ausência de eventos duplicados ou fora de ordem.
+
+## Combate
+
+- [ ] Altere PV atuais e temporários; confira os limites, a persistência e o cálculo de CA automático.
+- [ ] Marque/remova condições e exaustão; confirme que estado inválido é rejeitado.
+- [ ] Com PV zero, confira testes contra a morte, estabilização, morte e recuperação por cura.
+- [ ] Confirme que somente o Mestre consegue aplicar override em estado morto e que jogador de outra campanha não altera o personagem.
 
 ## Magias e descansos
 
@@ -67,10 +78,10 @@ Os juízes especializados aprovaram a revisão de código; estes passos são a v
 - [ ] Magias: embora o fluxo esteja aprovado, não trate o catálogo inteiro como auditado: 38 itens têm `reviewNeeded` e `detailsStatus: draft`.
 - [ ] Manual dos Monstros: confirme que não há catálogo auditado; o PDF disponível é composto por imagens.
 
-## Pendências fora desta release
+## Limitações fora desta release
 
-- [ ] Ainda não há controles manuais de PV atuais/temporários, testes contra a morte ou condições.
-- [ ] Pausar/retomar sessão e excluir cenas compartilhadas ainda não estão implementados.
+- [ ] Cobertura completa de magias: 38 entradas seguem `reviewNeeded` e `detailsStatus` permanece `draft`.
+- [ ] Catálogo de monstros: o PDF disponível é image-only e ainda não foi auditado.
 
 ## Fechamento
 

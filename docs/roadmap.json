@@ -1,19 +1,19 @@
 {
   "project": "RPJOAO",
-  "updatedAt": "2027-01-01T06:12:00Z",
+  "updatedAt": "2027-01-01T20:03:28Z",
   "updateIntervalSeconds": 10,
   "items": [
     {
       "id": "R-001",
       "title": "Cargos e papéis por campanha",
-      "description": "Admin gerencia contas; Mestre habilitado e Admin podem criar campanhas; papéis são independentes por campanha. Promoção global de uma conta existente a Admin foi aplicada; teste do painel após atualizar a sessão ainda está pendente.",
+      "description": "Admin gerencia contas; Mestre habilitado e Admin podem criar campanhas; papéis são independentes por campanha. Promoção global de uma conta existente a Admin foi aplicada; teste do painel após atualizar a sessão ainda está pendente. A própria conta pode trocar senha/PIN e revogar as sessões antigas.",
       "status": "user_review",
       "category": "Acesso",
       "phase": "MVP",
       "owner": "Codex",
-      "reviewBy": "A alteração de cargo foi conferida no banco; validação manual do painel e dos papéis por campanha pendente.",
-      "next": "Recarregar, confirmar acesso ao painel global e testar promoção/rebaixamento e remoção do papel por campanha.",
-      "updatedAt": "2027-01-01T06:12:00Z"
+      "reviewBy": "Papéis globais e de campanha foram revisados; troca de PIN autenticada e rotação de sessões passou pela revisão especializada.",
+      "next": "Depois do deploy privado, testar troca do PIN em duas sessões e concessão/remoção de cargos.",
+      "updatedAt": "2027-01-01T20:03:28Z"
     },
     {
       "id": "R-002",
@@ -66,14 +66,14 @@
     {
       "id": "R-006",
       "title": "Caderno por personagem",
-      "description": "Modos livro/cards, caderno inteiro ou páginas compartilháveis, revogação explícita, exclusão de cartões e cancelamento das leituras ao sair da tela.",
+      "description": "Modos livro/cards, compartilhamento por personagem, revogação, exclusão de cartões e reordenação por arrasto/setas com swaps atômicos.",
       "status": "user_review",
       "category": "Personagens",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Juiz de fluxo/permissões aprovou; botão de excluir cartão foi ajustado após revisão; teste manual pendente.",
-      "next": "Testar salvar, excluir cartão, compartilhar e revogar; conferir que sair não dispara leitura autenticada atrasada.",
-      "updatedAt": "2027-01-01T06:12:00Z"
+      "reviewBy": "Juiz de fluxo/permissões aprovou; juiz independente aprovou a reordenação atômica e os estados de falha.",
+      "next": "Testar salvar, excluir cartão, compartilhar/revogar e reordenar após o deploy privado.",
+      "updatedAt": "2027-01-01T20:03:28Z"
     },
     {
       "id": "R-007",
@@ -90,14 +90,14 @@
     {
       "id": "R-008",
       "title": "Sessão, histórico e publicações",
-      "description": "Cronômetro, histórico, publicações de texto/imagem com descrição obrigatória e rolagens. Histórico e cenas exibem nomes; o relógio ocioso mostra 00:00:00.",
+      "description": "Cronômetro, pausa/retomada, histórico, publicações de texto/imagem com descrição obrigatória, remoção de participantes e exclusão de cenas compartilhadas.",
       "status": "user_review",
       "category": "Mestre",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Correções de autores, cronômetro e publicação passaram por revisão estática; teste manual de sessão/imagem em outra conta pendente.",
-      "next": "Testar início/fim, autoria legível, descrição de imagem obrigatória e atualização de dados compartilhados.",
-      "updatedAt": "2027-01-01T06:12:00Z"
+      "reviewBy": "Implementação revisada e testes automatizados passaram; validação manual na instância após o deploy permanece pendente.",
+      "next": "Validar pausa/retomada, bloqueio durante pausa, remoção de participante, publicação e exclusão de cena em contas diferentes.",
+      "updatedAt": "2027-01-01T19:01:48Z"
     },
     {
       "id": "R-009",
@@ -162,26 +162,38 @@
     {
       "id": "R-014",
       "title": "Documentação do MVP",
-      "description": "README, escopo, checklist e roadmap alinhados ao código de trabalho e às pendências.",
+      "description": "README, escopo, checklist, deploy seguro e plano de acesso público alinhados à release v0.2.7 e às pendências reais.",
       "status": "user_review",
       "category": "Projeto",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Atualização concluída; revisão do conteúdo pendente",
-      "next": "Revisar o escopo e seguir o checklist antes de aprovar o MVP.",
-      "updatedAt": "2026-12-30T18:48:20Z"
+      "reviewBy": "Documentação atualizada; revisão do usuário e execução do checklist manual seguem pendentes.",
+      "next": "Conferir o plano de backup/deploy e percorrer o checklist depois que a instância for atualizada.",
+      "updatedAt": "2027-01-01T20:03:28Z"
     },
     {
       "id": "R-015",
       "title": "Controles de combate e moderação da mesa",
-      "description": "Pendências do QA: ajustar PV atuais e temporários, testes contra a morte e condições; pausar/retomar sessão; remover participante; apagar cena compartilhada. Não há endpoints/controles para esses fluxos nesta versão.",
-      "status": "planned",
+      "description": "PV atuais/temporários, condições, exaustão e testes contra a morte; pausar/retomar sessão, remover participantes e excluir cenas compartilhadas.",
+      "status": "user_review",
       "category": "Mesa",
-      "phase": "Depois desta rodada de QA",
+      "phase": "MVP",
       "owner": "Codex",
-      "reviewBy": "Lacunas identificadas no QA; regras, permissões e fluxo ainda precisam de implementação e revisão.",
-      "next": "Planejar o estado de combate e as ações de moderação depois da validação manual das correções atuais.",
-      "updatedAt": "2027-01-01T06:12:00Z"
+      "reviewBy": "Juízes de API e fluxo aprovaram a implementação; testes automatizados da release passaram. Teste manual na instância aguarda deploy.",
+      "next": "Percorrer os controles de combate e moderação com Mestre e Jogador conforme o roteiro manual.",
+      "updatedAt": "2027-01-01T19:01:48Z"
+    },
+    {
+      "id": "R-016",
+      "title": "Acesso público gratuito para os amigos",
+      "description": "Plano recomendado: Tailscale Funnel gratuito em um nó isolado, sem instalar cliente nos computadores dos jogadores, sem porta no roteador e preservando as rotas privadas atuais.",
+      "status": "blocked",
+      "category": "Publicação",
+      "phase": "MVP",
+      "owner": "Codex",
+      "reviewBy": "Pesquisa de Quick Tunnel, ngrok Free e Funnel concluída; nenhum endpoint público foi ativado.",
+      "next": "Reautenticar o Drive, verificar a cópia externa, fazer o deploy privado, trocar o PIN e validar o Funnel isolado.",
+      "updatedAt": "2027-01-01T19:01:48Z"
     }
   ],
   "activity": [
@@ -234,8 +246,23 @@
       "at": "2027-01-01T06:12:00Z",
       "title": "Lacunas do QA separadas no roadmap",
       "detail": "PV/condições/testes de morte manuais, pausa de sessão, remoção de participante e exclusão de cenas ainda não têm fluxo implementado."
+    },
+    {
+      "at": "2027-01-01T19:01:48Z",
+      "title": "Release de combate e sessão pronta para validação",
+      "detail": "A release v0.2.7 passou 23 testes de API, build web e revisões especializadas. Deploy e teste manual ainda aguardam o backup externo verificado."
+    },
+    {
+      "at": "2027-01-01T19:01:48Z",
+      "title": "Acesso público gratuito planejado",
+      "detail": "A recomendação é um nó Tailscale Funnel isolado; nenhuma rota pública foi configurada. O plano inclui backup externo, validação privada e teste fora do tailnet."
+    },
+    {
+      "at": "2027-01-01T20:03:28Z",
+      "title": "Caderno e troca de PIN revisados",
+      "detail": "Reordenação de cards com gravação atômica e troca autenticada de PIN com rotação de sessão foram aprovadas por juízes especializados; validação manual continua pendente."
     }
   ],
-  "runtimeStatus": "deployed_manual_validation_pending",
-  "runtimeNote": "A rodada de QA passou build e revisão de código; teste visual e manual na versão em produção ainda está pendente."
+  "runtimeStatus": "release_ready_deploy_blocked",
+  "runtimeNote": "A release v0.2.7 está revisada e pronta para deploy privado. A instância servida permanece na versão anterior até confirmar um backup fora do servidor."
 }

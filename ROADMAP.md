@@ -1,6 +1,6 @@
 # Roadmap RPJOAO
 
-O [roadmap visual](https://jonfrancis.github.io/RPJOAO/) apresenta o quadro de [docs/roadmap.json](docs/roadmap.json). A página atualiza após publicar o JSON no GitHub Pages. A versão consolidada está implantada e saudável; falta a validação manual do usuário.
+O [roadmap visual](https://jonfrancis.github.io/RPJOAO/) apresenta o quadro de [docs/roadmap.json](docs/roadmap.json). A página atualiza após publicar o JSON no GitHub Pages. A release v0.2.7 reúne as correções revisadas; a instância continua privada na versão anterior até existir um backup verificado fora do servidor.
 
 ## Estados
 
@@ -13,24 +13,27 @@ O [roadmap visual](https://jonfrancis.github.io/RPJOAO/) apresenta o quadro de [
 
 ## MVP em validação
 
-- Cargos globais Admin/Mestre habilitado/Jogador e papéis Mestre/Jogador por campanha; promoção global de uma conta existente a Admin foi aplicada. Teste do painel após atualizar a sessão e validação de promoção/rebaixamento por campanha pendentes.
+- Cargos globais Admin/Mestre habilitado/Jogador e papéis Mestre/Jogador por campanha. Admin gerencia contas; Admin e Mestre habilitado podem criar campanhas.
 - Sistema registrado em cada campanha; D&D 2024 é o único habilitado.
-- Fichas: criação guiada do zero, inclusão de personagem existente e remoções autorizadas. Método padrão é selecionado ao abrir; mínimo da campanha valida todos os métodos e a importação; PV incluem CON no primeiro nível e nos níveis seguintes.
-- Design A “Mesa de aventura”: HTMLs aprovados portados fielmente para login/cadastro, dashboard e ficha; cabeçalho, escala tipográfica, temas, papéis e ações reais preservados. Cookie seguro de sessão corrigido para o proxy Tailscale; build Compose e serviço passaram; re-teste manual do login pendente.
-- Sessão, cronômetro, histórico, imagem/texto e rolagens animadas. Autores aparecem por nome, imagem exige descrição e cronômetro ocioso começa em 00:00:00. Cursor assinado, replay em ordem e privacidade passaram pela revisão especializada; teste manual está pendente.
-- Magias por classe/origem, uso, espaços/recursos e descansos passaram pela revisão especializada. A ficha permite gerenciar o preparo segundo lista, grimório, progressão e descanso; teste manual pendente. **Dados incompletos:** `detailsStatus: draft`, 38 entradas `reviewNeeded`.
-- Caderno por personagem, modo livro/cards, compartilhar caderno ou página, revogar e excluir cartão passaram por revisão especializada; leituras são canceladas ao sair para evitar 401 atrasado. Teste manual pendente.
-- Lacunas do QA: controles manuais para PV atuais/temporários, testes contra a morte e condições; pausar/retomar sessão; remover participante e excluir cena compartilhada. Limitações de dados: escolha genérica de ferramenta não persiste o ID para Habilidoso; o PDF do Manual dos Monstros é image-only e não foi auditado. Só D&D 2024 está habilitado.
-- README, escopo e roteiro manual atualizados.
+- Fichas: criação guiada do zero, inclusão de personagem existente e remoções autorizadas. Método padrão selecionado ao abrir; mínimo da campanha validado em todos os métodos e na importação; PV incluem Constituição no nível 1 e nos níveis seguintes.
+- Design A “Mesa de aventura”: HTMLs aprovados portados para login/cadastro, dashboard e ficha. Cabeçalho, escala tipográfica, temas, papéis e ações reais foram preservados.
+- Sessão, pausa/retomada, cronômetro, histórico, remoção de participantes, texto/imagem com descrição e exclusão de cenas compartilhadas. Rolagens públicas sincronizadas e rolagens privadas restritas ao Mestre.
+- Combate com PV atuais e temporários, condições, exaustão, testes contra a morte, estabilização e proteção para estado morto.
+- Magias por classe/origem, uso, espaços/recursos e descansos passaram por revisão especializada. O catálogo segue incompleto: `detailsStatus: draft`, com 38 entradas `reviewNeeded`.
+- Caderno por personagem em modos livro/cards, compartilhamento por caderno ou página, revogação e exclusão de cartões. Arrasto e setas reorganizam a grade cheia; swaps são atômicos e passaram pela revisão independente.
+- Limitações de dados: escolha genérica de ferramenta não persiste o ID para Habilidoso; o PDF do Manual dos Monstros é image-only e não foi auditado. Só D&D 2024 está habilitado.
+- README, escopo, roteiro manual, procedimento de deploy e plano de acesso público estão documentados.
 
-O juiz de fidelidade aprovou os ports de login/cadastro, dashboard e ficha. Os juízes de mecânica e sessão aprovaram esta rodada de correções após os ajustes solicitados. O cookie seguro de sessão atrás do proxy Tailscale foi corrigido; o build Compose passou e a API respondeu saudável. Re-teste manual do login e revisão visual pelo usuário continuam pendentes. Siga o [checklist de validação manual](docs/manual-test-checklist.md).
+Os juízes de API, mecânica, sessão e deploy revisaram as mudanças. Os testes automatizados da API passaram; a verificação final de cartões e a validação manual na instância ainda estão pendentes. O deploy privado espera uma cópia de backup verificada fora do servidor. Siga o [checklist de validação manual](docs/manual-test-checklist.md) após a atualização.
 
 ## Depois do MVP
 
-1. Implementar os controles manuais de combate e as ações de moderação listadas no item R-015; depois revisar as 38 entradas sinalizadas e detalhes do catálogo e adicionar busca geral.
+1. Revisar as 38 entradas sinalizadas e os detalhes mecânicos antes de declarar o catálogo de magias auditado; depois, adicionar busca geral.
 2. Habilitar outros sistemas com ficha e regras próprias.
 3. Avanço de nível, subclasses, multiclasse e recursos ainda não cobertos.
-4. Catálogo de monstros, encontros, NPCs e ferramentas ampliadas do Mestre. O PDF do Manual dos Monstros é image-only e ainda não foi auditado.
+4. Catálogo de monstros, encontros, NPCs e ferramentas ampliadas do Mestre.
 5. Notificações, exportação e backups com recuperação.
+
+O acesso público gratuito usa um nó Tailscale Funnel isolado no plano preparado em [docs/public-access-plan.md](docs/public-access-plan.md). Ele continua bloqueado até o backup externo verificado, a troca do PIN administrativo e a validação privada.
 
 Mantenha [docs/roadmap.json](docs/roadmap.json) alinhado. A página visual muda depois que o JSON atualizado for publicado.
