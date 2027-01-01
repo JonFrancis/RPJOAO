@@ -78,6 +78,7 @@ function App() {
   const [user, setUser] = useState<User | null>(null);
   const [route, setRoute] = useState<Route>(() => parseRoute());
   const [authReady, setAuthReady] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [bootstrapAvailable, setBootstrapAvailable] = useState(false);
   const [themeError, setThemeError] = useState('');
   const [activeSessionStartedAt, setActiveSessionStartedAt] = useState<string | null>(null);
@@ -328,9 +329,20 @@ function App() {
   }
 
   async function logout() {
-    if (!(await requestNavigation({ page: 'dashboard' }))) return;
+    setIsLoggingOut(true);
+    let canLeave = false;
+    try {
+      canLeave = await requestNavigation({ page: 'dashboard' });
+    } catch {
+      canLeave = false;
+    }
+    if (!canLeave) {
+      setIsLoggingOut(false);
+      return;
+    }
     try { await apiRequest<void>('/auth/logout', { method: 'POST' }); } catch { /* clear local view even if the network is unavailable */ }
     setUser(null);
+    setIsLoggingOut(false);
   }
 
   const theme = user?.theme ?? 'dark';
@@ -355,7 +367,7 @@ function App() {
           </div>
         </header>
         {themeError && <div className="inline-alert is-error" role="alert">{themeError}</div>}
-        {route.page === 'dashboard' && <DashboardView user={user} onOpenSharedNotebook={(entry) => navigate({ page: 'notebook', characterId: entry.characterId, noteId: entry.noteId ?? undefined, from: 'dashboard' })} onOpenCharacter={(character) => navigate(character.completed ? { page: 'sheet', characterId: character.id, tab: 'summary' } : { page: 'create', campaignId: character.campaignId, characterId: character.id })} onCreateCharacter={(campaignId) => navigate({ page: 'create', campaignId })} onAddExistingCharacter={() => navigate({ page: 'create', manual: true })} onOpenSession={(campaignId) => navigate({ page: 'session', campaignId })} />}
+        {route.page === 'dashboard' && <DashboardView user={user} loadEnabled={!isLoggingOut} onOpenSharedNotebook={(entry) => navigate({ page: 'notebook', characterId: entry.characterId, noteId: entry.noteId ?? undefined, from: 'dashboard' })} onOpenCharacter={(character) => navigate(character.completed ? { page: 'sheet', characterId: character.id, tab: 'summary' } : { page: 'create', campaignId: character.campaignId, characterId: character.id })} onCreateCharacter={(campaignId) => navigate({ page: 'create', campaignId })} onAddExistingCharacter={() => navigate({ page: 'create', manual: true })} onOpenSession={(campaignId) => navigate({ page: 'session', campaignId })} />}
         {route.page === 'session' && <SessionView campaignId={route.campaignId} user={user} onBack={() => navigate({ page: 'dashboard' })} onOpenCharacter={(character) => navigate(character.completed ? { page: 'sheet', characterId: character.id, tab: 'summary' } : { page: 'create', campaignId: character.campaignId, characterId: character.id })} />}
         {route.page === 'create' && <CharacterWizard campaignId={route.campaignId} characterId={route.characterId} manual={route.manual} onCancel={() => navigate({ page: 'dashboard' })} onDone={(characterId) => navigate({ page: 'sheet', characterId, tab: 'summary' })} />}
         {route.page === 'sheet' && <CharacterSheetView characterId={route.characterId} tab={route.tab} user={user} onTab={(tab) => navigate({ page: 'sheet', characterId: route.characterId, tab })} onBack={() => navigate({ page: 'dashboard' })} onOpenNotebook={() => navigate({ page: 'notebook', characterId: route.characterId, from: 'sheet' })} onOpenSession={(campaignId) => navigate({ page: 'session', campaignId })} onContinueDraft={(manual) => navigate({ page: 'create', characterId: route.characterId, manual })} onActiveSessionChange={reportActiveSessionStart} />}

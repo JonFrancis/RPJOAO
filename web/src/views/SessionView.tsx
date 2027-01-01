@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import './SessionView.css';
 import { ApiError, apiRequest, jsonBody } from '../lib/api';
 import { creatorLabel, formatDateTime, formatElapsed } from '../lib/format';
+import { appendEventToSession } from '../lib/session-events.mjs';
 import type { CampaignDetail, CampaignMember, CampaignRoll, CharacterSummary, SessionEvent, SessionHistoryResponse, SessionSummary, ShareSummary, User } from '../lib/types';
 
 interface Props {
@@ -532,17 +533,13 @@ export function SessionView({ campaignId, user, onBack, onOpenCharacter }: Props
       () => apiRequest<{ event: SessionEvent }>('/campaigns/' + actionCampaignId + '/sessions/' + activeSession.id + '/events', { method: 'POST', body: jsonBody(payload) }),
       'Registro adicionado ao histórico.',
       ({ event: createdEvent }) => {
-        setSessions((current) => current.map((session) => session.id === createdEvent.sessionId
-          ? { ...session, events: [...session.events, createdEvent] }
-          : session));
+        setSessions((current) => current.map((session) => appendEventToSession(session, createdEvent)));
         setDetail((current) => current ? {
           ...current,
-          currentSession: current.currentSession?.id === createdEvent.sessionId
-            ? { ...current.currentSession, events: [...(current.currentSession.events ?? []), createdEvent] }
-            : current.currentSession,
-          sessionHistory: current.sessionHistory.map((session) => session.id === createdEvent.sessionId
-            ? { ...session, events: [...session.events, createdEvent] }
-            : session),
+          currentSession: current.currentSession
+            ? appendEventToSession(current.currentSession, createdEvent)
+            : null,
+          sessionHistory: current.sessionHistory.map((session) => appendEventToSession(session, createdEvent)),
         } : current);
       },
     );
