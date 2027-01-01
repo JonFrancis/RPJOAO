@@ -3,6 +3,7 @@ import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { pool } from '../db.js';
 import { asyncRoute, hashPassword, HttpError, userPublic, verifyPassword } from '../security.js';
+import { createLoginRateLimiters } from '../login-rate-limits.js';
 
 export const authRouter = Router();
 
@@ -20,6 +21,8 @@ const loginSchema = z.object({
 });
 
 const bootstrapSchema = z.object({ password: passwordSchema });
+
+const loginRateLimiters = createLoginRateLimiters();
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -77,7 +80,7 @@ authRouter.post('/register', authLimiter, asyncRoute(async (req, res) => {
   }
 }));
 
-authRouter.post('/login', authLimiter, asyncRoute(async (req, res) => {
+authRouter.post('/login', loginRateLimiters.coarse, loginRateLimiters.account, asyncRoute(async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) throw new HttpError(400, 'invalid_input', 'Usuário ou senha inválidos.');
   const result = await pool.query(
