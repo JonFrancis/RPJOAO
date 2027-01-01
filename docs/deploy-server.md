@@ -19,13 +19,14 @@ O backend executa as migrations ao iniciar. Antes de migrar, pare as sessões, m
 
 ## Preparar a release
 
-No Ubuntu Server, entre no checkout do SHA revisado e tagueado:
+No Ubuntu Server, use o checkout principal /home/jonfrancis/projects/Projetos Pessoais/RPJOAO, que contém o .env restrito do runtime. Não execute o script na worktree release-0.2.7 sem .env e não copie o arquivo para ela. Depois que o checkout principal estiver fast-forwardado para a tag revisada, confira que alterações locais do proprietário continuam preservadas e rode o script nesse checkout. Ele usa ROOT/.env; mantenha o arquivo em modo 600 e nunca execute git add .env.
 
-    git switch --detach v0.2.7
     SHA="$(git rev-parse HEAD)"
     ./scripts/deploy-server.sh --expected-sha "$SHA" --dry-run
 
 O modo padrão é somente leitura. Ele não cria arquivos, reinicia containers nem altera rotas de rede.
+
+Antes do --dry-run e do --apply, editar somente as opções necessárias no .env restrito do checkout principal: COOKIE_SECURE=true; APP_ORIGINS com as origens HTTPS privada e pública exatas; TRUST_PROXY_IPS com o IP fixo exato do sidecar e, se a rota privada precisar de IP encaminhado, o peer Serve medido no socket da API. Manter APP_ORIGIN com a origem privada e TRUST_PROXY_IP com o peer privado atual/medido durante a janela de rollback: v0.2.7 combina os campos legados com as listas, mas v0.2.6 lê somente APP_ORIGIN e TRUST_PROXY_IP. Não remover essas variáveis antes de encerrar a janela de rollback. Não colocar IP de visitante, hostnames inteiros, curingas ou CIDRs em TRUST_PROXY_IPS. O script valida o .env sem imprimir valores. O --apply recria somente a API e carrega essas opções desse checkout.
 
 ## Criar e verificar o backup externo
 
@@ -51,9 +52,9 @@ Não use docker compose down -v, não apague rpjoao_pgdata e não remova /srv/st
 
 ## Verificação e rollback
 
-Depois do health check, abra a URL privada do Tailscale e valide login, campanha, ficha, painel ao vivo, rolagens SSE, imagens e dados de regras. O deploy não muda a URL nem a exposição de rede.
+Depois do health check, abra a URL privada do Tailscale e valide login, campanha, ficha, painel ao vivo, rolagens SSE, imagens e dados de regras. Verifique que a resposta de login contém Set-Cookie com a flag Secure usando um filtro local que reporte somente presente/ausente, sem imprimir nem guardar o valor do cookie. O deploy não muda a URL nem a exposição de rede.
 
-Se a nova API não ficar saudável, o PostgreSQL continuar healthy e a causa for código, volte para a última tag estável usando o conjunto externo verificado criado antes do deploy. O modo --rollback ignora apenas o health check da API que falhou; ainda exige PostgreSQL healthy, mounts certos, disco correto, backup íntegro e confirmação externa. Exemplo:
+Se a nova API não ficar saudável, o PostgreSQL continuar healthy e a causa for código, desligue primeiro o Funnel no sidecar repetindo o comando de ativação com os mesmos flags e target e acrescentando off; confira tailscale funnel status enquanto o sidecar ainda está ativo, pare o serviço do sidecar e confirme de fora que RPJOAO não está acessível. Só então volte para a última tag estável usando o conjunto externo verificado criado antes do deploy. Mantenha no .env APP_ORIGIN com a origem privada e TRUST_PROXY_IP com o peer privado medido: v0.2.6 não conhece as variáveis plurais. O modo --rollback ignora apenas o health check da API que falhou; ainda exige PostgreSQL healthy, mounts certos, disco correto, backup íntegro e confirmação externa. Exemplo:
 
     git switch --detach v0.2.6
     SHA="$(git rev-parse HEAD)"
@@ -65,6 +66,8 @@ A recuperação completa exige arquivos do mesmo conjunto: dump do banco, upload
 
 ## Fora deste fluxo
 
+A CLI atual do Funnel aceita alvo HTTP somente http://127.0.0.1, então a exposição exige relay loopback no namespace do sidecar e TRUST_PROXY_IPS com somente os IPs exatos medidos no socket da API. A ativação de teste deixa o hostname acessível pela internet, mas a URL fica fora do registro de links. Se falhar, primeiro executar `tailscale funnel --bg --https=443 http://127.0.0.1:18080 off` e `tailscale funnel status` no sidecar, depois parar o sidecar e confirmar de fora que RPJOAO não está acessível. Só após todos os testes passarem publicar a URL.
+
 Publicar o RPJOAO para amigos requer uma etapa separada de exposição. Nenhuma rota pública foi configurada. Siga todos os gates listados em [public-access-plan.md](public-access-plan.md) antes de ativar o sidecar. A validação privada do deploy não substitui o teste de IP encaminhado, limites de login, origens/cookies seguros, SSE sem buffering, imagens e isolamento de rede fora do tailnet.
 
-O conjunto externo de backup contém banco, uploads e dados de regras, mas exclui `.env` e credenciais do Tailscale. Mantenha `SESSION_SECRET`, `POSTGRES_PASSWORD` e a credencial do sidecar num cofre externo controlado pelo proprietário. Na recuperação, restaure esses valores sem registrá-los no repositório; crie `.env` com permissão de leitura/escrita apenas do proprietário (`chmod 600 .env`) antes de iniciar a API. Se a credencial do sidecar tiver sido revogada ou perdida, emita uma nova no painel Tailscale em vez de copiar segredos para o conjunto de backup.
+O conjunto externo contém banco, uploads e dados de regras, mas exclui `.env` e credenciais do Tailscale. Se existir cofre externo, restaure os valores de lá. Se não existir, gere um novo `SESSION_SECRET` (mínimo de 32 caracteres) e um novo `POSTGRES_PASSWORD` sem imprimir ou registrar os valores; crie `.env` com permissão 600 antes de iniciar a API. Em PostgreSQL recém-criado, definir `POSTGRES_PASSWORD` antes da primeira inicialização e depois restaurar o dump. Em volume existente, manter a API parada, abrir uma sessão local do superusuário PostgreSQL (`sudo -n docker compose exec -u postgres db psql -d postgres`) e redefinir a senha da role indicada por POSTGRES_USER no prompt interativo de `\password`; gravar o mesmo valor no `.env` sem passar senha na linha de comando ou histórico. Recriar a API para carregar os valores, restaurar/verificar uploads e dados de regras, validar o login privado e trocar o PIN administrativo. O novo `SESSION_SECRET` invalida sessões antigas. Reemitir a chave de autenticação do sidecar no painel Tailscale e reingressá-lo com Funnel desligado; medir novamente os peers antes de preparar a exposição pública. Não guardar a chave no backup nem no GitHub.
