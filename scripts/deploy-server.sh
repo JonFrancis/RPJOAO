@@ -233,6 +233,18 @@ services = config.get("services", {})
 funnel = services.get("rpjoao-funnel", {})
 secret_path = "/srv/storage/RPJOAO/secrets/funnel.env"
 
+def environment_names(service):
+    value = service.get("environment", {})
+    if isinstance(value, dict):
+        return set(value)
+    if isinstance(value, list):
+        return {item.split("=", 1)[0].split(":", 1)[0] for item in value if isinstance(item, str)}
+    return set()
+
+for service in services.values():
+    if "TS_AUTHKEY" in environment_names(service):
+        raise SystemExit(10)
+
 def env_entries(service):
     return service.get("env_file", []) or []
 
@@ -253,7 +265,7 @@ if entries[0].get("path") != secret_path or entries[0].get("required") is not Fa
 if any(secret_path in env_paths(service) for name, service in services.items() if name != "rpjoao-funnel"):
     raise SystemExit(10)
 ' >/dev/null; then
-  fail "funnel.env precisa ser opcional e estar associado somente ao serviço rpjoao-funnel"
+  fail "funnel.env precisa ser opcional e exclusivo de rpjoao-funnel; TS_AUTHKEY só pode vir desse env_file, não de environment"
 fi
 
 if ! RUNTIME_MOUNTS="$(
