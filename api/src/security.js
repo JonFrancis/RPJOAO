@@ -74,11 +74,10 @@ export function requireRole(...roles) {
   };
 }
 
-export function enforceOrigin(req, res, next) {
+export function enforceOrigin(req, res, next, allowedOrigins) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const origin = req.get('origin');
-  const expected = process.env.APP_ORIGIN;
-  if (origin && expected && origin !== new URL(expected).origin) {
+  if (origin && !allowedOrigins.has(origin)) {
     return next(new HttpError(403, 'invalid_origin', 'Origem da solicitação inválida.'));
   }
   if (!origin && req.get('sec-fetch-site') === 'cross-site') {
