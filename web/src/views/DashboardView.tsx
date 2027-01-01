@@ -1,11 +1,13 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { apiRequest, jsonBody } from '../lib/api';
+import { canLoadDashboardData } from '../lib/dashboard-load.mjs';
 import { formatDate, formatDateTime, sentenceCasePtBr } from '../lib/format';
 import type { CampaignSummary, CharacterSummary, SharedNotebookSummary, SystemSummary, User } from '../lib/types';
 import './DashboardView.css';
 
 interface DashboardViewProps {
   user: User;
+  loadEnabled: boolean;
   onOpenCharacter: (character: CharacterSummary) => void;
   onCreateCharacter: (campaignId?: string) => void;
   onAddExistingCharacter: () => void;
@@ -15,6 +17,7 @@ interface DashboardViewProps {
 
 export function DashboardView({
   user,
+  loadEnabled,
   onOpenCharacter,
   onCreateCharacter,
   onAddExistingCharacter,
@@ -37,39 +40,44 @@ export function DashboardView({
   const [minimumAbilityScore, setMinimumAbilityScore] = useState('');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
+  const dashboardSignal = useRef<AbortSignal | undefined>(undefined);
 
-  async function loadSharedNotebooks() {
+  async function loadSharedNotebooks(signal = dashboardSignal.current) {
+    if (!canLoadDashboardData(loadEnabled, signal)) return;
     setSharedNotebookLoading(true);
     setSharedNotebookError('');
     try {
-      const inbox = await apiRequest<{ notes: SharedNotebookSummary[] }>('/notes/shared');
+      const inbox = await apiRequest<{ notes: SharedNotebookSummary[] }>('/notes/shared', { signal });
+      if (signal?.aborted) return;
       setSharedNotebooks(inbox.notes);
     } catch (cause) {
-      setSharedNotebookError(cause instanceof Error ? cause.message : 'Não foi possível carregar os cadernos compartilhados.');
+      if (!signal?.aborted) setSharedNotebookError(cause instanceof Error ? cause.message : 'Não foi possível carregar os cadernos compartilhados.');
     } finally {
-      setSharedNotebookLoading(false);
+      if (!signal?.aborted) setSharedNotebookLoading(false);
     }
   }
 
-  async function load() {
+  async function load(signal = dashboardSignal.current) {
+    if (!canLoadDashboardData(loadEnabled, signal)) return;
     setLoading(true);
     setError('');
     try {
       const [campaignRows, characterRows, systemRows] = await Promise.all([
-        apiRequest<{ campaigns: CampaignSummary[] }>('/campaigns'),
-        apiRequest<{ characters: CharacterSummary[] }>('/characters'),
-        apiRequest<{ systems: SystemSummary[] }>('/systems'),
+        apiRequest<{ campaigns: CampaignSummary[] }>('/campaigns', { signal }),
+        apiRequest<{ characters: CharacterSummary[] }>('/characters', { signal }),
+        apiRequest<{ systems: SystemSummary[] }>('/systems', { signal }),
       ]);
+      if (signal?.aborted) return;
       setCampaigns(campaignRows.campaigns);
       setCharacters(characterRows.characters);
       const enabledSystems = systemRows.systems.filter((system) => system.enabled);
       setSystems(enabledSystems);
       setSelectedSystemId((current) => enabledSystems.some((system) => system.id === current) ? current : '');
-      await loadSharedNotebooks();
+      await loadSharedNotebooks(signal);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Não foi possível carregar suas campanhas.');
+      if (!signal?.aborted) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar suas campanhas.');
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }
 
@@ -116,8 +124,15 @@ export function DashboardView({
   }
 
   useEffect(() => {
-    void load();
-  }, []);
+    if (!loadEnabled) return;
+    const controller = new AbortController();
+    dashboardSignal.current = controller.signal;
+    void load(controller.signal);
+    return () => {
+      controller.abort();
+      if (dashboardSignal.current === controller.signal) dashboardSignal.current = undefined;
+    };
+  }, [loadEnabled]);
 
   const displayName = user.displayName || user.username;
   const canCreateCampaign = user.role === 'GM' || user.role === 'ADMIN';
