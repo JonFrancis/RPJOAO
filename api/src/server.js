@@ -1,12 +1,12 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { isIP } from 'node:net';
 import express from 'express';
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { pool } from './db.js';
+import { parseNetworkConfig } from './network-config.js';
 import { runMigrations, seedAdmin } from './migrate.js';
 import { systemsRouter } from './routes/systems.js';
 import { rollsRouter } from './routes/rolls.js';
@@ -23,19 +23,12 @@ import { notebooksRouter } from './routes/notebooks.js';
 
 const PgStore = connectPgSimple(session);
 
-export function createApp() {
+export function createApp(networkConfig = parseNetworkConfig(process.env)) {
   if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
     throw new Error('SESSION_SECRET must contain at least 32 characters.');
   }
   const app = express();
-  const trustedProxyIp = process.env.TRUST_PROXY_IP?.trim();
-  if (trustedProxyIp && !isIP(trustedProxyIp)) {
-    throw new Error('TRUST_PROXY_IP must be a single IPv4 or IPv6 address.');
-  }
-  const trustedProxyIps = trustedProxyIp
-    ? [trustedProxyIp, ...(isIP(trustedProxyIp) === 4 ? [`::ffff:${trustedProxyIp}`] : [])]
-    : false;
-  app.set('trust proxy', trustedProxyIps);
+  app.set('trust proxy', networkConfig.trustedProxyIps.length ? networkConfig.trustedProxyIps : false);
   app.disable('x-powered-by');
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
   app.use(express.json({ limit: '256kb' }));
@@ -54,7 +47,7 @@ export function createApp() {
       path: '/',
     },
   }));
-  app.use(enforceOrigin);
+  app.use((req, res, next) => enforceOrigin(req, res, next, networkConfig.allowedOrigins));
   app.use(loadCurrentUser);
 
   app.get('/api/health', asyncRoute(async (req, res) => {
@@ -114,10 +107,11 @@ export function createApp() {
 }
 
 async function start() {
+  const networkConfig = parseNetworkConfig(process.env);
   await runMigrations();
   await seedAdmin();
   await mkdir(path.resolve(process.env.UPLOAD_DIR || '/app/uploads'), { recursive: true, mode: 0o700 });
-  const app = createApp();
+  const app = createApp(networkConfig);
   const port = Number(process.env.PORT || 3000);
   const server = app.listen(port, '0.0.0.0', () => console.log(`RPJOAO API listening on port ${port}`));
   const shutdown = () => {
