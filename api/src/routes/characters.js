@@ -6,7 +6,7 @@ import { abilityScoresBelowMinimum, characterSummary, deriveSheet, summarizeRoll
 import { ABILITY_KEYS, POINT_BUY_COST, STANDARD_ARRAY, findOption, getRuleOptions, getSpellOptions } from '../rules.js';
 import { asyncRoute, campaignAccess, characterAccess, HttpError, notFound, requireAuth } from '../security.js';
 import { castSpell, validateOriginFeatChoices, validateOriginFeatRepeatability, validateSpellChoices, validateSpellPreparationChange } from '../spell-service.js';
-import { applyRest, createPlayState, reconcilePlayState, useResource } from '../play-state.js';
+import { applyHealing, applyRest, createPlayState, prepareCharacterPatchPlayState, reconcilePlayState, recordDeathSaveRoll, updateCombatState, useResource } from '../play-state.js';
 
 export const charactersRouter = Router();
 charactersRouter.use(requireAuth);
@@ -28,6 +28,7 @@ const patchSchema = z.object({
 }).strict();
 
 const alignmentIds = new Set(['lawful-good', 'neutral-good', 'chaotic-good', 'lawful-neutral', 'neutral', 'chaotic-neutral', 'lawful-evil', 'neutral-evil', 'chaotic-evil']);
+const deathSaveRollInputSchema = z.object({ rollId: z.string().uuid() }).strict();
 
 const abilityRollSchema = z.object({
   characterId: z.string().uuid(),
@@ -553,6 +554,55 @@ charactersRouter.get('/:characterId', asyncRoute(async (req, res) => {
   res.json(detail);
 }));
 
+charactersRouter.patch('/:characterId/combat-state', asyncRoute(async (req, res) => {
+  const playState = await withTransaction(async (client) => {
+    const row = await lockCharacterForAction(client, req.user, req.params.characterId);
+    const options = await getRuleOptions(row.providerKey);
+    if (!options.dataAvailable) throw new HttpError(503, 'rules_unavailable', 'O catálogo deste sistema ainda não está disponível.');
+    const state = createPlayState({ creationData: row.creationData || {}, level: row.level, options, initialState: row.playState || {} });
+    const updated = updateCombatState({
+      state,
+      input: req.body,
+      allowDeadCharacterOverride: row.globalRole === 'ADMIN' || row.memberRole === 'GM',
+    });
+    await client.query('UPDATE characters SET play_state = $2::jsonb, updated_at = now() WHERE id = $1', [row.id, JSON.stringify(updated)]);
+    return updated;
+  });
+  res.json({ playState });
+}));
+
+charactersRouter.post('/:characterId/death-saves', asyncRoute(async (req, res) => {
+  const parsed = deathSaveRollInputSchema.safeParse(req.body);
+  if (!parsed.success) throw new HttpError(400, 'invalid_input', 'Informe a rolagem pública do teste contra a morte.');
+  const result = await withTransaction(async (client) => {
+    const character = await lockCharacterForAction(client, req.user, req.params.characterId);
+    const options = await getRuleOptions(character.providerKey);
+    if (!options.dataAvailable) throw new HttpError(503, 'rules_unavailable', 'O catálogo deste sistema ainda não está disponível.');
+    const state = createPlayState({
+      creationData: character.creationData || {},
+      level: character.level,
+      options,
+      initialState: character.playState || {},
+    });
+    const rollResult = await client.query(
+      "SELECT dice, expression, reason, visibility, mode FROM campaign_rolls WHERE id = $1 AND campaign_id = $2 AND character_id = $3 AND actor_id = $4 FOR SHARE",
+      [parsed.data.rollId, character.campaignId, character.id, req.user.id]
+    );
+    const roll = rollResult.rows[0];
+    if (!roll || roll.expression !== '1d20' || roll.reason !== 'Teste contra a morte'
+        || roll.visibility !== 'public' || roll.mode !== 'normal'
+        || !Array.isArray(roll.dice?.results) || roll.dice.results.length !== 1) {
+      throw new HttpError(422, 'invalid_death_save_roll', 'A rolagem pública não corresponde a um teste contra a morte desta ficha.');
+    }
+    const recorded = recordDeathSaveRoll({ state, rollId: parsed.data.rollId, natural: roll.dice.results[0] });
+    if (!recorded.duplicate) {
+      await client.query('UPDATE characters SET play_state = $2::jsonb, updated_at = now() WHERE id = $1', [character.id, JSON.stringify(recorded.state)]);
+    }
+    return recorded;
+  });
+  res.json({ playState: result.state, natural: result.natural, outcome: result.outcome ?? 'already-recorded', duplicate: result.duplicate, clearedUnconscious: result.clearedUnconscious });
+}));
+
 charactersRouter.patch('/:characterId', asyncRoute(async (req, res) => {
   const parsed = patchSchema.safeParse(req.body);
   if (!parsed.success || Object.keys(parsed.data || {}).length === 0) throw new HttpError(400, 'invalid_input', 'Não há alterações válidas para salvar.');
@@ -568,11 +618,17 @@ charactersRouter.patch('/:characterId', asyncRoute(async (req, res) => {
     const nextName = parsed.data.name ?? current.name;
     const nextLevel = parsed.data.level ?? current.level;
     const nextCompleted = parsed.data.completed ?? current.completed;
-    const nextPlayState = ruleOptions.dataAvailable
+    let nextPlayState = ruleOptions.dataAvailable
       ? reconcilePlayState({ currentState: current.playState || {}, creationData: nextData, level: nextLevel, options: ruleOptions })
       : current.playState || {};
-    if (!current.completed && nextData.abilityMethod !== 'manual' && nextPlayState.hitPoints) {
-      nextPlayState.hitPoints.current = nextPlayState.hitPoints.maximum;
+    if (ruleOptions.dataAvailable) {
+      nextPlayState = prepareCharacterPatchPlayState({
+        state: nextPlayState,
+        wasCompleted: current.completed,
+        willBeCompleted: nextCompleted,
+        abilityMethod: nextData.abilityMethod,
+        allowDeadCharacterOverride: current.globalRole === 'ADMIN' || current.memberRole === 'GM',
+      });
     }
     if (parsed.data.creationData || parsed.data.completed !== undefined || parsed.data.level !== undefined) {
       await validateCreationData(nextData, current.id, nextCompleted, current.providerKey, nextLevel, current.minimumAbilityScore);
@@ -719,10 +775,9 @@ charactersRouter.post('/:characterId/resources/use', asyncRoute(async (req, res)
         options: targetOptions,
         initialState: target.playState || {},
       });
-      const amount = Math.min(healing.amount, targetState.hitPoints.maximum - targetState.hitPoints.current);
-      targetState.hitPoints.current += amount;
-      healing.healingApplied = amount;
-      await client.query('UPDATE characters SET play_state = $2::jsonb, updated_at = now() WHERE id = $1', [target.id, JSON.stringify(targetState)]);
+      const healed = applyHealing({ state: targetState, amount: healing.amount });
+      healing.healingApplied = healed.healingApplied;
+      await client.query('UPDATE characters SET play_state = $2::jsonb, updated_at = now() WHERE id = $1', [target.id, JSON.stringify(healed.state)]);
     }
     await client.query('UPDATE characters SET play_state = $2::jsonb, updated_at = now() WHERE id = $1', [row.id, JSON.stringify(used.state)]);
     return { playState: used.state, resourceUse: used.resourceUse };

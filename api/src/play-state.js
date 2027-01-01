@@ -4,6 +4,33 @@ import { ABILITY_KEYS, findOption } from './rules.js';
 import { classLevelFor, collectSpellModel, spellResources } from './spell-service.js';
 import { HttpError } from './security.js';
 
+export const CONDITION_IDS = Object.freeze([
+  'blinded', 'charmed', 'deafened', 'frightened', 'grappled', 'incapacitated',
+  'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained',
+  'stunned', 'unconscious',
+]);
+const conditionIdSchema = z.enum(CONDITION_IDS);
+const deathSavesSchema = z.object({
+  successes: z.number().int().min(0).max(3),
+  failures: z.number().int().min(0).max(3),
+}).strict();
+const combatStatePatchSchema = z.object({
+  hitPoints: z.object({
+    current: z.number().int().min(0).max(10000).optional(),
+    temporary: z.number().int().min(0).max(10000).optional(),
+  }).strict().optional(),
+  deathSaves: deathSavesSchema.optional(),
+  exhaustion: z.number().int().min(0).max(6).optional(),
+  conditions: z.array(conditionIdSchema).max(CONDITION_IDS.length).optional(),
+}).strict().superRefine((patch, context) => {
+  if (Object.keys(patch).length === 0
+      || (patch.hitPoints && Object.keys(patch.hitPoints).length === 0)) {
+    context.addIssue({ code: 'custom', message: 'Informe pelo menos uma alteração de combate.' });
+  }
+  if (patch.conditions && new Set(patch.conditions).size !== patch.conditions.length) {
+    context.addIssue({ code: 'custom', path: ['conditions'], message: 'Não repita condições na ficha.' });
+  }
+});
 const reductionShape = Object.fromEntries(ABILITY_KEYS.map((key) => [key, z.number().int().min(0).max(30)]));
 const dieSchema = z.union([z.literal(4), z.literal(6), z.literal(8), z.literal(10), z.literal(12)]);
 const hpSchema = z.object({ current: z.number().int().min(0).max(10000), maximum: z.number().int().min(1).max(10000), temporary: z.number().int().min(0).max(10000) }).strict();
@@ -30,6 +57,8 @@ const castSchema = z.object({
 });
 const stateSchema = z.object({
   version: z.literal(1), hitPoints: hpSchema, exhaustion: z.number().int().min(0).max(6),
+  deathSaves: deathSavesSchema, deathSaveRollIds: z.array(z.string().uuid()).max(100),
+  conditions: z.array(conditionIdSchema).max(CONDITION_IDS.length),
   abilityScoreReductions: z.object(reductionShape).strict(), hitDice: hdSchema,
   slots: z.object({ normal: z.record(z.string().regex(/^[1-9]$/), slotSchema), pact: pactSchema.nullable() }).strict(),
   uses: z.record(z.string().min(1).max(120), useSchema), spellCast: z.array(castSchema).max(100),
@@ -37,7 +66,20 @@ const stateSchema = z.object({
   spellPreparationChangesSinceLongRest: z.number().int().min(0).max(20),
   featureReplacementCounts: z.record(z.string().min(1).max(120), z.number().int().min(0).max(20)),
   lastRestType: z.enum(['short', 'long']).nullable(),
-}).strict();
+}).strict().superRefine((state, context) => {
+  if (new Set(state.conditions).size !== state.conditions.length) {
+    context.addIssue({ code: 'custom', path: ['conditions'], message: 'Não repita condições na ficha.' });
+  }
+  if (state.hitPoints.current > 0 && (state.deathSaves.successes > 0 || state.deathSaves.failures > 0)) {
+    context.addIssue({ code: 'custom', path: ['deathSaves'], message: 'PV acima de zero não pode manter marcadores de morte.' });
+  }
+  if (state.deathSaves.successes === 3 && state.deathSaves.failures === 3) {
+    context.addIssue({ code: 'custom', path: ['deathSaves'], message: 'Um personagem não pode estabilizar e morrer ao mesmo tempo.' });
+  }
+  if (new Set(state.deathSaveRollIds).size !== state.deathSaveRollIds.length) {
+    context.addIssue({ code: 'custom', path: ['deathSaveRollIds'], message: 'Uma rolagem de morte não pode ser aplicada mais de uma vez.' });
+  }
+});
 
 const zeroReductions = () => Object.fromEntries(ABILITY_KEYS.map((key) => [key, 0]));
 const object = (value) => value && typeof value === 'object' && !Array.isArray(value);
@@ -129,6 +171,9 @@ function baselineState(data, level, options) {
     version: 1,
     hitPoints: baselineHp(data || {}, options, level),
     exhaustion: 0,
+    deathSaves: { successes: 0, failures: 0 },
+    deathSaveRollIds: [],
+    conditions: [],
     abilityScoreReductions: zeroReductions(),
     hitDice,
     slots: baseSlots(model),
@@ -143,13 +188,16 @@ function baselineState(data, level, options) {
 
 function normalizeState(base, incoming) {
   if (!object(incoming)) throw new HttpError(422, 'invalid_play_state', 'O estado de jogo informado não é válido.');
-  const allowed = new Set(['version', 'hitPoints', 'exhaustion', 'abilityScoreReductions', 'hitDice', 'slots', 'uses', 'spellCast', 'activeEffects', 'spellPreparationChangesSinceLongRest', 'featureReplacementCounts', 'lastRestType']);
+  const allowed = new Set(['version', 'hitPoints', 'exhaustion', 'deathSaves', 'deathSaveRollIds', 'conditions', 'abilityScoreReductions', 'hitDice', 'slots', 'uses', 'spellCast', 'activeEffects', 'spellPreparationChangesSinceLongRest', 'featureReplacementCounts', 'lastRestType']);
   if (Object.keys(incoming).some((key) => !allowed.has(key)) || incoming.version !== 1) {
     throw new HttpError(422, 'invalid_play_state', 'O estado contém campos ou versão não suportados.');
   }
   const next = structuredClone(base);
   if (incoming.hitPoints !== undefined) next.hitPoints = { ...next.hitPoints, ...incoming.hitPoints };
   if (incoming.exhaustion !== undefined) next.exhaustion = incoming.exhaustion;
+  if (incoming.deathSaves !== undefined) next.deathSaves = { ...next.deathSaves, ...incoming.deathSaves };
+  if (incoming.deathSaveRollIds !== undefined) next.deathSaveRollIds = incoming.deathSaveRollIds;
+  if (incoming.conditions !== undefined) next.conditions = incoming.conditions;
   if (incoming.abilityScoreReductions !== undefined) next.abilityScoreReductions = { ...next.abilityScoreReductions, ...incoming.abilityScoreReductions };
   if (incoming.hitDice !== undefined) {
     if (!object(incoming.hitDice) || Object.keys(incoming.hitDice).some((id) => !Object.hasOwn(next.hitDice, id))) throw new HttpError(422, 'invalid_hit_dice', 'Os dados de vida não correspondem às classes informadas.');
@@ -197,6 +245,18 @@ export function reconcilePlayState({ currentState, creationData = {}, level = 1,
     next.hitPoints.temporary = Math.max(0, Number(currentState.hitPoints.temporary) || 0);
   }
   next.exhaustion = Number.isInteger(currentState.exhaustion) ? Math.min(6, Math.max(0, currentState.exhaustion)) : next.exhaustion;
+  if (object(currentState.deathSaves)) {
+    next.deathSaves = {
+      successes: Number.isInteger(currentState.deathSaves.successes) ? Math.min(3, Math.max(0, currentState.deathSaves.successes)) : 0,
+      failures: Number.isInteger(currentState.deathSaves.failures) ? Math.min(3, Math.max(0, currentState.deathSaves.failures)) : 0,
+    };
+  }
+  if (Array.isArray(currentState.deathSaveRollIds)) {
+    next.deathSaveRollIds = [...new Set(currentState.deathSaveRollIds.filter((id) => z.string().uuid().safeParse(id).success))].slice(-100);
+  }
+  if (Array.isArray(currentState.conditions)) {
+    next.conditions = [...new Set(currentState.conditions.filter((condition) => CONDITION_IDS.includes(condition)))];
+  }
   if (object(currentState.abilityScoreReductions)) for (const key of ABILITY_KEYS) next.abilityScoreReductions[key] = Number.isInteger(currentState.abilityScoreReductions[key]) ? Math.min(30, Math.max(0, currentState.abilityScoreReductions[key])) : 0;
   next.lastRestType = currentState.lastRestType === 'short' || currentState.lastRestType === 'long' ? currentState.lastRestType : null;
   if (Array.isArray(currentState.spellCast)) next.spellCast = currentState.spellCast.slice(-100);
@@ -217,6 +277,123 @@ function recoveryAmount(rule, classLevel) {
   if (Number.isInteger(rule.fromLevel) && classLevel < rule.fromLevel) return 0;
   const amount = rule.amount ?? 'all';
   return amount === 'all' ? 'all' : Number.isInteger(amount) && amount > 0 ? amount : 0;
+}
+
+export function applyHealing({ state, amount }) {
+  if (!Number.isInteger(amount) || amount < 0) {
+    throw new HttpError(422, 'invalid_healing_amount', 'A quantidade de cura não é válida.');
+  }
+  if (state.hitPoints.current === 0 && state.deathSaves.failures === 3) {
+    throw new HttpError(409, 'dead_character_cannot_be_healed', 'Um personagem morto não pode receber cura comum.');
+  }
+  const next = structuredClone(state);
+  const wasAtZeroHitPoints = next.hitPoints.current === 0;
+  const healingApplied = Math.min(amount, next.hitPoints.maximum - next.hitPoints.current);
+  next.hitPoints.current += healingApplied;
+  if (wasAtZeroHitPoints && next.hitPoints.current > 0) {
+    next.deathSaves = { successes: 0, failures: 0 };
+    next.conditions = next.conditions.filter((condition) => condition !== 'unconscious');
+  }
+  return { state: next, healingApplied };
+}
+
+export function prepareCharacterPatchPlayState({
+  state,
+  wasCompleted,
+  willBeCompleted,
+  abilityMethod,
+  allowDeadCharacterOverride = false,
+}) {
+  const next = structuredClone(state);
+  const isDead = next.hitPoints.current === 0 && next.deathSaves.failures === 3;
+  if (isDead && !allowDeadCharacterOverride && willBeCompleted !== wasCompleted) {
+    throw new HttpError(403, 'dead_character_override_forbidden', 'Somente o mestre pode alterar o estado de um personagem morto.');
+  }
+  if (!wasCompleted && abilityMethod !== 'manual') {
+    if (isDead && !allowDeadCharacterOverride) {
+      throw new HttpError(403, 'dead_character_override_forbidden', 'Somente o mestre pode alterar o estado de um personagem morto.');
+    }
+    next.hitPoints.current = next.hitPoints.maximum;
+    if (isDead) {
+      next.deathSaves = { successes: 0, failures: 0 };
+      next.conditions = next.conditions.filter((condition) => condition !== 'unconscious');
+    }
+  }
+  const parsed = stateSchema.safeParse(next);
+  if (!parsed.success || parsed.data.hitPoints.current > parsed.data.hitPoints.maximum) {
+    throw new HttpError(422, 'invalid_play_state', 'Confira valores e limites do estado de jogo.');
+  }
+  return parsed.data;
+}
+
+export function updateCombatState({ state, input, allowDeadCharacterOverride = false }) {
+  const parsed = combatStatePatchSchema.safeParse(input);
+  if (!parsed.success) throw new HttpError(422, 'invalid_combat_state', 'Confira PV, testes contra a morte, exaustão e condições.');
+  const patch = parsed.data;
+  const isDead = state.hitPoints.current === 0 && state.deathSaves.failures === 3;
+  const attemptsToRecoverDeadCharacter = patch.deathSaves !== undefined
+    || (patch.hitPoints?.current !== undefined && patch.hitPoints.current > 0);
+  if (isDead && attemptsToRecoverDeadCharacter && !allowDeadCharacterOverride) {
+    throw new HttpError(403, 'dead_character_override_forbidden', 'Somente o mestre pode alterar o estado de um personagem morto.');
+  }
+  const next = structuredClone(state);
+  if (patch.hitPoints) {
+    next.hitPoints = { ...next.hitPoints, ...patch.hitPoints };
+    if (next.hitPoints.current > next.hitPoints.maximum) {
+      throw new HttpError(422, 'invalid_hit_points', 'Os pontos de vida atuais não podem exceder o máximo.');
+    }
+    if (patch.hitPoints.current !== undefined && patch.hitPoints.current !== state.hitPoints.current) {
+      next.deathSaves = { successes: 0, failures: 0 };
+      if (state.hitPoints.current === 0 && next.hitPoints.current > 0) {
+        next.conditions = next.conditions.filter((condition) => condition !== 'unconscious');
+      }
+    }
+  }
+  if (patch.deathSaves !== undefined) {
+    if (next.hitPoints.current !== 0) {
+      throw new HttpError(422, 'death_saves_require_zero_hp', 'Os testes contra a morte só podem ser marcados com 0 pontos de vida.');
+    }
+    next.deathSaves = patch.deathSaves;
+  }
+  if (patch.exhaustion !== undefined) next.exhaustion = patch.exhaustion;
+  if (patch.conditions !== undefined) next.conditions = patch.conditions;
+  const parsedState = stateSchema.safeParse(next);
+  if (!parsedState.success) throw new HttpError(422, 'invalid_combat_state', 'Confira PV, testes contra a morte, exaustão e condições.');
+  return parsedState.data;
+}
+
+export function recordDeathSaveRoll({ state, rollId, natural }) {
+  if (!z.string().uuid().safeParse(rollId).success || !Number.isInteger(natural) || natural < 1 || natural > 20) {
+    throw new HttpError(422, 'invalid_death_save_roll', 'A rolagem de morte informada não é válida.');
+  }
+  if (state.deathSaveRollIds.includes(rollId)) return { state, duplicate: true, natural, clearedUnconscious: false };
+  if (state.hitPoints.current !== 0) throw new HttpError(409, 'death_save_requires_zero_hp', 'O personagem precisa estar com 0 pontos de vida para fazer o teste contra a morte.');
+  if (state.deathSaves.successes === 3 || state.deathSaves.failures === 3) {
+    throw new HttpError(409, 'death_save_finished', 'O personagem já estabilizou ou morreu; não pode fazer outro teste contra a morte.');
+  }
+  const next = structuredClone(state);
+  let outcome;
+  let clearedUnconscious = false;
+  if (natural === 20) {
+    next.hitPoints.current = 1;
+    next.deathSaves = { successes: 0, failures: 0 };
+    clearedUnconscious = next.conditions.includes('unconscious');
+    next.conditions = next.conditions.filter((condition) => condition !== 'unconscious');
+    outcome = 'critical-success';
+  } else if (natural === 1) {
+    next.deathSaves.failures = Math.min(3, next.deathSaves.failures + 2);
+    outcome = 'critical-failure';
+  } else if (natural >= 10) {
+    next.deathSaves.successes = Math.min(3, next.deathSaves.successes + 1);
+    outcome = next.deathSaves.successes === 3 ? 'stabilized' : 'success';
+  } else {
+    next.deathSaves.failures = Math.min(3, next.deathSaves.failures + 1);
+    outcome = next.deathSaves.failures === 3 ? 'dead' : 'failure';
+  }
+  next.deathSaveRollIds = [...next.deathSaveRollIds, rollId].slice(-100);
+  const parsedState = stateSchema.safeParse(next);
+  if (!parsedState.success) throw new HttpError(422, 'invalid_combat_state', 'Confira PV e marcadores de morte.');
+  return { state: parsedState.data, duplicate: false, natural, outcome, clearedUnconscious };
 }
 
 export function applyRest({ state, creationData, level, options, type, hitDiceSpent = [] }) {
@@ -244,6 +421,7 @@ export function applyRest({ state, creationData, level, options, type, hitDiceSp
     next.hitPoints.current = next.hitPoints.maximum;
     for (const pool of Object.values(next.hitDice)) pool.spent = 0;
     next.exhaustion = Math.max(0, next.exhaustion - 1);
+    next.deathSaves = { successes: 0, failures: 0 };
     next.abilityScoreReductions = zeroReductions();
     next.hitPoints.temporary = 0;
     next.spellPreparationChangesSinceLongRest = 0;
@@ -360,9 +538,9 @@ export function useResource({ state, creationData, level, options, input, charac
     if (!targetCharacterId) throw new HttpError(422, 'invalid_resource_target', 'Escolha quem recebe a cura.');
     resourceUse.healing = { rolls, amount, targetCharacterId, target: effects.healing.target || null };
     if (targetCharacterId === characterId) {
-      const healing = Math.min(amount, next.hitPoints.maximum - next.hitPoints.current);
-      next.hitPoints.current += healing;
-      resourceUse.healing.healingApplied = healing;
+      const healing = applyHealing({ state: next, amount });
+      Object.assign(next, healing.state);
+      resourceUse.healing.healingApplied = healing.healingApplied;
     }
   }
   if (effects.temporaryHitPoints?.formula === 'proficiencyBonus') {
@@ -371,7 +549,7 @@ export function useResource({ state, creationData, level, options, input, charac
     resourceUse.temporaryHitPoints = { amount, current: next.hitPoints.temporary, replaced: next.hitPoints.temporary === amount && item.replaceTemporaryHitPoints === true };
   }
   if (effects.trigger === 'reducedToZeroHitPoints' && effects.requiresNotKilledInstantly === true) {
-    if (next.hitPoints.current !== 0 || item.notKilledInstantly !== true) {
+    if (next.hitPoints.current !== 0 || item.notKilledInstantly !== true || next.deathSaves.failures > 0 || next.deathSaves.successes > 0) {
       throw new HttpError(409, 'resource_trigger_not_met', 'Vigor Implacável só pode ser usado ao chegar a 0 pontos de vida sem morte instantânea.');
     }
     next.hitPoints.current = effects.setHitPoints;
@@ -385,6 +563,12 @@ export function useResource({ state, creationData, level, options, input, charac
       durationSeconds: resource.durationSeconds,
       effects: resolvedEffects,
     }].slice(-100);
+  }
+  if (next.hitPoints.current > 0) {
+    next.deathSaves = { successes: 0, failures: 0 };
+    if (state.hitPoints.current === 0) {
+      next.conditions = next.conditions.filter((condition) => condition !== 'unconscious');
+    }
   }
   if (item.targetCharacterId) resourceUse.targetCharacterId = item.targetCharacterId;
   return { state: next, resourceUse };
