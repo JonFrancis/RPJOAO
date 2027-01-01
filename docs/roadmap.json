@@ -1,6 +1,6 @@
 {
   "project": "RPJOAO",
-  "updatedAt": "2027-01-01T22:20:03Z",
+  "updatedAt": "2027-01-01T22:23:28Z",
   "updateIntervalSeconds": 10,
   "items": [
     {
@@ -186,14 +186,14 @@
     {
       "id": "R-016",
       "title": "Acesso público gratuito para os amigos",
-      "description": "Plano recomendado: nó Tailscale Funnel isolado, gratuito, sem cliente instalado nos computadores dos jogadores e sem porta no roteador. O Funnel está em beta e tem limites de largura de banda.",
+      "description": "Plano recomendado: nó Tailscale Funnel isolado, gratuito, sem cliente instalado nos computadores dos jogadores e sem porta no roteador. O Funnel está em beta e tem limites de largura de banda. A candidata da aba Links do server-panel foi revisada, mas depende do push e de HTTP 200 no JSON público; pode ser implantada com a lista vazia antes de ligar o Funnel.",
       "status": "blocked",
       "category": "Publicação",
       "phase": "MVP",
       "owner": "Codex",
-      "reviewBy": "Juiz independente aprovou Compose, perfil opt-in, isolamento do banco, segredo exclusivo do sidecar e comandos de emergência. Nenhuma rota pública foi ativada.",
-      "next": "Reautenticar o Drive ou escolher outro destino, verificar SHA256SUMS fora do servidor, preparar tag/policy/auth key, fazer deploy privado, trocar o PIN e passar os testes externos.",
-      "updatedAt": "2027-01-01T22:20:03Z"
+      "reviewBy": "Juiz independente aprovou Compose, perfil opt-in, isolamento do banco, segredo exclusivo do sidecar e comandos de emergência. A candidata da aba Links do server-panel também foi revisada; nenhum serviço público ou painel foi implantado.",
+      "next": "Reautenticar o Drive ou escolher outro destino e verificar SHA256SUMS fora do servidor; depois do push, confirmar HTTP 200 de docs/public-links.json e implantar a aba Links com lista vazia; preparar tag/policy/auth key, fazer deploy privado, trocar o PIN e passar os testes externos antes de preencher o link.",
+      "updatedAt": "2027-01-01T22:23:28Z"
     }
   ],
   "activity": [
@@ -271,6 +271,11 @@
       "at": "2027-01-01T22:20:03Z",
       "title": "Infraestrutura pública revisada sem ativação",
       "detail": "Juiz aprovou perfil Tailscale Funnel opt-in, isolamento do banco, segredo só no sidecar e desligamento de emergência. A instância continua privada; falta backup externo e validação do deploy."
+    },
+    {
+      "at": "2027-01-01T22:23:28Z",
+      "title": "Aba Links planejada sem ativação",
+      "detail": "Candidata revisada para server-panel; só pode ser implantada após o push e HTTP 200 do JSON público. A lista pode ficar vazia e atualizar periodicamente até os gates do Funnel passarem."
     }
   ],
   "runtimeStatus": "release_ready_deploy_blocked",
