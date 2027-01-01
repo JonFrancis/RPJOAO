@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { pool } from '../db.js';
+import { pool, withTransaction } from '../db.js';
+import { updateNotebookCardPositions } from '../notebook-service.js';
 import { asyncRoute, HttpError, notFound, requireAuth } from '../security.js';
 
 export const notebooksRouter = Router();
@@ -161,6 +162,28 @@ notebooksRouter.post('/characters/:characterId/notes', asyncRoute(async (req, re
     [character.id, req.user.id, parsed.data.kind, parsed.data.title, parsed.data.content, parsed.data.sortOrder, parsed.data.x, parsed.data.y]
   );
   res.status(201).json({ item: formatNote(result.rows[0]) });
+}));
+
+notebooksRouter.patch('/characters/:characterId/notes/positions', asyncRoute(async (req, res) => {
+  const character = await getCharacter(req.params.characterId);
+  await requireOwner(character, req.user.id);
+  const parsed = z.object({
+    positions: z.array(z.object({
+      id: z.string().uuid(),
+      x: z.number().int().min(-10000).max(10000),
+      y: z.number().int().min(-10000).max(10000),
+    }).strict()).length(2),
+  }).strict().safeParse(req.body);
+  if (!parsed.success || new Set(parsed.data?.positions.map((position) => position.id)).size !== 2) {
+    throw new HttpError(400, 'invalid_input', 'Informe dois cartões diferentes para reorganizar.');
+  }
+
+  const rows = await withTransaction((client) => updateNotebookCardPositions(client, {
+    characterId: character.id,
+    ownerId: req.user.id,
+    positions: parsed.data.positions,
+  }));
+  res.json({ items: rows.map((row) => formatNote(row)) });
 }));
 
 notebooksRouter.patch('/characters/:characterId/notes/:noteId', asyncRoute(async (req, res) => {

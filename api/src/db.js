@@ -13,8 +13,8 @@ pool.on('error', (error) => {
   console.error('Unexpected PostgreSQL pool error:', error.message);
 });
 
-export async function withTransaction(callback) {
-  const client = await pool.connect();
+export async function runTransaction(transactionPool, callback) {
+  const client = await transactionPool.connect();
   try {
     await client.query('BEGIN');
     const result = await callback(client);
@@ -26,4 +26,8 @@ export async function withTransaction(callback) {
   } finally {
     client.release();
   }
+}
+
+export async function withTransaction(callback) {
+  return runTransaction(pool, callback);
 }
