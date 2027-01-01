@@ -41,6 +41,21 @@ function oldCards(count) {
   }));
 }
 
+test('default and first-free card positions are integers at a narrow 350px width', () => {
+  const metrics = notebookBoardMetrics(350, 0, true, 844);
+  const rawPercent = (8 / 350) * 100;
+  assert.equal(Math.round(rawPercent), 2);
+  assert.equal(Math.abs(rawPercent - 2.2857142857) < 0.000001, true);
+
+  const defaultPosition = defaultNotebookCardPosition(0, metrics);
+  const freePosition = firstFreeNotebookCardPosition([], metrics);
+  assert.deepEqual(defaultPosition, { x: 2, y: 1 });
+  assert.equal(Number.isInteger(defaultPosition.x), true);
+  assert.equal(Number.isInteger(defaultPosition.y), true);
+  assert.equal(Number.isInteger(freePosition.x), true);
+  assert.equal(Number.isInteger(freePosition.y), true);
+});
+
 test('mobile board stacks new cards into enough rows without overlap', () => {
   const metrics = notebookBoardMetrics(350, 4, true, 844);
   assert.equal(metrics.columns, 1);

@@ -430,11 +430,13 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
             if (nextMetrics.height <= currentHeight) return { ...card, x: visiblePosition.x, y: visiblePosition.y };
             const maxCurrentY = Math.max(0, ((currentHeight - currentMetrics.cardHeight) / currentHeight) * 100);
             const visibleY = Math.min(maxCurrentY, Math.max(0, visiblePosition.y));
-            const nextY = (visibleY * currentHeight) / nextMetrics.height;
-            scaledPositions.push({ id: card.id, x: visiblePosition.x, y: nextY });
-            return { ...card, x: visiblePosition.x, y: nextY };
+            const nextY = Math.round((visibleY * currentHeight) / nextMetrics.height);
+            const nextX = Math.round(visiblePosition.x);
+            scaledPositions.push({ id: card.id, x: nextX, y: nextY });
+            return { ...card, x: nextX, y: nextY };
           });
-          cardPosition = firstFreeNotebookCardPosition(nextCards, nextMetrics);
+          const candidate = firstFreeNotebookCardPosition(nextCards, nextMetrics);
+          cardPosition = { x: Math.round(candidate.x), y: Math.round(candidate.y) };
         }
         const created = await apiRequest<{ item: NotebookItem }>('/characters/' + characterId + '/notes', {
           method: 'POST',
@@ -445,6 +447,7 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
             sortOrder: count,
             x: cardPosition.x,
             y: cardPosition.y,
+            ...(kind === 'card' ? { expectedPositions: savedCardPositionSnapshot() } : {}),
           }),
         });
         scaledPositions.forEach((position) => updateItem(position.id, { x: position.x, y: position.y }));

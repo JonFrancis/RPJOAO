@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { pool, withTransaction } from '../db.js';
-import { assertNotebookCardSnapshot, lockNotebookCharacter, updateNotebookCardPositions } from '../notebook-service.js';
+import { createNotebookItem, assertNotebookCardSnapshot, lockNotebookCharacter, updateNotebookCardPositions } from '../notebook-service.js';
 import { asyncRoute, HttpError, notFound, requireAuth } from '../security.js';
 
 export const notebooksRouter = Router();
@@ -62,6 +62,11 @@ const noteCreateSchema = z.object({
   sortOrder: z.number().int().min(-100000).max(100000).optional().default(0),
   x: z.number().int().min(-10000).max(10000).optional().default(0),
   y: z.number().int().min(-10000).max(10000).optional().default(0),
+  expectedPositions: z.array(z.object({
+    id: z.string().uuid(),
+    x: z.number().int().min(-10000).max(10000).nullable(),
+    y: z.number().int().min(-10000).max(10000).nullable(),
+  }).strict()).optional(),
 }).strict();
 
 const notePatchSchema = z.object({
@@ -154,17 +159,17 @@ notebooksRouter.post('/characters/:characterId/notes', asyncRoute(async (req, re
   const character = await getCharacter(req.params.characterId);
   await requireOwner(character, req.user.id);
   const parsed = noteCreateSchema.safeParse(req.body);
-  if (!parsed.success) throw new HttpError(400, 'invalid_input', 'Confira tipo, título, conteúdo e posição da anotação.');
-  const result = await withTransaction(async (client) => {
-    await lockNotebookCharacter(client, character.id, req.user.id);
-    return client.query(
-      `INSERT INTO character_notebook_items(character_id, owner_id, kind, title, content, sort_order, x, y)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-       RETURNING ${noteColumns}`,
-      [character.id, req.user.id, parsed.data.kind, parsed.data.title, parsed.data.content, parsed.data.sortOrder, parsed.data.x, parsed.data.y]
-    );
-  });
-  res.status(201).json({ item: formatNote(result.rows[0]) });
+  if (!parsed.success
+      || (parsed.data?.kind === 'card' && !parsed.data.expectedPositions)
+      || (parsed.data?.kind === 'page' && parsed.data.expectedPositions)) {
+    throw new HttpError(400, 'invalid_input', 'Confira tipo, título, conteúdo e posição da anotação.');
+  }
+  const result = await withTransaction((client) => createNotebookItem(client, {
+    characterId: character.id,
+    ownerId: req.user.id,
+    ...parsed.data,
+  }));
+  res.status(201).json({ item: formatNote(result) });
 }));
 
 notebooksRouter.patch('/characters/:characterId/notes/positions', asyncRoute(async (req, res) => {
@@ -215,7 +220,7 @@ notebooksRouter.patch('/characters/:characterId/notes/:noteId', asyncRoute(async
       || hasX !== hasY
       || (hasX && !parsed.data.expectedPosition)
       || (!hasX && (parsed.data.expectedPosition || parsed.data.expectedPositions))) {
-    throw new HttpError(400, 'invalid_input', 'Informe ao menos um campo valido para atualizar e a posição esperada quando mover um item.');
+    throw new HttpError(400, 'invalid_input', 'Informe ao menos um campo válido para atualizar e a posição esperada quando mover um item.');
   }
 
   const result = await withTransaction(async (client) => {

@@ -21,7 +21,12 @@ export function defaultNotebookCardPosition(index, metrics) {
   const top = BOARD_GUTTER + row * (metrics.cardHeight + metrics.gap);
   const maxLeft = Math.max(BOARD_GUTTER, metrics.width - metrics.cardWidth - BOARD_GUTTER);
   const maxTop = Math.max(BOARD_GUTTER, metrics.height - metrics.cardHeight - BOARD_GUTTER);
-  return { x: (Math.min(left, maxLeft) / metrics.width) * 100, y: (Math.min(top, maxTop) / metrics.height) * 100 };
+  const maxX = Math.floor(((metrics.width - metrics.cardWidth) / metrics.width) * 100);
+  const maxY = Math.floor(((metrics.height - metrics.cardHeight) / metrics.height) * 100);
+  return {
+    x: Math.max(0, Math.min(maxX, Math.round((Math.min(left, maxLeft) / metrics.width) * 100))),
+    y: Math.max(0, Math.min(maxY, Math.round((Math.min(top, maxTop) / metrics.height) * 100))),
+  };
 }
 
 export function notebookCardPosition(item, index, metrics) {

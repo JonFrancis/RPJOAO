@@ -40,6 +40,38 @@ export async function assertNotebookCardSnapshot(client, { characterId, ownerId,
   return { items: result.rows, cards: currentCards };
 }
 
+export async function createNotebookItem(client, {
+  characterId,
+  ownerId,
+  kind,
+  title,
+  content,
+  sortOrder,
+  x,
+  y,
+  expectedPositions,
+}) {
+  await lockNotebookCharacter(client, characterId, ownerId);
+  if (kind === 'card') {
+    if (!Number.isInteger(x) || !Number.isInteger(y)) {
+      throw new HttpError(400, 'invalid_input', 'As posições dos cartões devem ser números inteiros.');
+    }
+    const snapshot = await assertNotebookCardSnapshot(client, { characterId, ownerId, expectedPositions });
+    if (snapshot.cards.some((card) => card.x !== null && card.y !== null && card.x === x && card.y === y)) {
+      throw positionConflict();
+    }
+  }
+
+  const result = await client.query(
+    `INSERT INTO character_notebook_items(character_id, owner_id, kind, title, content, sort_order, x, y)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     RETURNING ${itemColumns}`,
+    [characterId, ownerId, kind, title, content, sortOrder, x, y]
+  );
+  if (!result.rows[0]) throw notFound();
+  return result.rows[0];
+}
+
 export async function updateNotebookCardPositions(client, {
   characterId,
   ownerId,

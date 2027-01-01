@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runTransaction } from '../src/db.js';
-import { updateNotebookCardPositions } from '../src/notebook-service.js';
+import { createNotebookItem, updateNotebookCardPositions } from '../src/notebook-service.js';
 
 const characterId = '10000000-0000-4000-8000-000000000001';
 const otherCharacterId = '10000000-0000-4000-8000-000000000002';
@@ -24,6 +24,7 @@ function fakePool(initialNotes, failOnUpdate = null) {
   let persisted = new Map(initialNotes.map((item) => [item.id, { ...item }]));
   let staged = null;
   let updates = 0;
+  let insertions = 0;
   let rollbacks = 0;
   let commits = 0;
   let released = false;
@@ -61,6 +62,17 @@ function fakePool(initialNotes, failOnUpdate = null) {
             .map(({ id, kind, x, y }) => ({ id, kind, x, y })),
         };
       }
+      if (statement.startsWith('INSERT INTO character_notebook_items')) {
+        insertions += 1;
+        const [selectedCharacterId, selectedOwnerId, kind, title, content, sortOrder, x, y] = params;
+        const id = '40000000-0000-4000-8000-' + String(insertions).padStart(12, '0');
+        const created = note(id, x, y, kind, selectedCharacterId, selectedOwnerId);
+        created.title = title;
+        created.content = content;
+        created.sortOrder = sortOrder;
+        staged.set(id, created);
+        return { rows: [created] };
+      }
       if (statement.startsWith('UPDATE character_notebook_items')) {
         updates += 1;
         if (updates === failOnUpdate) throw new Error('injected second update failure');
@@ -81,6 +93,7 @@ function fakePool(initialNotes, failOnUpdate = null) {
     pool: { connect: async () => client },
     get persisted() { return [...persisted.values()].map((item) => ({ ...item })); },
     get updates() { return updates; },
+    get insertions() { return insertions; },
     get rollbacks() { return rollbacks; },
     get commits() { return commits; },
     get released() { return released; },
@@ -145,7 +158,7 @@ test('full snapshot rejects stale second swap before any writes and preserves un
       characterId,
       ownerId,
       expectedPositions: staleSnapshot,
-      positions: [{ id: firstId, x: 20, y: 0 }, { id: thirdId, x: 0, y: 0 }],
+      positions: [{ id: secondId, x: 20, y: 0 }, { id: thirdId, x: 10, y: 0 }],
     })),
     (error) => error.status === 409 && error.code === 'notebook_positions_conflict',
   );
@@ -195,6 +208,110 @@ test('snapshot preserves raw null positions from legacy cards', async () => {
     { id: firstId, x: 40, y: 50 },
     { id: secondId, x: 20, y: 30 },
   ]);
+});
+
+test('first card creation accepts an empty snapshot and integer coordinates', async () => {
+  const initial = [note(firstId, 0, 0, 'page')];
+  const database = fakePool(initial);
+
+  const created = await runTransaction(database.pool, (client) => createNotebookItem(client, {
+    characterId,
+    ownerId,
+    kind: 'card',
+    title: 'First card',
+    content: '',
+    sortOrder: 0,
+    x: 2,
+    y: 1,
+    expectedPositions: [],
+  }));
+
+  assert.equal(database.insertions, 1);
+  assert.equal(database.commits, 1);
+  assert.deepEqual({ kind: created.kind, x: created.x, y: created.y }, { kind: 'card', x: 2, y: 1 });
+});
+
+test('card creation rejects fractional coordinates before insert', async () => {
+  const initial = [note(firstId, 0, 0, 'page')];
+  const database = fakePool(initial);
+
+  await assert.rejects(
+    runTransaction(database.pool, (client) => createNotebookItem(client, {
+      characterId,
+      ownerId,
+      kind: 'card',
+      title: 'First card',
+      content: '',
+      sortOrder: 0,
+      x: 2.2857142857,
+      y: 1,
+      expectedPositions: [],
+    })),
+    (error) => error.status === 400,
+  );
+
+  assert.equal(database.insertions, 0);
+  assert.equal(database.rollbacks, 1);
+});
+
+test('stale card creation rejects a slot another tab occupied after moving C', async () => {
+  const initial = [note(firstId, 0, 0), note(secondId, 10, 0), note(thirdId, 20, 0)];
+  const staleSnapshot = snapshot(initial);
+  const database = fakePool(initial);
+
+  await runTransaction(database.pool, (client) => updateNotebookCardPositions(client, {
+    characterId,
+    ownerId,
+    expectedPositions: staleSnapshot,
+    positions: [{ id: thirdId, x: 40, y: 0 }],
+  }));
+
+  await assert.rejects(
+    runTransaction(database.pool, (client) => createNotebookItem(client, {
+      characterId,
+      ownerId,
+      kind: 'card',
+      title: 'New card',
+      content: '',
+      sortOrder: 3,
+      x: 40,
+      y: 0,
+      expectedPositions: staleSnapshot,
+    })),
+    (error) => error.status === 409 && error.code === 'notebook_positions_conflict',
+  );
+
+  assert.equal(database.insertions, 0, 'stale create must not insert a colliding card');
+  assert.equal(database.rollbacks, 1);
+  const cards = database.persisted.filter((item) => item.kind === 'card');
+  assert.deepEqual(cards.map(({ id, x, y }) => ({ id, x, y })), [
+    { id: firstId, x: 0, y: 0 },
+    { id: secondId, x: 10, y: 0 },
+    { id: thirdId, x: 40, y: 0 },
+  ]);
+});
+
+test('card creation rejects an occupied target even with a current snapshot', async () => {
+  const initial = [note(firstId, 0, 0), note(secondId, 10, 0)];
+  const database = fakePool(initial);
+
+  await assert.rejects(
+    runTransaction(database.pool, (client) => createNotebookItem(client, {
+      characterId,
+      ownerId,
+      kind: 'card',
+      title: 'New card',
+      content: '',
+      sortOrder: 2,
+      x: 10,
+      y: 0,
+      expectedPositions: snapshot(initial),
+    })),
+    (error) => error.status === 409 && error.code === 'notebook_positions_conflict',
+  );
+
+  assert.equal(database.insertions, 0);
+  assert.equal(database.rollbacks, 1);
 });
 
 test('atomic position batch rejects duplicate IDs before any update', async () => {
