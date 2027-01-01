@@ -233,12 +233,14 @@ export function PlayerLiveTablePanel({ campaignId, characterId, user, initialCam
     [rolls, canManage],
   );
   const events = useMemo(() => sessionEvents(campaign), [campaign]);
-  const elapsed = activeSession ? formatElapsed(activeSession.startedAt, null, now) : null;
+  const elapsed = activeSession ? formatElapsed(activeSession.startedAt, activeSession.endedAt, now, activeSession.pausedAt, activeSession.pausedSeconds) : null;
+  const sessionPaused = Boolean(activeSession?.pausedAt);
+  const sessionCanRoll = Boolean(activeSession && !sessionPaused);
   const sceneTitle = currentShare?.text?.split('\n')[0]?.trim() || 'Cena compartilhada';
 
   async function quickRoll() {
-    if (!activeSession) {
-      setRollError('O mestre precisa iniciar a sessão antes da rolagem compartilhada.');
+    if (!activeSession || sessionPaused) {
+      setRollError(sessionPaused ? 'A sessão está pausada; aguarde o mestre retomá-la.' : 'O mestre precisa iniciar a sessão antes da rolagem compartilhada.');
       setRollNotice('');
       return;
     }
@@ -285,7 +287,7 @@ export function PlayerLiveTablePanel({ campaignId, characterId, user, initialCam
         <h2>Mesa ao vivo</h2>
         <span className={activeSession ? 'plt-session-status is-active' : 'plt-session-status'}>
           <span className="plt-live-dot" aria-hidden="true" />
-          {activeSession ? 'Sessão ativa · ' + elapsed : 'Entre sessões'}
+          {activeSession ? (sessionPaused ? 'Sessão pausada · ' : 'Sessão ativa · ') + elapsed : 'Entre sessões'}
         </span>
       </div>
       <span className="plt-feed-status" role="status">{feedStatus}</span>
@@ -330,8 +332,8 @@ export function PlayerLiveTablePanel({ campaignId, characterId, user, initialCam
           </article>) : <p className="plt-empty-rolls">As rolagens compartilhadas aparecerão aqui.</p>}
         </div>
         <div className="plt-roll-bar">
-          <span>{activeSession ? 'Apenas rolagens públicas são compartilhadas com todos.' : 'Inicie a sessão para habilitar as rolagens compartilhadas.'}</span>
-          <button type="button" className="button button-primary" onClick={() => void quickRoll()} disabled={rolling || !activeSession}>{rolling ? 'Rolando…' : 'Rolar d20'}</button>
+          <span>{sessionPaused ? 'A sessão está pausada.' : activeSession ? 'Apenas rolagens públicas são compartilhadas com todos.' : 'Inicie a sessão para habilitar as rolagens compartilhadas.'}</span>
+          <button type="button" className="button button-primary" onClick={() => void quickRoll()} disabled={rolling || !sessionCanRoll}>{rolling ? 'Rolando…' : 'Rolar d20'}</button>
         </div>
         {rollError && <p className="plt-inline-error" role="alert">{rollError}</p>}
         {rollNotice && <p className="plt-inline-success" role="status">{rollNotice}</p>}

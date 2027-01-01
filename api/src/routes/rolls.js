@@ -169,12 +169,15 @@ rollsRouter.post('/campaigns/:campaignId/rolls', asyncRoute(async (req, res) => 
     character = result.rows[0] || null;
     if (!character || (!canManage && character.ownerId !== req.user.id)) throw notFound();
   }
-  const activeSession = await pool.query(
-    'SELECT id FROM campaign_sessions WHERE campaign_id = $1 AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1',
-    [campaign.id]
-  );
   const rolled = rollDice(parsedExpression, input.mode);
   const row = await withTransaction(async (client) => {
+    const activeSession = await client.query(
+      'SELECT id, paused_at AS "pausedAt" FROM campaign_sessions WHERE campaign_id = $1 AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1 FOR UPDATE',
+      [campaign.id]
+    );
+    if (activeSession.rows[0]?.pausedAt) {
+      throw new HttpError(409, 'session_paused', 'Retome a sessão antes de fazer rolagens compartilhadas.');
+    }
     const sequenceResult = await client.query(
       'UPDATE campaigns SET roll_sequence = roll_sequence + 1, public_roll_sequence = public_roll_sequence + CASE WHEN $2::boolean THEN 1 ELSE 0 END WHERE id = $1 RETURNING roll_sequence AS "eventSequence", public_roll_sequence AS "publicEventSequence"',
       [campaign.id, input.visibility === 'public']

@@ -1,3 +1,5 @@
+import { sessionElapsedSeconds } from './session-clock.mjs';
+
 export function formatDate(value: string | null | undefined): string {
   if (!value) return '—';
   const date = new Date(value);
@@ -21,11 +23,15 @@ export function formatDateTime(value: string | null | undefined): string {
   }).format(date);
 }
 
-export function formatElapsed(startedAt: string, endedAt?: string | null, now = Date.now()): string {
-  const start = new Date(startedAt).getTime();
-  const end = endedAt ? new Date(endedAt).getTime() : now;
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return '—';
-  const totalSeconds = Math.floor((end - start) / 1000);
+export function formatElapsed(
+  startedAt: string,
+  endedAt?: string | null,
+  now = Date.now(),
+  pausedAt?: string | null,
+  pausedSeconds = 0,
+): string {
+  const totalSeconds = sessionElapsedSeconds(startedAt, endedAt, now, pausedAt, pausedSeconds);
+  if (totalSeconds === null) return '—';
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Router } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
-import { pool } from '../db.js';
+import { pool, withTransaction } from '../db.js';
 import { asyncRoute, campaignAccess, HttpError, notFound, requireAuth, requireCampaignManager } from '../security.js';
 
 export const sharesRouter = Router();
@@ -29,6 +29,31 @@ function imageFormat(buffer) {
 }
 
 const uploadDir = path.resolve(process.env.UPLOAD_DIR || '/app/uploads');
+
+export async function removeUploadedShareImage(filename, {
+  directory = uploadDir,
+  readImage = readFile,
+  removeFile = unlink,
+} = {}) {
+  if (!filename || !/^[0-9a-f-]+\.(png|jpg|webp)$/.test(filename)) {
+    throw new HttpError(500, 'invalid_image_filename', 'A publicação contém uma referência de imagem inválida.');
+  }
+  const filePath = path.join(directory, filename);
+  let buffer;
+  try {
+    buffer = await readImage(filePath);
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw new HttpError(500, 'image_cleanup_failed', 'Não foi possível acessar a imagem; a publicação foi mantida.');
+  }
+  try {
+    await removeFile(filePath);
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw new HttpError(500, 'image_cleanup_failed', 'Não foi possível remover o arquivo da imagem; a publicação foi mantida.');
+  }
+  return { filePath, buffer };
+}
 
 sharesRouter.get('/campaigns/:campaignId/shares', asyncRoute(async (req, res) => {
   const { campaign } = await campaignAccess(req.user, req.params.campaignId);
@@ -90,6 +115,34 @@ sharesRouter.post('/campaigns/:campaignId/shares',
   }
   })
 );
+
+sharesRouter.delete('/campaigns/:campaignId/shares/:shareId', asyncRoute(async (req, res) => {
+  const campaign = await requireCampaignManager(req.user, req.params.campaignId);
+  let removedImage = null;
+  try {
+    await withTransaction(async (client) => {
+      const found = await client.query(
+        'SELECT image_filename AS "imageFilename" FROM shared_posts WHERE id = $1 AND campaign_id = $2 FOR UPDATE',
+        [req.params.shareId, campaign.id]
+      );
+      const share = found.rows[0];
+      if (!share) throw notFound();
+      if (share.imageFilename) removedImage = await removeUploadedShareImage(share.imageFilename);
+      const deleted = await client.query(
+        'DELETE FROM shared_posts WHERE id = $1 AND campaign_id = $2 RETURNING id',
+        [req.params.shareId, campaign.id]
+      );
+      if (!deleted.rowCount) throw notFound();
+    });
+  } catch (error) {
+    if (removedImage) {
+      await writeFile(removedImage.filePath, removedImage.buffer, { flag: 'wx', mode: 0o600 })
+        .catch((restoreError) => console.error('Could not restore a shared image after a failed database delete:', restoreError.message));
+    }
+    throw error;
+  }
+  res.status(204).end();
+}));
 
 sharesRouter.get('/shares/:shareId/image', asyncRoute(async (req, res) => {
   const result = await pool.query(

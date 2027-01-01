@@ -90,6 +90,8 @@ export function SessionView({ campaignId, user, onBack, onOpenCharacter }: Props
   const lastLoadedCanManageRef = useRef(false);
   const deferredOwnRoll = useRef<CampaignRoll | null>(null);
   const [memberRoleBusyId, setMemberRoleBusyId] = useState('');
+  const [removingMemberId, setRemovingMemberId] = useState('');
+  const [deletingShareId, setDeletingShareId] = useState('');
   const [deletingCharacterId, setDeletingCharacterId] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -491,6 +493,27 @@ export function SessionView({ campaignId, user, onBack, onOpenCharacter }: Props
     );
   }
 
+  async function toggleSessionPause() {
+    if (!activeSession) return;
+    const shouldResume = Boolean(activeSession.pausedAt);
+    const sessionId = activeSession.id;
+    await performImmediate(
+      () => apiRequest<{ session: SessionSummary }>('/campaigns/' + campaignId + '/sessions/' + sessionId + (shouldResume ? '/resume' : '/pause'), { method: 'POST' }),
+      shouldResume ? 'Sessão retomada.' : 'Sessão pausada.',
+      ({ session }) => {
+        const previousEvents = sessions.find((item) => item.id === session.id)?.events ?? activeSession.events ?? [];
+        const updated = { ...session, pausedAt: session.pausedAt ?? null, pausedSeconds: session.pausedSeconds ?? 0, events: previousEvents };
+        setSessions((current) => [updated, ...current.filter((item) => item.id !== updated.id)].sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()).slice(0, 100));
+        setDetail((current) => current ? {
+          ...current,
+          currentSession: updated,
+          sessionHistory: [updated, ...current.sessionHistory.filter((item) => item.id !== updated.id)].slice(0, 10),
+        } : current);
+        setNow(Date.now());
+      },
+    );
+  }
+
   async function addMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!username.trim()) return;
@@ -516,6 +539,40 @@ export function SessionView({ campaignId, user, onBack, onOpenCharacter }: Props
       );
     } finally {
       if (isCampaignCurrent(actionCampaignId, actionGeneration)) setMemberRoleBusyId('');
+    }
+  }
+
+  async function removeMember(member: CampaignMember) {
+    if (!canManage || member.id === campaign.master.id) return;
+    const name = member.displayName || member.username;
+    if (!window.confirm('Remover ' + name + ' desta campanha? A pessoa perderá o acesso à mesa.')) return;
+    const actionCampaignId = campaignId;
+    const actionGeneration = campaignGeneration.current;
+    setRemovingMemberId(member.id);
+    try {
+      await perform(
+        () => apiRequest<void>('/campaigns/' + actionCampaignId + '/members/' + member.id, { method: 'DELETE' }),
+        name + ' foi removido da campanha.',
+      );
+    } finally {
+      if (isCampaignCurrent(actionCampaignId, actionGeneration)) setRemovingMemberId('');
+    }
+  }
+
+  async function deleteShare(share: ShareSummary) {
+    if (!canManage) return;
+    if (!window.confirm('Excluir esta publicação para todos na campanha?')) return;
+    const actionCampaignId = campaignId;
+    const actionGeneration = campaignGeneration.current;
+    setDeletingShareId(share.id);
+    try {
+      await performImmediate(
+        () => apiRequest<void>('/campaigns/' + actionCampaignId + '/shares/' + share.id, { method: 'DELETE' }),
+        'Publicação removida da mesa.',
+        () => setShares((current) => current.filter((item) => item.id !== share.id)),
+      );
+    } finally {
+      if (isCampaignCurrent(actionCampaignId, actionGeneration)) setDeletingShareId('');
     }
   }
 
@@ -713,14 +770,19 @@ export function SessionView({ campaignId, user, onBack, onOpenCharacter }: Props
   const campaign = detail.campaign;
   const orderedSessions = [...sessions].sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
   const visibleRolls = rolls.filter((roll) => roll.visibility === 'public' || canManage);
-  const currentSessionElapsed = activeSession ? formatElapsed(activeSession.startedAt, null, now) : '00:00:00';
+  const currentSessionElapsed = activeSession
+    ? formatElapsed(activeSession.startedAt, activeSession.endedAt, now, activeSession.pausedAt, activeSession.pausedSeconds)
+    : '00:00:00';
 
   return <main className="session-page session-experience">
     <div className="page-toolbar"><button className="back-link" onClick={onBack}>← Voltar para campanhas</button><button className="button button-secondary" onClick={() => void load()} disabled={busy || rollBusy}>Atualizar</button></div>
     <section className="session-hero session-hero-compact card">
       <div><p className="eyebrow">Mesa · {campaign.systemName || 'Sistema de regras'}</p><h1 className="serif">{campaign.name}</h1><p className="muted">Mestre: {campaign.master.displayName}</p></div>
-      <div className="session-live-status"><span className={activeSession ? 'status-pill' : 'status-pill status-pill-idle'}><span className="status-dot" />{activeSession ? 'Sessão ativa' : 'Entre sessões'}</span><strong className="session-timer" aria-label={activeSession ? 'Tempo de sessão: ' + currentSessionElapsed : 'Cronômetro parado em zero'}>{currentSessionElapsed}</strong><small>{activeSession ? 'Iniciada em ' + formatDateTime(activeSession.startedAt) : 'Cronômetro parado'}</small></div>
-      {canManage && <button className={activeSession ? 'button button-danger' : 'button button-primary'} onClick={() => void (activeSession ? endSession() : startSession())} disabled={busy}>{activeSession ? 'Encerrar sessão' : 'Iniciar sessão'}</button>}
+      <div className="session-live-status"><span className={activeSession ? 'status-pill' : 'status-pill status-pill-idle'}><span className="status-dot" />{activeSession ? activeSession.pausedAt ? 'Sessão pausada' : 'Sessão ativa' : 'Entre sessões'}</span><strong className="session-timer" aria-label={activeSession ? (activeSession.pausedAt ? 'Tempo de sessão pausada: ' : 'Tempo de sessão: ') + currentSessionElapsed : 'Cronômetro parado em zero'}>{currentSessionElapsed}</strong><small>{activeSession ? (activeSession.pausedAt ? 'Pausada desde ' : 'Iniciada em ') + formatDateTime(activeSession.pausedAt || activeSession.startedAt) : 'Cronômetro parado'}</small></div>
+      {canManage && <div className="session-hero-actions">
+        {activeSession && <button className={activeSession.pausedAt ? 'button button-primary' : 'button button-secondary'} onClick={() => void toggleSessionPause()} disabled={busy}>{activeSession.pausedAt ? 'Retomar sessão' : 'Pausar sessão'}</button>}
+        <button className={activeSession ? 'button button-danger' : 'button button-primary'} onClick={() => void (activeSession ? endSession() : startSession())} disabled={busy}>{activeSession ? 'Encerrar sessão' : 'Iniciar sessão'}</button>
+      </div>}
     </section>
     {error && <div className="inline-alert is-error" role="alert">{error}</div>}
     {notice && <div className="inline-alert is-success" role="status">{notice}</div>}
@@ -734,7 +796,7 @@ export function SessionView({ campaignId, user, onBack, onOpenCharacter }: Props
     {panel === 'live' && <section className="session-panel session-live-panel">
       <div className="session-live-grid">
         <div className="session-live-stage">
-          <SharedScene shares={shares} />
+          <SharedScene shares={shares} canManage={canManage} deletingShareId={deletingShareId} onDeleteShare={(share) => void deleteShare(share)} />
           {canManage && <details className="session-control-disclosure session-control-card">
             <summary><span><strong>Controles da mesa</strong><small>Compartilhar cena e ajustar regras da campanha</small></span><span className="control-chevron" aria-hidden="true">⌄</span></summary>
             <div className="session-control-content">
@@ -743,7 +805,7 @@ export function SessionView({ campaignId, user, onBack, onOpenCharacter }: Props
             </div>
           </details>}
         </div>
-        <RollRoom rolls={visibleRolls} expression={expression} reason={reason} rollMode={rollMode} visibility={rollVisibility} canManage={canManage} busy={rollBusy} active={Boolean(activeSession)} feedStatus={feedStatus} diceAnimation={diceAnimation} incomingDiceAnimations={incomingDiceAnimations} onExpression={setExpression} onReason={setReason} onMode={setRollMode} onVisibility={setRollVisibility} onSubmit={submitRoll} />
+        <RollRoom rolls={visibleRolls} expression={expression} reason={reason} rollMode={rollMode} visibility={rollVisibility} canManage={canManage} busy={rollBusy} active={Boolean(activeSession && !activeSession.pausedAt)} feedStatus={feedStatus} diceAnimation={diceAnimation} incomingDiceAnimations={incomingDiceAnimations} onExpression={setExpression} onReason={setReason} onMode={setRollMode} onVisibility={setRollVisibility} onSubmit={submitRoll} />
       </div>
     </section>}
 
@@ -756,7 +818,10 @@ export function SessionView({ campaignId, user, onBack, onOpenCharacter }: Props
           <div className="character-portrait" aria-hidden="true">{(member.displayName || member.username).trim().charAt(0).toUpperCase() || '✦'}</div>
           <div className="campaign-member-meta"><strong>{member.displayName || member.username}</strong><span className="muted">@{member.username}{isSelf ? ' · Você' : ''}</span></div>
           <span className="role-chip">{member.role === 'GM' ? 'Mestre nesta campanha' : 'Jogador nesta campanha'}</span>
-          {isOwner ? <span className="campaign-member-note">Responsável pela campanha</span> : canManage && <button className="button button-secondary" onClick={() => void changeMemberRole(member)} disabled={busy || memberRoleBusyId === member.id} aria-label={'Tornar ' + (member.displayName || member.username) + (member.role === 'GM' ? ' jogador' : ' mestre') + ' nesta campanha'}>{memberRoleBusyId === member.id ? 'Salvando…' : member.role === 'GM' ? 'Tornar jogador nesta campanha' : 'Tornar mestre nesta campanha'}</button>}
+          {isOwner ? <span className="campaign-member-note">Responsável pela campanha</span> : canManage && <div className="campaign-member-actions">
+            <button className="button button-secondary" onClick={() => void changeMemberRole(member)} disabled={busy || memberRoleBusyId === member.id || removingMemberId === member.id} aria-label={'Tornar ' + (member.displayName || member.username) + (member.role === 'GM' ? ' jogador' : ' mestre') + ' nesta campanha'}>{memberRoleBusyId === member.id ? 'Salvando…' : member.role === 'GM' ? 'Tornar jogador' : 'Tornar mestre'}</button>
+            <button className="button button-quiet" onClick={() => void removeMember(member)} disabled={busy || removingMemberId === member.id || memberRoleBusyId === member.id} aria-label={'Remover ' + (member.displayName || member.username) + ' da campanha'}>{removingMemberId === member.id ? 'Removendo…' : 'Remover da campanha'}</button>
+          </div>}
         </article>;
       })}</div>
       {canManage && <form className="gm-form participant-add-form" onSubmit={addMember}><h3>Adicionar participante</h3><label className="field"><span>Nome de usuário já cadastrado</span><input value={username} onChange={(event) => setUsername(event.target.value)} placeholder="nome de usuário" /></label><button className="button button-secondary" type="submit" disabled={busy || !username.trim()}>Adicionar à campanha</button></form>}
@@ -764,8 +829,8 @@ export function SessionView({ campaignId, user, onBack, onOpenCharacter }: Props
 
     {panel === 'history' && <section className="session-panel card session-history-panel">
       <div className="section-heading"><div><p className="eyebrow">Linha do tempo</p><h2 className="serif">Sessões anteriores</h2></div><span className="count-pill">{orderedSessions.length}</span></div>
-      {orderedSessions.length === 0 ? <div className="empty-card empty-card-compact"><p className="muted">Ainda não há sessões registradas.</p></div> : <div className="timeline">{orderedSessions.map((session) => <article className="timeline-session" key={session.id}><div className="timeline-session-head"><strong>{formatDateTime(session.startedAt)}</strong><span>{session.endedAt ? formatElapsed(session.startedAt, session.endedAt) : 'Em andamento'}</span></div><p className="muted">{session.events.length} registros · {creatorLabel(session.createdBy)}</p>{session.events.length > 0 && <ul className="event-list">{session.events.map((item) => <li key={item.id}><span className={'event-kind event-' + item.kind}>{item.kind === 'xp' ? 'XP' : item.kind === 'encounter' ? 'Encontro' : 'Nota'}</span><span>{item.text}{item.kind === 'xp' && item.amount ? ' · +' + item.amount + ' XP' : ''}</span><small>{formatDateTime(item.createdAt)}</small></li>)}</ul>}</article>)}</div>}
-      {canManage && <details className="session-control-disclosure history-add-disclosure"><summary>Registrar evento na sessão atual</summary><form className="gm-form" onSubmit={addEvent}><div className="form-row"><label className="field"><span>Tipo</span><select value={eventKind} onChange={(event) => setEventKind(event.target.value as typeof eventKind)}><option value="note">Nota</option><option value="xp">XP</option><option value="encounter">Encontro</option></select></label>{eventKind === 'xp' && <label className="field"><span>Quantidade de XP</span><input type="number" min="0" value={eventAmount} onChange={(event) => setEventAmount(event.target.value)} /></label>}</div><label className="field"><span>Descrição</span><textarea value={eventText} onChange={(event) => setEventText(event.target.value)} rows={3} placeholder="Resumo curto para o histórico" /></label><button className="button button-secondary" type="submit" disabled={busy || !activeSession || !eventText.trim()}>Adicionar ao histórico</button>{!activeSession && <small>Inicie uma sessão para registrar eventos.</small>}</form></details>}
+      {orderedSessions.length === 0 ? <div className="empty-card empty-card-compact"><p className="muted">Ainda não há sessões registradas.</p></div> : <div className="timeline">{orderedSessions.map((session) => <article className="timeline-session" key={session.id}><div className="timeline-session-head"><strong>{formatDateTime(session.startedAt)}</strong><span>{session.endedAt ? formatElapsed(session.startedAt, session.endedAt, now, session.pausedAt, session.pausedSeconds) : 'Em andamento'}</span></div><p className="muted">{session.events.length} registros · {creatorLabel(session.createdBy)}</p>{session.events.length > 0 && <ul className="event-list">{session.events.map((item) => <li key={item.id}><span className={'event-kind event-' + item.kind}>{item.kind === 'xp' ? 'XP' : item.kind === 'encounter' ? 'Encontro' : 'Nota'}</span><span>{item.text}{item.kind === 'xp' && item.amount ? ' · +' + item.amount + ' XP' : ''}</span><small>{formatDateTime(item.createdAt)}</small></li>)}</ul>}</article>)}</div>}
+      {canManage && <details className="session-control-disclosure history-add-disclosure"><summary>Registrar evento na sessão atual</summary><form className="gm-form" onSubmit={addEvent}><div className="form-row"><label className="field"><span>Tipo</span><select value={eventKind} onChange={(event) => setEventKind(event.target.value as typeof eventKind)}><option value="note">Nota</option><option value="xp">XP</option><option value="encounter">Encontro</option></select></label>{eventKind === 'xp' && <label className="field"><span>Quantidade de XP</span><input type="number" min="0" value={eventAmount} onChange={(event) => setEventAmount(event.target.value)} /></label>}</div><label className="field"><span>Descrição</span><textarea value={eventText} onChange={(event) => setEventText(event.target.value)} rows={3} placeholder="Resumo curto para o histórico" /></label><button className="button button-secondary" type="submit" disabled={busy || !activeSession || Boolean(activeSession.pausedAt) || !eventText.trim()}>Adicionar ao histórico</button>{!activeSession ? <small>Inicie uma sessão para registrar eventos.</small> : activeSession.pausedAt && <small>Retome a sessão para registrar eventos.</small>}</form></details>}
     </section>}
 
     {panel === 'characters' && <section className="session-panel card session-characters-panel">
@@ -822,7 +887,12 @@ function DiceMotion({ count, sides, actorLabel }: { count: number; sides: number
   </div>;
 }
 
-function SharedScene({ shares }: { shares: ShareSummary[] }) {
+function SharedScene({ shares, canManage, deletingShareId, onDeleteShare }: {
+  shares: ShareSummary[];
+  canManage: boolean;
+  deletingShareId: string;
+  onDeleteShare: (share: ShareSummary) => void;
+}) {
   const ordered = [...shares].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   const current = ordered[0];
   const previous = ordered.slice(1);
@@ -833,8 +903,9 @@ function SharedScene({ shares }: { shares: ShareSummary[] }) {
       <div className="scene-current-copy">
         {current.text ? <p className="shared-context">{current.text}</p> : <p className="muted">O mestre compartilhou uma imagem com a mesa.</p>}
         <div className="shared-footer"><span>Por {creatorLabel(current.createdBy)}</span><span>{formatDateTime(current.createdAt)}</span></div>
+        {canManage && <div className="share-control-actions"><button className="button button-quiet" onClick={() => onDeleteShare(current)} disabled={deletingShareId === current.id}>{deletingShareId === current.id ? 'Excluindo…' : 'Excluir publicação'}</button></div>}
       </div>
     </article> : <div className="scene-empty"><div className="scene-empty-mark" aria-hidden="true">✧</div><div><strong>A cena da aventura aparece aqui</strong><p>Quando o mestre compartilhar uma imagem ou descrição, todos os jogadores verão neste espaço.</p></div></div>}
-    {previous.length > 0 && <details className="scene-history"><summary>Compartilhamentos anteriores <span>{previous.length}</span></summary><div className="share-list">{previous.map((share) => <article className="share-card" key={share.id}>{share.imageUrl && <img className="share-image" src={share.imageUrl} alt={share.text?.trim() || 'Imagem compartilhada pelo mestre; sem descrição registrada'} loading="lazy" />}{share.text && <p className="shared-context">{share.text}</p>}<div className="shared-footer"><span>Por {creatorLabel(share.createdBy)}</span><span>{formatDateTime(share.createdAt)}</span></div></article>)}</div></details>}
+    {previous.length > 0 && <details className="scene-history"><summary>Compartilhamentos anteriores <span>{previous.length}</span></summary><div className="share-list">{previous.map((share) => <article className="share-card" key={share.id}>{share.imageUrl && <img className="share-image" src={share.imageUrl} alt={share.text?.trim() || 'Imagem compartilhada pelo mestre; sem descrição registrada'} loading="lazy" />}{share.text && <p className="shared-context">{share.text}</p>}<div className="shared-footer"><span>Por {creatorLabel(share.createdBy)}</span><span>{formatDateTime(share.createdAt)}</span></div>{canManage && <div className="share-control-actions"><button className="button button-quiet" onClick={() => onDeleteShare(share)} disabled={deletingShareId === share.id}>{deletingShareId === share.id ? 'Excluindo…' : 'Excluir publicação'}</button></div>}</article>)}</div></details>}
   </section>;
 }
