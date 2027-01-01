@@ -2,21 +2,27 @@
 
 O painel do servidor busca `docs/public-links.json` na branch `main` do RPJOAO. Para adicionar ou trocar um endereço, edite esse arquivo e publique a alteração em `main`; o painel consulta a lista automaticamente.
 
-Cada entrada deve ter:
+O arquivo tem `schemaVersion: 1`, `updatedAt` em UTC e uma lista `links`. Cada entrada deve ter:
 
 - `id`: identificador único com letras, números e hífens.
-- `title`: nome mostrado no cartão.
+- `title`: nome mostrado no cartão, com até 80 caracteres.
 - `description`: descrição curta, com até 180 caracteres.
 - `url`: endereço público HTTPS.
 
-Exemplo de uma entrada:
+Exemplo de arquivo:
 
 ```json
 {
-  "id": "rpjoao",
-  "title": "RPJOAO",
-  "description": "Campanhas, fichas e mesa ao vivo",
-  "url": "https://rpjoao.example.ts.net"
+  "schemaVersion": 1,
+  "updatedAt": "2027-01-01T00:00:00Z",
+  "links": [
+    {
+      "id": "rpjoao",
+      "title": "RPJOAO",
+      "description": "Campanhas, fichas e mesa ao vivo",
+      "url": "https://rpjoao.example.ts.net"
+    }
+  ]
 }
 ```
 
