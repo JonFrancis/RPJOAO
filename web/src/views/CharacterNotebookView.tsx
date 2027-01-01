@@ -1,6 +1,6 @@
 import { type CSSProperties, type PointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, apiRequest, jsonBody } from '../lib/api';
-import { clampNotebookCardPosition, firstFreeNotebookCardPosition, layoutNotebookCards, moveNotebookCardSafely, notebookBoardMetrics, notebookCardLimits } from '../lib/notebook-layout.mjs';
+import { clampNotebookCardPosition, firstFreeNotebookCardPosition, layoutNotebookCards, moveNotebookCardInDirection, moveNotebookCardWithDropTarget, notebookBoardMetrics } from '../lib/notebook-layout.mjs';
 import type { NotebookItem, NotebookMember, NotebookResponse } from '../lib/types';
 import './CharacterNotebookView.css';
 
@@ -39,7 +39,7 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
   const [shareTarget, setShareTarget] = useState('');
   const [sharing, setSharing] = useState(false);
   const [shareError, setShareError] = useState('');
-  const [dragPreview, setDragPreview] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [dragPreview, setDragPreview] = useState<{ id: string; x: number; y: number; swapId?: string; swapX?: number; swapY?: number } | null>(null);
   const [boardWidth, setBoardWidth] = useState(0);
   const [boardViewportHeight, setBoardViewportHeight] = useState(0);
   const boardRef = useRef<HTMLDivElement>(null);
@@ -209,7 +209,7 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
       observer.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [view, characterId]);
+  }, [view, characterId, cards.length, loading]);
   const active = visibleItems.find((item) => item.id === selectedId) ?? visibleItems[0] ?? null;
 
   function updateSaveIndicator() {
@@ -464,22 +464,24 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     if (next) selectItem(next.id);
   }
 
-  function cardLimits() {
-    return notebookCardLimits(boardMetrics);
-  }
   function moveActiveCard(axis: 'x' | 'y', delta: number) {
     if (!active || active.kind !== 'card') return;
-    const limits = cardLimits();
-    const maximum = axis === 'x' ? limits.maxX : limits.maxY;
     const activeIndex = cards.findIndex((card) => card.id === active.id);
     if (activeIndex < 0) return;
     const displayed = cardPositions[activeIndex];
-    const current = Math.max(0, Math.min(maximum, displayed[axis]));
-    const next = Math.max(0, Math.min(maximum, current + delta));
-    const target = axis === 'x' ? { x: next, y: displayed.y } : { x: displayed.x, y: next };
     const otherPositions = cardPositions.filter((_, index) => index !== activeIndex);
-    const safePosition = moveNotebookCardSafely(displayed, target, otherPositions, boardMetrics);
-    updateActive(safePosition);
+    const otherCards = cards.filter((_, index) => index !== activeIndex);
+    const move = moveNotebookCardInDirection(displayed, axis, delta, otherPositions, boardMetrics);
+    if (move.position.x === displayed.x && move.position.y === displayed.y && move.swappedIndex < 0) return;
+    void withSaveGuard(async () => {
+      updateItem(active.id, move.position);
+      if (move.swappedIndex >= 0) {
+        const swappedCard = otherCards[move.swappedIndex];
+        if (swappedCard) updateItem(swappedCard.id, displayed);
+      }
+      setSelectedId(active.id);
+      if (!(await saveAllDirty())) setError('O cartão mudou de lugar, mas não foi possível salvar as posições. Tente salvar novamente.');
+    });
   }
 
   function startCardDrag(event: PointerEvent<HTMLButtonElement>, card: NotebookItem) {
@@ -524,8 +526,25 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     const y = Math.round(Math.max(0, Math.min(maxY, ((event.clientY - drag.top - drag.offsetY) / drag.height) * 100)));
     const cardIndex = cards.findIndex((card) => card.id === drag.id);
     const otherPositions = cardPositions.filter((_, index) => index !== cardIndex);
-    const safePosition = moveNotebookCardSafely({ x: drag.startX, y: drag.startY }, { x, y }, otherPositions, boardMetrics);
-    setDragPreview({ id: drag.id, ...safePosition });
+    const otherCards = cards.filter((_, index) => index !== cardIndex);
+    const move = moveNotebookCardWithDropTarget(
+      { x: drag.startX, y: drag.startY },
+      { x, y },
+      { x: event.clientX - drag.left, y: event.clientY - drag.top },
+      otherPositions,
+      boardMetrics,
+    );
+    if (move.swappedIndex >= 0) {
+      setDragPreview({
+        id: drag.id,
+        ...move.position,
+        swapId: otherCards[move.swappedIndex]?.id,
+        swapX: drag.startX,
+        swapY: drag.startY,
+      });
+      return;
+    }
+    setDragPreview({ id: drag.id, ...move.position });
   }
 
   function endCardDrag(event: PointerEvent<HTMLDivElement>) {
@@ -537,12 +556,24 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     const y = Math.round(Math.max(0, Math.min(maxY, ((event.clientY - drag.top - drag.offsetY) / drag.height) * 100)));
     const cardIndex = cards.findIndex((card) => card.id === drag.id);
     const otherPositions = cardPositions.filter((_, index) => index !== cardIndex);
-    const safePosition = moveNotebookCardSafely({ x: drag.startX, y: drag.startY }, { x, y }, otherPositions, boardMetrics);
+    const otherCards = cards.filter((_, index) => index !== cardIndex);
+    const move = moveNotebookCardWithDropTarget(
+      { x: drag.startX, y: drag.startY },
+      { x, y },
+      { x: event.clientX - drag.left, y: event.clientY - drag.top },
+      otherPositions,
+      boardMetrics,
+    );
     pointerDragRef.current = null;
     setDragPreview(null);
-    void withSaveGuard(() => {
-      updateItem(drag.id, safePosition);
+    void withSaveGuard(async () => {
+      updateItem(drag.id, move.position);
+      if (move.swappedIndex >= 0) {
+        const swappedCard = otherCards[move.swappedIndex];
+        if (swappedCard) updateItem(swappedCard.id, { x: drag.startX, y: drag.startY });
+      }
       setSelectedId(drag.id);
+      if (!(await saveAllDirty())) setError('O cartão mudou de lugar, mas não foi possível salvar as posições. Tente salvar novamente.');
     });
   }
 
@@ -612,10 +643,14 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     </section>}
 
     {view === 'board' && <section className="notebook-board-wrap">
-      <div className="notebook-board-help">{canEdit ? 'Arraste um cartão para reorganizar. Os botões de direção também funcionam por teclado.' : 'Cartões compartilhados com você.'}</div>
+      <div className="notebook-board-help">{canEdit ? 'Arraste um cartão para reorganizar; ao soltar sobre outro, eles trocam de lugar. As setas movem um espaço por vez.' : 'Cartões compartilhados com você.'}</div>
       <div ref={boardRef} className="notebook-board" style={{ height: boardMetrics.height + 'px', minHeight: boardMetrics.height + 'px' }} role="region" aria-label="Quadro de cartões" onPointerMove={moveCard} onPointerUp={endCardDrag} onPointerCancel={cancelCardDrag}>
         {cards.map((card, index) => {
-          const position = dragPreview?.id === card.id ? dragPreview : cardPositions[index];
+          const position = dragPreview?.id === card.id
+            ? { x: dragPreview.x, y: dragPreview.y }
+            : dragPreview?.swapId === card.id && dragPreview.swapX != null && dragPreview.swapY != null
+              ? { x: dragPreview.swapX, y: dragPreview.swapY }
+              : cardPositions[index];
           const { x, y } = clampNotebookCardPosition(position, boardMetrics);
           const title = card.title || 'Sem título';
           return <article

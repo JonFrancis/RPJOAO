@@ -123,3 +123,35 @@ export function moveNotebookCardSafely(start, target, otherPositions, metrics) {
   }
   return clampNotebookCardPosition(start, metrics);
 }
+
+export function moveNotebookCardWithSwap(start, target, otherPositions, metrics) {
+  const safeTarget = clampNotebookCardPosition(target, metrics);
+  const swappedIndex = otherPositions.findIndex((other) => positionsOverlap(safeTarget, other, metrics));
+  if (swappedIndex >= 0) return { position: otherPositions[swappedIndex], swappedIndex };
+  return {
+    position: moveNotebookCardSafely(start, safeTarget, otherPositions, metrics),
+    swappedIndex: -1,
+  };
+}
+
+export function moveNotebookCardWithDropTarget(start, target, point, otherPositions, metrics) {
+  const targetIndex = otherPositions.findIndex((position) => {
+    const left = (position.x / 100) * metrics.width;
+    const top = (position.y / 100) * metrics.height;
+    return point.x >= left && point.x <= left + metrics.cardWidth
+      && point.y >= top && point.y <= top + metrics.cardHeight;
+  });
+  if (targetIndex >= 0) return { position: otherPositions[targetIndex], swappedIndex: targetIndex };
+  return { position: moveNotebookCardSafely(start, target, otherPositions, metrics), swappedIndex: -1 };
+}
+
+export function moveNotebookCardInDirection(start, axis, delta, otherPositions, metrics) {
+  const direction = delta < 0 ? -1 : 1;
+  const step = axis === 'x'
+    ? ((metrics.cardWidth + metrics.gap) / metrics.width) * 100
+    : ((metrics.cardHeight + metrics.gap) / metrics.height) * 100;
+  const target = axis === 'x'
+    ? { x: start.x + direction * step, y: start.y }
+    : { x: start.x, y: start.y + direction * step };
+  return moveNotebookCardWithSwap(start, target, otherPositions, metrics);
+}

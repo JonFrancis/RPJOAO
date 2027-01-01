@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { clampNotebookCardPosition, defaultNotebookCardPosition, firstFreeNotebookCardPosition, layoutNotebookCards, moveNotebookCardSafely, notebookBoardMetrics, notebookCardPosition } from '../src/lib/notebook-layout.mjs';
+import { clampNotebookCardPosition, defaultNotebookCardPosition, firstFreeNotebookCardPosition, layoutNotebookCards, moveNotebookCardInDirection, moveNotebookCardSafely, moveNotebookCardWithDropTarget, moveNotebookCardWithSwap, notebookBoardMetrics, notebookCardPosition } from '../src/lib/notebook-layout.mjs';
 
 function assertNoOverlap(positions, metrics) {
   for (let first = 0; first < positions.length; first += 1) {
@@ -145,7 +145,7 @@ test('a full default board grows into a free row for the next card', () => {
   assertNoOverlap([...existingOnExpandedBoard, nextPosition], nextMetrics);
 });
 
-test('a three percent arrow move snaps to the last clear position instead of resetting the board', () => {
+test('collision-safe movement stops at the last clear position instead of resetting the board', () => {
   const metrics = notebookBoardMetrics(889, 4, false, 625);
   const positions = Array.from({ length: 4 }, (_, index) => defaultNotebookCardPosition(index, metrics));
   const moved = moveNotebookCardSafely(
@@ -175,4 +175,102 @@ test('mobile drag keeps a collision margin when the CSS board is smaller than it
   const actual = positions.map((position, index) => index === 2 ? moved : position);
   assertNoOverlap(actual, renderedMetrics);
   assert.ok(moved.y > positions[2].y, 'the card still moves down toward the next card');
+});
+
+test('dropping on an occupied card swaps positions across a full desktop board', () => {
+  const metrics = notebookBoardMetrics(1434, 8, false, 768);
+  const positions = Array.from({ length: 8 }, (_, index) => defaultNotebookCardPosition(index, metrics));
+  assert.equal(metrics.columns, 4);
+  assert.equal(metrics.rows, 2);
+  const move = moveNotebookCardWithSwap(positions[0], positions[5], positions.slice(1), metrics);
+  const swappedIndex = move.swappedIndex + 1;
+  const updated = positions.map((position, index) => index === 0
+    ? move.position
+    : index === swappedIndex
+      ? positions[0]
+      : position);
+  const items = updated.map((position, sortOrder) => ({ ...position, sortOrder }));
+
+  assert.deepEqual(move.position, positions[5]);
+  assert.equal(swappedIndex, 5);
+  assertNoOverlap(updated, metrics);
+  assert.deepEqual(layoutNotebookCards(items, metrics), updated);
+});
+
+test('directional controls swap neighboring cards across a full mobile board', () => {
+  const metrics = notebookBoardMetrics(348, 8, true, 700);
+  const positions = Array.from({ length: 8 }, (_, index) => defaultNotebookCardPosition(index, metrics));
+  assert.equal(metrics.columns, 1);
+  assert.equal(metrics.rows, 8);
+  const move = moveNotebookCardInDirection(positions[3], 'y', 1, positions.filter((_, index) => index !== 3), metrics);
+  const swappedIndex = [0, 1, 2, 4, 5, 6, 7][move.swappedIndex];
+  const updated = positions.map((position, index) => index === 3
+    ? move.position
+    : index === swappedIndex
+      ? positions[3]
+      : position);
+
+  assert.deepEqual(move.position, positions[4]);
+  assert.equal(swappedIndex, 4);
+  assertNoOverlap(updated, metrics);
+  assert.deepEqual(layoutNotebookCards(updated.map((position, sortOrder) => ({ ...position, sortOrder })), metrics), updated);
+});
+
+test('directional controls move desktop cards by one slot and swap an occupied neighbor', () => {
+  const metrics = notebookBoardMetrics(1434, 8, false, 768);
+  const positions = Array.from({ length: 8 }, (_, index) => defaultNotebookCardPosition(index, metrics));
+  const move = moveNotebookCardInDirection(positions[0], 'x', 1, positions.slice(1), metrics);
+
+  assert.deepEqual(move.position, positions[1]);
+  assert.equal(move.swappedIndex, 0);
+  assertNoOverlap([move.position, positions[0], ...positions.slice(2)], metrics);
+});
+
+test('drag drop swaps with the card under the pointer even when the dragged rectangle overlaps an earlier neighbor', () => {
+  const metrics = notebookBoardMetrics(889, 8, false, 1200);
+  const positions = Array.from({ length: 8 }, (_, index) => defaultNotebookCardPosition(index, metrics));
+  assert.equal(metrics.columns, 2);
+  const targetCard = positions[5];
+  const point = {
+    x: (targetCard.x / 100) * metrics.width + metrics.cardWidth / 2,
+    y: (targetCard.y / 100) * metrics.height + metrics.cardHeight / 2,
+  };
+  const offsetTarget = {
+    x: point.x - 300,
+    y: point.y - 22,
+  };
+  const move = moveNotebookCardWithDropTarget(
+    positions[0],
+    { x: (offsetTarget.x / metrics.width) * 100, y: (offsetTarget.y / metrics.height) * 100 },
+    point,
+    positions.slice(1),
+    metrics,
+  );
+
+  assert.equal(move.swappedIndex, 4, 'card-5 is the fifth entry after excluding card-0');
+  assert.deepEqual(move.position, targetCard);
+  const updated = positions.map((position, index) => index === 0
+    ? move.position
+    : index === 5
+      ? positions[0]
+      : position);
+  assertNoOverlap(updated, metrics);
+  assert.deepEqual(layoutNotebookCards(updated.map((position, sortOrder) => ({ ...position, sortOrder })), metrics), updated);
+});
+
+test('dragging through the gap between cards does not trigger an accidental swap', () => {
+  const metrics = notebookBoardMetrics(889, 8, false, 1200);
+  const positions = Array.from({ length: 8 }, (_, index) => defaultNotebookCardPosition(index, metrics));
+  const point = {
+    x: (positions[0].x / 100) * metrics.width + metrics.cardWidth + metrics.gap / 2,
+    y: (positions[0].y / 100) * metrics.height + metrics.cardHeight / 2,
+  };
+  const target = {
+    x: ((point.x - 300) / metrics.width) * 100,
+    y: ((point.y - 22) / metrics.height) * 100,
+  };
+  const move = moveNotebookCardWithDropTarget(positions[0], target, point, positions.slice(1), metrics);
+
+  assert.equal(move.swappedIndex, -1);
+  assertNoOverlap(positions.map((position, index) => index === 0 ? move.position : position), metrics);
 });
