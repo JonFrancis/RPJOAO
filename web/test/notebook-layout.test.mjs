@@ -75,6 +75,49 @@ test('delete first then add on a two-column board reflows legacy slots before ch
   assert.equal(plan.positions.some((item) => item.x === plan.position.x && item.y === plan.position.y), false);
 });
 
+test('mobile 8-to-9 creation uses safe slots and a later fourth-to-last swap remains visible', () => {
+  const currentMetrics = notebookBoardMetrics(350, 8, true, 844);
+  const nextMetrics = notebookBoardMetrics(350, 9, true, 844);
+  const cards = Array.from({ length: 8 }, (_, index) => ({
+    id: 'card-' + index,
+    sortOrder: index,
+    ...defaultNotebookCardPosition(index, currentMetrics),
+  }));
+  const plan = planNotebookCardCreation(cards, currentMetrics, nextMetrics, currentMetrics.height);
+  const created = { id: 'card-new', sortOrder: 8, x: plan.position.x, y: plan.position.y };
+  const persisted = [
+    ...cards.map((card) => {
+      const position = plan.positions.find((candidate) => candidate.id === card.id);
+      return { ...card, x: position.x, y: position.y };
+    }),
+    created,
+  ];
+
+  assert.equal(currentMetrics.columns, 1);
+  assert.equal(nextMetrics.height, 3088);
+  assertNoOverlap(persisted, nextMetrics);
+  assert.deepEqual(layoutNotebookCards(persisted, nextMetrics), persisted.map(({ x, y }) => ({ x, y })));
+
+  const selected = persisted[3];
+  const target = persisted[8];
+  const others = persisted.filter((card) => card.id !== selected.id);
+  const move = moveNotebookCardWithSwap(
+    { x: selected.x, y: selected.y },
+    { x: target.x, y: target.y },
+    others.map(({ x, y }) => ({ x, y })),
+    nextMetrics,
+  );
+  assert.notEqual(move.swappedIndex, -1);
+  const swappedId = others[move.swappedIndex].id;
+  const afterSwap = persisted.map((card) => card.id === selected.id
+    ? { ...card, ...move.position }
+    : card.id === swappedId
+      ? { ...card, x: selected.x, y: selected.y }
+      : card);
+  assertNoOverlap(afterSwap, nextMetrics);
+  assert.deepEqual(layoutNotebookCards(afterSwap, nextMetrics), afterSwap.map(({ x, y }) => ({ x, y })));
+});
+
 test('mobile board stacks new cards into enough rows without overlap', () => {
   const metrics = notebookBoardMetrics(350, 4, true, 844);
   assert.equal(metrics.columns, 1);

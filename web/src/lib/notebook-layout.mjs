@@ -113,7 +113,7 @@ export function planNotebookCardCreation(items, currentMetrics, nextMetrics, cur
   const currentPositions = layoutNotebookCards(items, currentMetrics);
   const expandBoard = nextMetrics.height > currentHeight;
   const maxCurrentY = Math.max(0, ((currentHeight - currentMetrics.cardHeight) / currentHeight) * 100);
-  const positions = items.map((item, index) => {
+  let positions = items.map((item, index) => {
     const visible = currentPositions[index];
     const y = expandBoard
       ? Math.round((Math.min(maxCurrentY, Math.max(0, visible.y)) * currentHeight) / nextMetrics.height)
@@ -125,11 +125,25 @@ export function planNotebookCardCreation(items, currentMetrics, nextMetrics, cur
     const position = positionById.get(item.id);
     return { ...item, x: position.x, y: position.y };
   });
-  const candidate = firstFreeNotebookCardPosition(nextItems, nextMetrics);
-  return {
-    positions,
-    position: { x: Math.round(candidate.x), y: Math.round(candidate.y) },
-  };
+  let candidate = firstFreeNotebookCardPosition(nextItems, nextMetrics);
+  candidate = { x: Math.round(candidate.x), y: Math.round(candidate.y) };
+
+  const hasOverlap = (existing, next) => [
+    ...existing.map((position) => ({ x: position.x, y: position.y })),
+    next,
+  ].some((position, index, all) => all.slice(index + 1).some((other) => positionsOverlap(position, other, nextMetrics)));
+  if (hasOverlap(positions, candidate)) {
+    positions = items.map((item, index) => ({
+      id: item.id,
+      ...defaultNotebookCardPosition(index, nextMetrics),
+    }));
+    candidate = defaultNotebookCardPosition(items.length, nextMetrics);
+    if (hasOverlap(positions, candidate)) {
+      throw new Error('The card board cannot fit another non-overlapping slot at these dimensions.');
+    }
+  }
+
+  return { positions, position: candidate };
 }
 
 export function moveNotebookCardSafely(start, target, otherPositions, metrics) {
