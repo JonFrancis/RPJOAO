@@ -48,7 +48,7 @@ profileRouter.post('/password', passwordChangeLimiter, asyncRoute(async (req, re
   if (parsed.data.currentPassword === parsed.data.newPassword) {
     throw new HttpError(400, 'same_password', 'Escolha uma senha ou PIN diferente do atual.');
   }
-  if (typeof req.sessionID !== 'string' || !req.sessionID) {
+  if (typeof req.sessionID !== 'string' || !req.sessionID || !req.session || typeof req.session.regenerate !== 'function') {
     throw new HttpError(401, 'unauthenticated', 'Faça login novamente para alterar sua senha ou PIN.');
   }
 
@@ -78,11 +78,15 @@ profileRouter.post('/password', passwordChangeLimiter, asyncRoute(async (req, re
     if (!user) throw new HttpError(401, 'unauthenticated', 'Faça login novamente para alterar sua senha ou PIN.');
 
     await client.query(
-      "DELETE FROM web_sessions WHERE sess->>'userId' = $1 AND sid <> $2",
-      [req.user.id, req.sessionID]
+      "DELETE FROM web_sessions WHERE sess->>'userId' = $1",
+      [req.user.id]
     );
     await client.query('COMMIT');
     transactionOpen = false;
+
+    await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve()));
+    req.session.userId = user.id;
+    await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve()));
     res.json({ user: userPublic(user) });
   } catch (error) {
     if (transactionOpen) {
