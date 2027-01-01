@@ -464,6 +464,43 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     if (next) selectItem(next.id);
   }
 
+  async function saveCardMove(
+    itemId: string,
+    position: { x: number; y: number },
+    swappedItem?: { id: string; position: { x: number; y: number } },
+  ) {
+    const normalizedPosition = { x: Math.round(position.x), y: Math.round(position.y) };
+    if (swappedItem) {
+      const response = await apiRequest<{ items: NotebookItem[] }>('/characters/' + characterId + '/notes/positions', {
+        method: 'PATCH',
+        body: jsonBody({
+          positions: [
+            { id: itemId, ...normalizedPosition },
+            { id: swappedItem.id, x: Math.round(swappedItem.position.x), y: Math.round(swappedItem.position.y) },
+          ],
+        }),
+      });
+      const returnedItems = new Map(response.items.map((item) => [item.id, item]));
+      if (!returnedItems.has(itemId) || !returnedItems.has(swappedItem.id)) {
+        throw new Error('O servidor não confirmou as duas posições do quadro.');
+      }
+      response.items.forEach((item) => {
+        latestItemsRef.current.set(item.id, item);
+        savedVersions.current.set(item.id, fingerprint(item));
+        desiredSaveRef.current.delete(item.id);
+        saveErrorsRef.current.delete(item.id);
+      });
+      setData((current) => current
+        ? { ...current, items: current.items.map((item) => returnedItems.get(item.id) ?? item) }
+        : current);
+      updateSaveIndicator();
+      return;
+    }
+
+    updateItem(itemId, normalizedPosition);
+    if (!(await saveAllDirty())) throw new Error('O cartão mudou de lugar, mas não foi possível salvar a posição. Tente salvar novamente.');
+  }
+
   function moveActiveCard(axis: 'x' | 'y', delta: number) {
     if (!active || active.kind !== 'card') return;
     const activeIndex = cards.findIndex((card) => card.id === active.id);
@@ -473,14 +510,14 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     const otherCards = cards.filter((_, index) => index !== activeIndex);
     const move = moveNotebookCardInDirection(displayed, axis, delta, otherPositions, boardMetrics);
     if (move.position.x === displayed.x && move.position.y === displayed.y && move.swappedIndex < 0) return;
+    const swappedItem = move.swappedIndex >= 0
+      ? otherCards[move.swappedIndex]
+      : undefined;
     void withSaveGuard(async () => {
-      updateItem(active.id, move.position);
-      if (move.swappedIndex >= 0) {
-        const swappedCard = otherCards[move.swappedIndex];
-        if (swappedCard) updateItem(swappedCard.id, displayed);
-      }
+      await saveCardMove(active.id, move.position, swappedItem ? { id: swappedItem.id, position: displayed } : undefined);
       setSelectedId(active.id);
-      if (!(await saveAllDirty())) setError('O cartão mudou de lugar, mas não foi possível salvar as posições. Tente salvar novamente.');
+    }).catch((cause) => {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível salvar a nova posição do cartão.');
     });
   }
 
@@ -566,14 +603,18 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     );
     pointerDragRef.current = null;
     setDragPreview(null);
+    const swappedItem = move.swappedIndex >= 0
+      ? otherCards[move.swappedIndex]
+      : undefined;
     void withSaveGuard(async () => {
-      updateItem(drag.id, move.position);
-      if (move.swappedIndex >= 0) {
-        const swappedCard = otherCards[move.swappedIndex];
-        if (swappedCard) updateItem(swappedCard.id, { x: drag.startX, y: drag.startY });
-      }
+      await saveCardMove(
+        drag.id,
+        move.position,
+        swappedItem ? { id: swappedItem.id, position: { x: drag.startX, y: drag.startY } } : undefined,
+      );
       setSelectedId(drag.id);
-      if (!(await saveAllDirty())) setError('O cartão mudou de lugar, mas não foi possível salvar as posições. Tente salvar novamente.');
+    }).catch((cause) => {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível salvar a nova posição do cartão.');
     });
   }
 
