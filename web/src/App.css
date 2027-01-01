@@ -1744,3 +1744,11 @@ p { margin-bottom: .65rem; }
   .app-shell--workspace .header-admin-button { padding-inline: 4px; }
   .app-shell--workspace .header-logout-button { padding-inline: 5px; }
 }
+
+
+.profile-security-page { display: flex; flex-direction: column; gap: 1rem; }
+.profile-security-content { width: min(100%, 38rem); }
+.profile-security-card { padding: 1.2rem 1.3rem; }
+.profile-security-card h1 { font-size: clamp(1.35rem, 2.4vw, 1.8rem); }
+.profile-security-form { display: grid; gap: .85rem; }
+.profile-security-hint { color: var(--text-muted); font-size: .82rem; margin: -.2rem 0 0; }

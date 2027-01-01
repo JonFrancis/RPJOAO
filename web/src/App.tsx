@@ -10,6 +10,7 @@ import { CharacterNotebookView, type NotebookNavigationGuard } from './views/Cha
 import { CharacterWizard } from './views/CharacterWizard';
 import { DashboardView } from './views/DashboardView';
 import { SessionView } from './views/SessionView';
+import { ProfileSecurityView } from './views/ProfileSecurityView';
 
 type SheetTab = 'summary' | 'skills' | 'combat' | 'spells' | 'equipment';
 type Route =
@@ -18,7 +19,8 @@ type Route =
   | { page: 'sheet'; characterId: string; tab: SheetTab }
   | { page: 'notebook'; characterId: string; noteId?: string; from: 'dashboard' | 'sheet' }
   | { page: 'create'; campaignId?: string; characterId?: string; manual?: boolean }
-  | { page: 'admin' };
+  | { page: 'admin' }
+  | { page: 'profile' };
 
 const themeChoices: Array<{ id: Theme; label: string; icon: string }> = [
   { id: 'light', label: 'Claro (Pergaminho)', icon: '☀' },
@@ -30,6 +32,7 @@ function parseRoute(): Route {
   const value = window.location.hash.replace(/^#/, '') || '/dashboard';
   const [path, query = ''] = value.split('?');
   if (path === '/admin') return { page: 'admin' };
+  if (path === '/profile') return { page: 'profile' };
   const session = path.match(/^\/campaign\/([^/]+)$/);
   if (session) return { page: 'session', campaignId: decodeURIComponent(session[1]) };
   const notebook = path.match(/^\/character\/([^/]+)\/notes$/);
@@ -60,6 +63,7 @@ function parseRoute(): Route {
 function routeHash(route: Route): string {
   if (route.page === 'dashboard') return '#/dashboard';
   if (route.page === 'admin') return '#/admin';
+  if (route.page === 'profile') return '#/profile';
   if (route.page === 'session') return `#/campaign/${encodeURIComponent(route.campaignId)}`;
   if (route.page === 'sheet') return `#/character/${encodeURIComponent(route.characterId)}?tab=${route.tab}`;
   if (route.page === 'notebook') return `#/character/${encodeURIComponent(route.characterId)}/notes?from=${route.from}${route.noteId ? `&note=${encodeURIComponent(route.noteId)}` : ''}`;
@@ -67,6 +71,7 @@ function routeHash(route: Route): string {
 }
 function pageTitle(route: Route) {
   if (route.page === 'admin') return 'Administração';
+  if (route.page === 'profile') return 'Conta';
   if (route.page === 'session') return 'Sessão da campanha';
   if (route.page === 'sheet') return 'Ficha do personagem';
   if (route.page === 'notebook') return 'Anotações';
@@ -363,6 +368,7 @@ function App() {
               {themeChoices.map((choice) => <button type="button" className="theme-btn theme-btn--icon" key={choice.id} aria-label={`Tema ${choice.label}`} title={choice.label} aria-pressed={theme === choice.id} onClick={() => void changeTheme(choice.id)}><span aria-hidden="true">{choice.icon}</span></button>)}
             </div>
             {user.role === 'ADMIN' && <button className="button button-secondary header-admin-button" title="Gerenciar contas" aria-label="Gerenciar contas" onClick={() => navigate({ page: 'admin' })}><span aria-hidden="true">⚙</span><span className="header-admin-label">Gerenciar contas</span></button>}
+            <button className="button button-quiet header-logout-button" title="Alterar senha ou PIN" onClick={() => navigate({ page: 'profile' })}>Conta</button>
             <button className="button button-quiet header-logout-button" onClick={() => void logout()}>Sair</button>
           </div>
         </header>
@@ -373,6 +379,7 @@ function App() {
         {route.page === 'sheet' && <CharacterSheetView characterId={route.characterId} tab={route.tab} user={user} onTab={(tab) => navigate({ page: 'sheet', characterId: route.characterId, tab })} onBack={() => navigate({ page: 'dashboard' })} onOpenNotebook={() => navigate({ page: 'notebook', characterId: route.characterId, from: 'sheet' })} onOpenSession={(campaignId) => navigate({ page: 'session', campaignId })} onContinueDraft={(manual) => navigate({ page: 'create', characterId: route.characterId, manual })} onActiveSessionChange={reportActiveSessionClock} />}
         {route.page === 'notebook' && <CharacterNotebookView characterId={route.characterId} focusNoteId={route.noteId} onRegisterNavigationGuard={registerNotebookNavigationGuard} onBack={() => navigate(route.from === 'sheet' ? { page: 'sheet', characterId: route.characterId, tab: 'summary' } : { page: 'dashboard' })} />}
         {route.page === 'admin' && user.role === 'ADMIN' && <AdminView currentUserId={user.id} onBack={() => navigate({ page: 'dashboard' })} />}
+        {route.page === 'profile' && <ProfileSecurityView user={user} onBack={() => navigate({ page: 'dashboard' })} />}
       </>}
     </div>
   </div>;
