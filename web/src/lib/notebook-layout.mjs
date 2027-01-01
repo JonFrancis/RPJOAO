@@ -2,6 +2,7 @@ const CARD_HEIGHT = 320;
 const CARD_GAP = 24;
 const BOARD_GUTTER = 8;
 const BOARD_PADDING = 16;
+const COLLISION_MARGIN = 2;
 
 export function notebookBoardMetrics(width, cardCount, mobile, viewportHeight) {
   const safeWidth = Math.max(320, Number.isFinite(width) ? width : 0);
@@ -45,10 +46,10 @@ function positionsOverlap(first, second, metrics) {
   const top = (first.y / 100) * metrics.height;
   const otherLeft = (second.x / 100) * metrics.width;
   const otherTop = (second.y / 100) * metrics.height;
-  return left < otherLeft + metrics.cardWidth
-    && left + metrics.cardWidth > otherLeft
-    && top < otherTop + metrics.cardHeight
-    && top + metrics.cardHeight > otherTop;
+  return left < otherLeft + metrics.cardWidth + COLLISION_MARGIN
+    && left + metrics.cardWidth > otherLeft - COLLISION_MARGIN
+    && top < otherTop + metrics.cardHeight + COLLISION_MARGIN
+    && top + metrics.cardHeight > otherTop - COLLISION_MARGIN;
 }
 
 function firstFreePosition(occupied, metrics) {

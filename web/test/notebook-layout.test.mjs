@@ -161,3 +161,18 @@ test('a three percent arrow move snaps to the last clear position instead of res
   assertNoOverlap(updated, metrics);
   assert.deepEqual(layoutNotebookCards(items, metrics), updated);
 });
+
+test('mobile drag keeps a collision margin when the CSS board is smaller than its inline height', () => {
+  const metrics = notebookBoardMetrics(350, 8, true, 701);
+  const renderedMetrics = { ...metrics, width: 348, height: metrics.height - 2 };
+  const positions = Array.from({ length: 8 }, (_, index) => defaultNotebookCardPosition(index, metrics));
+  const moved = moveNotebookCardSafely(
+    positions[2],
+    { x: positions[2].x, y: positions[2].y + (24 / metrics.height) * 100 },
+    positions.filter((_, index) => index !== 2),
+    metrics,
+  );
+  const actual = positions.map((position, index) => index === 2 ? moved : position);
+  assertNoOverlap(actual, renderedMetrics);
+  assert.ok(moved.y > positions[2].y, 'the card still moves down toward the next card');
+});
