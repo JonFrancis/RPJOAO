@@ -32,8 +32,8 @@ export function formatElapsed(startedAt: string, endedAt?: string | null, now = 
   return [hours, minutes, seconds].map((part) => String(part).padStart(2, '0')).join(':');
 }
 
-export function creatorLabel(creator: string | { displayName: string } | undefined): string {
-  return typeof creator === 'string' ? creator : creator?.displayName ?? 'Mestre';
+export function creatorLabel(creator: { id: string; displayName: string } | undefined): string {
+  return creator?.displayName || 'Mestre';
 }
 
 export function sentenceCasePtBr(value: string): string {

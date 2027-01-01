@@ -4,6 +4,11 @@ export function modifier(score) {
   return Number.isInteger(score) ? Math.floor((score - 10) / 2) : null;
 }
 
+export function abilityScoresBelowMinimum(assignments, minimumAbilityScore) {
+  if (!Number.isInteger(minimumAbilityScore) || !assignments || typeof assignments !== 'object' || Array.isArray(assignments)) return [];
+  return ABILITY_KEYS.filter((key) => Number.isInteger(assignments[key]) && assignments[key] < minimumAbilityScore);
+}
+
 export function proficiencyBonus(level) {
   return 2 + Math.floor((Math.max(1, Number(level) || 1) - 1) / 4);
 }
@@ -57,9 +62,11 @@ export async function deriveSheet(row, rollSet = null) {
   const hitDie = Number(String(hitDieRaw).match(/[0-9]+/)?.[0]) || 8;
   const hpBonusPerLevel = Math.max(0, Number(speciesOption?.hitPointBonusPerLevel || 0))
     + originFeatOptions.reduce((sum, feat) => sum + Math.max(0, Number(feat.hitPointBonusPerLevel || 0)), 0);
+  const level = Math.max(1, Number(row.level) || 1);
+  const averageHpAfterFirst = Math.max(1, Math.floor(hitDie / 2) + 1 + (conMod ?? 0));
   const calculatedHp = conMod == null || isManualImport
     ? null
-    : Math.max(1, hitDie + conMod + hpBonusPerLevel * (Number(row.level) || 1));
+    : Math.max(1, hitDie + conMod + (level - 1) * averageHpAfterFirst + hpBonusPerLevel * level);
   const baseSpeed = Number(speciesOption?.speed ?? data.speed ?? 30);
   const dexMod = abilityModifiers.DEX;
   const selectedArmor = findOption(options, 'armors', data.armorId);

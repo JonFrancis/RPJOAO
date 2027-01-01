@@ -103,21 +103,30 @@ campaignsRouter.get('/:campaignId', asyncRoute(async (req, res) => {
   const [characterResult, activeSessionResult, historyResult, shareResult, countResult] = await Promise.all([
     pool.query(characterQuery, characterParams),
     pool.query(
-      `SELECT id, campaign_id AS "campaignId", started_at AS "startedAt", ended_at AS "endedAt",
-              CASE WHEN ended_at IS NULL THEN 'active' ELSE 'ended' END AS status, started_by AS "createdBy"
-         FROM campaign_sessions WHERE campaign_id = $1 AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1`,
+      `SELECT s.id, s.campaign_id AS "campaignId", s.started_at AS "startedAt", s.ended_at AS "endedAt",
+              CASE WHEN s.ended_at IS NULL THEN 'active' ELSE 'ended' END AS status,
+              json_build_object('id', u.id, 'displayName', COALESCE(NULLIF(u.display_name, ''), u.username)) AS "createdBy"
+         FROM campaign_sessions s
+         LEFT JOIN users u ON u.id = s.started_by
+        WHERE s.campaign_id = $1 AND s.ended_at IS NULL ORDER BY s.started_at DESC LIMIT 1`,
       [campaign.id]
     ),
     pool.query(
       `SELECT s.id, s.campaign_id AS "campaignId", s.started_at AS "startedAt", s.ended_at AS "endedAt",
-              CASE WHEN s.ended_at IS NULL THEN 'active' ELSE 'ended' END AS status, s.started_by AS "createdBy"
-         FROM campaign_sessions s WHERE s.campaign_id = $1 ORDER BY s.started_at DESC LIMIT 10`,
+              CASE WHEN s.ended_at IS NULL THEN 'active' ELSE 'ended' END AS status,
+              json_build_object('id', u.id, 'displayName', COALESCE(NULLIF(u.display_name, ''), u.username)) AS "createdBy"
+         FROM campaign_sessions s
+         LEFT JOIN users u ON u.id = s.started_by
+        WHERE s.campaign_id = $1 ORDER BY s.started_at DESC LIMIT 10`,
       [campaign.id]
     ),
     pool.query(
       `SELECT p.id, p.campaign_id AS "campaignId", p.text, p.image_filename AS "imageFilename",
-              p.author_id AS "createdBy", p.created_at AS "createdAt"
-         FROM shared_posts p WHERE p.campaign_id = $1 ORDER BY p.created_at DESC LIMIT 20`,
+              json_build_object('id', u.id, 'displayName', COALESCE(NULLIF(u.display_name, ''), u.username)) AS "createdBy",
+              p.created_at AS "createdAt"
+         FROM shared_posts p
+         LEFT JOIN users u ON u.id = p.author_id
+        WHERE p.campaign_id = $1 ORDER BY p.created_at DESC LIMIT 20`,
       [campaign.id]
     ),
     pool.query(

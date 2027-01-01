@@ -33,9 +33,12 @@ const uploadDir = path.resolve(process.env.UPLOAD_DIR || '/app/uploads');
 sharesRouter.get('/campaigns/:campaignId/shares', asyncRoute(async (req, res) => {
   const { campaign } = await campaignAccess(req.user, req.params.campaignId);
   const result = await pool.query(
-    `SELECT id, campaign_id AS "campaignId", text, image_filename AS "imageFilename",
-            author_id AS "createdBy", created_at AS "createdAt"
-       FROM shared_posts WHERE campaign_id = $1 ORDER BY created_at DESC LIMIT 100`,
+    `SELECT p.id, p.campaign_id AS "campaignId", p.text, p.image_filename AS "imageFilename",
+            json_build_object('id', u.id, 'displayName', COALESCE(NULLIF(u.display_name, ''), u.username)) AS "createdBy",
+            p.created_at AS "createdAt"
+       FROM shared_posts p
+       LEFT JOIN users u ON u.id = p.author_id
+      WHERE p.campaign_id = $1 ORDER BY p.created_at DESC LIMIT 100`,
     [campaign.id]
   );
   res.json({ shares: result.rows.map((row) => ({
@@ -56,6 +59,9 @@ sharesRouter.post('/campaigns/:campaignId/shares',
   const parsed = z.object({ text: z.string().trim().max(4000).optional().default('') }).safeParse(req.body);
   if (!parsed.success) throw new HttpError(400, 'invalid_input', 'Texto do compartilhamento inválido.');
   if (!parsed.data.text && !req.file) throw new HttpError(400, 'invalid_input', 'Adicione um texto ou uma imagem.');
+  if (req.file && !parsed.data.text) {
+    throw new HttpError(400, 'missing_image_description', 'Adicione uma descrição para a imagem; ela será exibida como texto alternativo para a mesa.');
+  }
   let filename = null;
   if (req.file) {
     const format = imageFormat(req.file.buffer);
@@ -76,7 +82,7 @@ sharesRouter.post('/campaigns/:campaignId/shares',
     res.status(201).json({ share: {
       id: row.id, campaignId: row.campaignId, text: row.text,
       imageUrl: row.imageFilename ? `/api/shares/${row.id}/image` : null,
-      createdBy: row.createdBy, createdAt: row.createdAt,
+      createdBy: { id: req.user.id, displayName: req.user.displayName || req.user.username || 'Mestre' }, createdAt: row.createdAt,
     } });
   } catch (error) {
     if (filename) await unlink(path.join(uploadDir, filename)).catch(() => {});

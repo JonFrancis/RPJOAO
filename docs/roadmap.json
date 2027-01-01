@@ -1,19 +1,19 @@
 {
   "project": "RPJOAO",
-  "updatedAt": "2026-12-31T04:24:29Z",
+  "updatedAt": "2027-01-01T06:12:00Z",
   "updateIntervalSeconds": 10,
   "items": [
     {
       "id": "R-001",
       "title": "Cargos e papéis por campanha",
-      "description": "Admin gerencia contas; Mestre habilitado e Admin podem criar campanhas; papéis são independentes por campanha e a remoção de acesso precisa cortar a visualização após atualização.",
+      "description": "Admin gerencia contas; Mestre habilitado e Admin podem criar campanhas; papéis são independentes por campanha. Promoção global de uma conta existente a Admin foi aplicada; teste do painel após atualizar a sessão ainda está pendente.",
       "status": "user_review",
       "category": "Acesso",
       "phase": "MVP",
       "owner": "Codex",
-      "reviewBy": "Revisão especializada aprovada; validação manual de promoção, rebaixamento e revogação pendente",
-      "next": "Testar promoção/rebaixamento e remoção do papel da campanha com contas separadas.",
-      "updatedAt": "2026-12-30T18:48:20Z"
+      "reviewBy": "A alteração de cargo foi conferida no banco; validação manual do painel e dos papéis por campanha pendente.",
+      "next": "Recarregar, confirmar acesso ao painel global e testar promoção/rebaixamento e remoção do papel por campanha.",
+      "updatedAt": "2027-01-01T06:12:00Z"
     },
     {
       "id": "R-002",
@@ -54,50 +54,50 @@
     {
       "id": "R-005",
       "title": "Escolha e acompanhamento de magias",
-      "description": "Seleções por classe/origem, uso, espaços/recursos e descansos passaram pela revisão especializada. Limites conhecidos: detailsStatus=draft; 38 entradas reviewNeeded; ID da escolha genérica de ferramenta de antecedente não é persistido, então Habilidoso não cruza a escolha exata.",
+      "description": "Seleção e uso de magias, espaços/recursos e descansos. A ficha agora permite gerenciar magias preparadas de acordo com a lista, progressão, grimório e cadência do sistema, incluindo fichas importadas. O catálogo segue incompleto: detailsStatus=draft e 38 entradas reviewNeeded.",
       "status": "user_review",
       "category": "Regras",
       "phase": "MVP",
       "owner": "Codex + juiz de regras",
-      "reviewBy": "Juiz de regras aprovou os fluxos; validação manual pendente e catálogo ainda incompleto",
-      "next": "Na validação manual, testar persistência de ritual, escolhas distintas de Habilidoso e Recuperação Arcana após descanso.",
-      "updatedAt": "2026-12-30T18:48:20Z"
+      "reviewBy": "Revisão mecânica especializada aprovada; nova interface de preparo passou pela revisão estática; validação manual pendente.",
+      "next": "Testar preparação e troca após descanso longo, lista/grimório do Mago, truques e uso sem espaços.",
+      "updatedAt": "2027-01-01T06:12:00Z"
     },
     {
       "id": "R-006",
       "title": "Caderno por personagem",
-      "description": "Modos livro/cards, caderno inteiro ou páginas compartilháveis e revogação explícita.",
+      "description": "Modos livro/cards, caderno inteiro ou páginas compartilháveis, revogação explícita, exclusão de cartões e cancelamento das leituras ao sair da tela.",
       "status": "user_review",
       "category": "Personagens",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Juiz de fluxo/permissões aprovou compartilhamento e revogação; teste manual pendente",
-      "next": "Testar com usuários e fichas diferentes.",
-      "updatedAt": "2026-12-30T18:48:20Z"
+      "reviewBy": "Juiz de fluxo/permissões aprovou; botão de excluir cartão foi ajustado após revisão; teste manual pendente.",
+      "next": "Testar salvar, excluir cartão, compartilhar e revogar; conferir que sair não dispara leitura autenticada atrasada.",
+      "updatedAt": "2027-01-01T06:12:00Z"
     },
     {
       "id": "R-007",
       "title": "Criação, inclusão e remoção de personagens",
-      "description": "Criação do zero e inclusão de personagem existente. Jogador remove o próprio rascunho; Mestre remove personagem da própria campanha.",
+      "description": "Criação do zero e inclusão de personagem existente. O mínimo de atributo da campanha é validado em rolagem, matriz padrão, compra de pontos, importação manual e conclusão; a matriz padrão seleciona um método válido ao abrir.",
       "status": "user_review",
       "category": "Personagens",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Juiz de permissões aprovou exclusão e seleção de sistema; teste manual pendente",
-      "next": "Validar bloqueio para usuário e Mestre sem permissão.",
-      "updatedAt": "2026-12-30T18:48:20Z"
+      "reviewBy": "Juiz mecânico aprovou os cálculos de PV e mínimo; testes automatizados de PV passaram; validação manual dos fluxos pendente.",
+      "next": "Testar personagem novo sem tocar nos rádios, retomada de rascunho +2/+1, mínimos e PV em níveis 1 e 2.",
+      "updatedAt": "2027-01-01T06:12:00Z"
     },
     {
       "id": "R-008",
       "title": "Sessão, histórico e publicações",
-      "description": "Cronômetro, histórico de sessão, texto e imagens visíveis aos participantes da campanha.",
+      "description": "Cronômetro, histórico, publicações de texto/imagem com descrição obrigatória e rolagens. Histórico e cenas exibem nomes; o relógio ocioso mostra 00:00:00.",
       "status": "user_review",
       "category": "Mestre",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Fluxo aprovado; teste manual de sessão/imagem pendente",
-      "next": "Testar duração, histórico e imagem em outra conta participante.",
-      "updatedAt": "2026-12-30T18:48:20Z"
+      "reviewBy": "Correções de autores, cronômetro e publicação passaram por revisão estática; teste manual de sessão/imagem em outra conta pendente.",
+      "next": "Testar início/fim, autoria legível, descrição de imagem obrigatória e atualização de dados compartilhados.",
+      "updatedAt": "2027-01-01T06:12:00Z"
     },
     {
       "id": "R-009",
@@ -170,6 +170,18 @@
       "reviewBy": "Atualização concluída; revisão do conteúdo pendente",
       "next": "Revisar o escopo e seguir o checklist antes de aprovar o MVP.",
       "updatedAt": "2026-12-30T18:48:20Z"
+    },
+    {
+      "id": "R-015",
+      "title": "Controles de combate e moderação da mesa",
+      "description": "Pendências do QA: ajustar PV atuais e temporários, testes contra a morte e condições; pausar/retomar sessão; remover participante; apagar cena compartilhada. Não há endpoints/controles para esses fluxos nesta versão.",
+      "status": "planned",
+      "category": "Mesa",
+      "phase": "Depois desta rodada de QA",
+      "owner": "Codex",
+      "reviewBy": "Lacunas identificadas no QA; regras, permissões e fluxo ainda precisam de implementação e revisão.",
+      "next": "Planejar o estado de combate e as ações de moderação depois da validação manual das correções atuais.",
+      "updatedAt": "2027-01-01T06:12:00Z"
     }
   ],
   "activity": [
@@ -212,8 +224,18 @@
       "at": "2026-12-31T04:24:29Z",
       "title": "Composição aprovada do dashboard restaurada",
       "detail": "O wrapper deixou de herdar a grade antiga de 12 colunas e padding do shell; a área principal e o painel lateral voltam ao layout da proposta. Antigravity e juiz crítico aprovaram; build passou, CSS compilado contém o reset e a URL responde 200. Segredos internos foram rotacionados; o próximo login exige atualização da página."
+    },
+    {
+      "at": "2027-01-01T06:12:00Z",
+      "title": "Correções da rodada de QA revisadas",
+      "detail": "Método padrão de atributos, retomada de rascunho, mínimo da campanha, PV com Constituição, autoria por nome, mensagem de imagem, cronômetro, saída do caderno, exclusão de cartões, navegação para a mesa e preparo de magias corrigidos. Juízes mecânico e de sessão aprovaram a revisão de código; validação manual permanece pendente."
+    },
+    {
+      "at": "2027-01-01T06:12:00Z",
+      "title": "Lacunas do QA separadas no roadmap",
+      "detail": "PV/condições/testes de morte manuais, pausa de sessão, remoção de participante e exclusão de cenas ainda não têm fluxo implementado."
     }
   ],
   "runtimeStatus": "deployed_manual_validation_pending",
-  "runtimeNote": "Design A está em produção. Abas de login e wrapper do dashboard corrigidos para corresponder ao HTML aprovado. Segredos de banco/sessão rotacionados; API saudável e URL 200. Recarregar para iniciar nova sessão e confirmar o layout no navegador."
+  "runtimeNote": "A rodada de QA passou build e revisão de código; teste visual e manual na versão em produção ainda está pendente."
 }

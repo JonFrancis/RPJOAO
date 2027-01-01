@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
 import { pool, withTransaction } from '../db.js';
-import { characterSummary, deriveSheet, summarizeRollSet } from '../character-service.js';
+import { abilityScoresBelowMinimum, characterSummary, deriveSheet, summarizeRollSet } from '../character-service.js';
 import { ABILITY_KEYS, POINT_BUY_COST, STANDARD_ARRAY, findOption, getRuleOptions, getSpellOptions } from '../rules.js';
 import { asyncRoute, campaignAccess, characterAccess, HttpError, notFound, requireAuth } from '../security.js';
 import { castSpell, validateOriginFeatChoices, validateOriginFeatRepeatability, validateSpellChoices, validateSpellPreparationChange } from '../spell-service.js';
@@ -65,6 +65,16 @@ function keepAbilityGroupAtMinimum(group, minimumAbilityScore) {
 
 function pointBuyCost(value) {
   return Object.hasOwn(POINT_BUY_COST, value) ? POINT_BUY_COST[value] : null;
+}
+
+const abilityLabels = Object.freeze({ STR: 'Força', DEX: 'Destreza', CON: 'Constituição', INT: 'Inteligência', WIS: 'Sabedoria', CHA: 'Carisma' });
+function validateMinimumAbilityScore(assignments, minimumAbilityScore) {
+  const below = abilityScoresBelowMinimum(assignments, minimumAbilityScore)
+    .map((key) => abilityLabels[key] + ' ' + assignments[key]);
+  if (below.length) {
+    throw new HttpError(422, 'ability_below_campaign_minimum',
+      'A campanha exige pelo menos ' + minimumAbilityScore + ' em cada atributo. Abaixo do mínimo: ' + below.join(', ') + '.');
+  }
 }
 
 function validateManualImport(data, options) {
@@ -164,7 +174,7 @@ function validateManualImport(data, options) {
   }
 }
 
-async function validateCreationData(data, characterId, completed, providerKey = 'dnd-2024', characterLevel = 1) {
+async function validateCreationData(data, characterId, completed, providerKey = 'dnd-2024', characterLevel = 1, minimumAbilityScore = null) {
   const options = await getRuleOptions(providerKey);
   if (!completed) {
     if (data?.originFeatChoices !== undefined) {
@@ -178,11 +188,17 @@ async function validateCreationData(data, characterId, completed, providerKey = 
       if (!options.dataAvailable) throw new HttpError(503, 'rules_unavailable', 'O catálogo deste sistema ainda não foi carregado.');
       validateSpellChoices(data, options, await getSpellOptions(providerKey), characterLevel, { required: false });
     }
+    const assignments = data?.abilityAssignments;
+    if (['manual', 'standard-array', 'point-buy', '4d6-drop-lowest'].includes(data?.abilityMethod)
+        && ABILITY_KEYS.every((key) => Number.isInteger(assignments?.[key]))) {
+      validateMinimumAbilityScore(assignments, minimumAbilityScore);
+    }
     return;
   }
   const spellCatalog = await getSpellOptions(providerKey);
   if (data?.abilityMethod === 'manual') {
     validateManualImport(data, options);
+    validateMinimumAbilityScore(data.abilityAssignments, minimumAbilityScore);
     if (data.spellChoices !== undefined) validateSpellChoices(data, options, spellCatalog, characterLevel, { required: false });
     return;
   }
@@ -309,6 +325,7 @@ async function validateCreationData(data, characterId, completed, providerKey = 
   }
   const baseValues = ABILITY_KEYS.map((key) => assignments[key]);
   if (baseValues.some((value) => value < 1 || value > 20)) throw new HttpError(422, 'invalid_ability_score', 'Os valores de atributo devem ficar entre 1 e 20.');
+  validateMinimumAbilityScore(assignments, minimumAbilityScore);
   if (data.abilityMethod === 'standard-array') {
     if (!multisetMatches(baseValues, STANDARD_ARRAY)) throw new HttpError(422, 'invalid_ability_scores', 'A matriz padrão deve ser atribuída sem repetir nem alterar valores.');
   } else if (data.abilityMethod === 'point-buy') {
@@ -453,7 +470,7 @@ charactersRouter.post('/', asyncRoute(async (req, res) => {
     systemId: campaign.systemId,
     rulesVersion: options.rulesVersion,
   };
-  await validateCreationData(initialData, null, parsed.data.completed, campaign.providerKey, parsed.data.level);
+  await validateCreationData(initialData, null, parsed.data.completed, campaign.providerKey, parsed.data.level, campaign.minimumAbilityScore);
   if (Object.keys(parsed.data.playState).length && initialData.abilityMethod !== 'manual') {
     throw new HttpError(422, 'invalid_play_state', 'Estado de jogo personalizado só pode ser importado junto com uma ficha manual.');
   }
@@ -554,8 +571,11 @@ charactersRouter.patch('/:characterId', asyncRoute(async (req, res) => {
     const nextPlayState = ruleOptions.dataAvailable
       ? reconcilePlayState({ currentState: current.playState || {}, creationData: nextData, level: nextLevel, options: ruleOptions })
       : current.playState || {};
+    if (!current.completed && nextData.abilityMethod !== 'manual' && nextPlayState.hitPoints) {
+      nextPlayState.hitPoints.current = nextPlayState.hitPoints.maximum;
+    }
     if (parsed.data.creationData || parsed.data.completed !== undefined || parsed.data.level !== undefined) {
-      await validateCreationData(nextData, current.id, nextCompleted, current.providerKey, nextLevel);
+      await validateCreationData(nextData, current.id, nextCompleted, current.providerKey, nextLevel, current.minimumAbilityScore);
     }
     if (parsed.data.creationData && current.completed && nextCompleted && ruleOptions.dataAvailable) {
       const cadence = validateSpellPreparationChange({
@@ -585,7 +605,7 @@ charactersRouter.patch('/:characterId', asyncRoute(async (req, res) => {
 
 async function lockCharacterForAction(client, user, characterId) {
   const result = await client.query(
-    'SELECT ch.id, ch.campaign_id AS "campaignId", ch.owner_id AS "ownerId", ch.name, ch.level, ch.completed, ch.system_id AS "systemId", ch.creation_data AS "creationData", ch.play_state AS "playState", game_system.provider_key AS "providerKey" FROM characters ch JOIN game_systems game_system ON game_system.id = ch.system_id WHERE ch.id = $1 FOR UPDATE OF ch',
+    'SELECT ch.id, ch.campaign_id AS "campaignId", ch.owner_id AS "ownerId", ch.name, ch.level, ch.completed, ch.system_id AS "systemId", ch.creation_data AS "creationData", ch.play_state AS "playState", game_system.provider_key AS "providerKey", c.minimum_ability_score AS "minimumAbilityScore" FROM characters ch JOIN campaigns c ON c.id = ch.campaign_id JOIN game_systems game_system ON game_system.id = ch.system_id WHERE ch.id = $1 FOR UPDATE OF ch',
     [characterId]
   );
   const row = result.rows[0];

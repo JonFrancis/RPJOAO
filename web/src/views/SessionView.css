@@ -558,3 +558,9 @@
   .player-sheet__mobile-nav { margin-inline: -.75rem; padding-inline: .75rem; }
   .player-sheet__mobile-nav button { min-height: 42px; }
 }
+
+@media (max-width: 560px) {
+  .app-shell--workspace .topbar-role {
+    display: none;
+  }
+}

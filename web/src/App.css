@@ -1,5 +1,6 @@
 :root,
 .app-root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #111318; --surface-1: #1B2028; --surface-2: #242B35;
   --text: #F4F0E8; --text-muted: #BDC5CF; --accent: #D2AA63; --accent-ink: #111318;
   --secondary-accent: #5FA99A; --border: rgba(210,170,99,.24); --border-subtle: rgba(189,197,207,.16);
@@ -8,6 +9,7 @@
   --update-text: #E6C88C; --shadow: 0 12px 32px rgba(0,0,0,.42);
 }
 .app-root[data-theme="medium"] {
+  color-scheme: dark;
   --bg: #101816; --surface-1: #19231F; --surface-2: #26332C;
   --text: #F2F0E6; --text-muted: #BEC9BD; --accent: #D6B66B; --accent-ink: #101816;
   --secondary-accent: #73A58E; --border: rgba(214,182,107,.24); --border-subtle: rgba(190,201,189,.16);
@@ -16,6 +18,7 @@
   --update-text: #E9CF8E; --shadow: 0 12px 32px rgba(0,0,0,.42);
 }
 .app-root[data-theme="light"] {
+  color-scheme: light;
   --bg: #ECE5D5; --surface-1: #F7F1E5; --surface-2: #EFE7D6;
   --text: #29271F; --text-muted: #5C584D; --accent: #704C25; --accent-ink: #F7F1E5;
   --secondary-accent: #315C4A; --border: rgba(112,76,37,.28); --border-subtle: rgba(92,88,77,.18);
@@ -241,7 +244,8 @@ p { margin-bottom: .65rem; }
 .ability-editor-row { display: grid; grid-template-columns: minmax(6rem,.7fr) minmax(8rem,1fr); gap: .35rem .6rem; align-items: center; border: 1px solid var(--border-subtle); border-radius: 9px; background: var(--surface-2); padding: .55rem; }
 .ability-editor-label { display: flex; flex-direction: column; }
 .ability-editor-label span,.score-preview { color: var(--text-muted); font-size: .72rem; }
-.ability-editor-row select,.boost-slots select { min-width: 0; width: 100%; background: var(--surface-1); color: var(--text); border: 1px solid var(--border-subtle); border-radius: 7px; padding: .45rem; }
+.ability-editor-row select,.ability-editor-row input,.boost-slots select { min-width: 0; width: 100%; background: var(--surface-1); color: var(--text); border: 1px solid var(--border-subtle); border-radius: 7px; padding: .45rem; }
+.ability-editor-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb,var(--accent) 28%,transparent); }
 .score-preview { grid-column: 2; }
 .boost-slots { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5rem; margin-top: .6rem; }
 .choice-section { margin-top: .8rem; }

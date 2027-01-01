@@ -41,6 +41,21 @@ function boostMap(slots: Array<AbilityKey | ''>, mode: BoostMode): Partial<Recor
   } else slots.slice(0, 3).forEach((key) => { if (key) result[key] = (result[key] ?? 0) + 1; });
   return result;
 }
+function hasStandardArray(values: Record<AbilityKey, number | null>) {
+  const assigned = abilities.map(({ key }) => values[key]).filter((value): value is number => typeof value === 'number');
+  const expected = [...arrayScores].sort((a, b) => a - b);
+  return assigned.length === expected.length
+    && [...assigned].sort((a, b) => a - b).every((value, index) => value === expected[index]);
+}
+function minimumScoreMessage(minimum: number | null | undefined, scores: Partial<Record<AbilityKey, number>>) {
+  if (minimum == null || !Number.isInteger(minimum)) return '';
+  const below = abilities
+    .filter(({ key }) => Number.isInteger(scores[key]) && (scores[key] as number) < minimum)
+    .map(({ key, label }) => label + ' ' + scores[key]);
+  return below.length
+    ? 'A campanha exige pelo menos ' + minimum + ' em cada atributo. Abaixo do mínimo: ' + below.join(', ') + '.'
+    : '';
+}
 function displayedOptionName(options: Array<{ id: string; name: string }>, id: string) {
   const name = options.find((item) => item.id === id)?.name;
   return name ? sentenceCasePtBr(name) : id;
@@ -101,7 +116,7 @@ export function CharacterWizard({ campaignId, characterId, manual = false, onCan
   const [spellCatalog, setSpellCatalog] = useState<SpellCatalog | null>(null);
   const [spellCatalogLoading, setSpellCatalogLoading] = useState(false);
   const [spellCatalogError, setSpellCatalogError] = useState('');
-  const [method, setMethod] = useState('');
+  const [method, setMethod] = useState('standard-array');
   const [values, setValues] = useState(blank);
   const [pointScores, setPointScores] = useState<Record<AbilityKey, number>>({ STR: 8, DEX: 8, CON: 8, INT: 8, WIS: 8, CHA: 8 });
   const [rollSet, setRollSet] = useState<AbilityRollSet | null>(null);
@@ -145,7 +160,8 @@ export function CharacterWizard({ campaignId, characterId, manual = false, onCan
         if (!selectedCampaign?.systemId) throw new Error('Escolha uma campanha com sistema de regras definido.');
         const opts = await apiRequest<RulesOptions>(`/rules/systems/${encodeURIComponent(selectedCampaign.systemId)}/character-options`);
         if (!live) return;
-        setRules(opts); setCampaign(selectedCampaignId);
+        const defaultAbilityMethod = opts.abilityScoreMethods.find((item) => item.id === 'standard-array')?.id ?? opts.abilityScoreMethods[0]?.id ?? '';
+        setRules(opts); setCampaign(selectedCampaignId); setMethod(defaultAbilityMethod);
         if (characterId && existingDetail) {
           const detail = existingDetail;
           setDraftId(detail.character.id); setCampaign(detail.character.campaignId); setName(detail.character.name);
@@ -165,7 +181,8 @@ export function CharacterWizard({ campaignId, characterId, manual = false, onCan
             ? detail.creationData.equipment.map((item) => ({ name: item.name, quantity: String(item.quantity), notes: item.notes ?? '' }))
             : [{ name: '', quantity: '1', notes: '' }]);
           setClassId(detail.creationData.classId ?? ''); setBackgroundId(detail.creationData.backgroundId ?? '');
-          setSpeciesId(detail.creationData.speciesId ?? ''); setSpeciesChoices(detail.creationData.speciesChoices ?? {}); setSpellChoices(detail.creationData.spellChoices ?? {}); setHumanFeatId(detail.creationData.speciesId === 'human' ? detail.creationData.originFeatIds?.[1] ?? '' : ''); setOriginFeatChoices(detail.creationData.originFeatChoices ?? []); setMethod(detail.creationData.abilityMethod ?? '');
+          const savedMethod = detail.creationData.abilityMethod ?? '';
+          setSpeciesId(detail.creationData.speciesId ?? ''); setSpeciesChoices(detail.creationData.speciesChoices ?? {}); setSpellChoices(detail.creationData.spellChoices ?? {}); setHumanFeatId(detail.creationData.speciesId === 'human' ? detail.creationData.originFeatIds?.[1] ?? '' : ''); setOriginFeatChoices(detail.creationData.originFeatChoices ?? []); setMethod(savedMethod === 'manual' || opts.abilityScoreMethods.some((item) => item.id === savedMethod) ? savedMethod : defaultAbilityMethod);
           setAlignment(detail.creationData.alignment ?? '');
           const savedBackground = opts.backgrounds.find((item) => item.id === detail.creationData.backgroundId);
           setSkills(detail.creationData.classSkillIds ?? (detail.creationData.skillIds ?? []).filter((id) => !savedBackground?.skillProficiencies.includes(id)));
@@ -177,7 +194,7 @@ export function CharacterWizard({ campaignId, characterId, manual = false, onCan
           if (savedChoices && typeof savedChoices === 'object') setChoices(Object.fromEntries(Object.entries(savedChoices as Record<string, unknown>).map(([key, value]) => [key, stringList(value)])));
           setRollSet(detail.abilityRollSet ?? null);
           const saved = detail.creationData.abilityAssignments ?? {};
-          if (detail.abilityRollSet) {
+          if (rollMethod(savedMethod) && detail.abilityRollSet) {
             const used = new Set<number>(); const restored = blank();
             abilities.forEach(({ key }) => {
               const score = saved[key]; if (typeof score !== 'number') return;
@@ -192,10 +209,16 @@ export function CharacterWizard({ campaignId, characterId, manual = false, onCan
           }
           const origin = detail.creationData.abilityIncreases as Record<string, unknown> | undefined;
           if (origin) {
-            const slots: Array<AbilityKey | ''> = [];
-            abilities.forEach(({ key }) => { for (let i = 0; i < Number(origin[key] ?? 0); i += 1) slots.push(key); });
-            setBoostMode(slots.length === 2 ? 'two-one' : 'three-one');
-            setBoosts([slots[0] ?? '', slots[1] ?? '', slots[2] ?? '']);
+            const twos = abilities.filter(({ key }) => origin[key] === 2).map(({ key }) => key);
+            const ones = abilities.filter(({ key }) => origin[key] === 1).map(({ key }) => key);
+            const total = abilities.reduce((sum, { key }) => sum + (Number.isInteger(origin[key]) ? Number(origin[key]) : 0), 0);
+            if (twos.length === 1 && ones.length === 1 && total === 3) {
+              setBoostMode('two-one');
+              setBoosts([twos[0] ?? '', ones[0] ?? '', '']);
+            } else if (twos.length === 0 && ones.length === 3 && total === 3) {
+              setBoostMode('three-one');
+              setBoosts([ones[0] ?? '', ones[1] ?? '', ones[2] ?? '']);
+            }
           }
           setStep(detail.character.completed ? 3 : 0);
         }
@@ -412,14 +435,28 @@ export function CharacterWizard({ campaignId, characterId, manual = false, onCan
         setError('Preencha os seis atributos com valores inteiros entre 1 e 20.');
         return;
       }
+      const minimumError = minimumScoreMessage(minimumAbilityScore, Object.fromEntries(
+        abilities.map(({ key }) => [key, Number(manualScores[key])])
+      ) as Record<AbilityKey, number>);
+      if (minimumError) { setError(minimumError); return; }
     }
     if (!manualMode && step === 0 && (!classId || !backgroundId || !speciesId)) { setError('Escolha uma classe, um antecedente e uma espécie.'); return; }
+    if (!manualMode && step === 1 && !rules?.abilityScoreMethods.some((item) => item.id === method)) { setError('Escolha um método válido para os atributos.'); return; }
     if (!manualMode && step === 0 && species?.id === 'human' && !humanFeatId) { setError('Escolha o talento adicional do traço Versátil.'); return; }
     if (!manualMode && step === 0 && (species?.traits ?? []).some((trait) => trait.choiceKey && trait.choiceOptions?.length && !speciesChoices[trait.choiceKey])) { setError('Conclua as escolhas de linhagem da espécie.'); return; }
     if (!manualMode && step === 1) {
       if (useRolls && !rollSet) { setError('Gere os resultados antes de continuar.'); return; }
       if (!usePoints && abilities.some(({ key }) => values[key] === null)) { setError('Distribua um valor para cada atributo.'); return; }
       if (usePoints && spend > 27) { setError('A prévia ultrapassou os 27 pontos.'); return; }
+      const minimumError = minimumScoreMessage(minimumAbilityScore, Object.fromEntries(abilities.map(({ key }) => [
+        key,
+        usePoints
+          ? pointScores[key]
+          : useRolls
+            ? rollSet?.groups[values[key] as number]?.total
+            : values[key] ?? undefined,
+      ])) as Partial<Record<AbilityKey, number>>);
+      if (minimumError) { setError(minimumError); return; }
       const count = boostMode === 'two-one' ? 2 : 3;
       if (background?.abilityOptions.length && (boosts.slice(0, count).some((key) => !key) || new Set(boosts.slice(0, count)).size !== count)) { setError('Escolha as melhorias do antecedente.'); return; }
     }
@@ -518,6 +555,7 @@ export function CharacterWizard({ campaignId, characterId, manual = false, onCan
     allowedLanguageIds.includes(item.id) && item.common === true && item.id !== 'common'
     && !(species?.languages ?? []).includes(item.id)) ?? [];
   const selectedCampaignName = campaigns.find((item) => item.id === campaign)?.name ?? 'Campanha';
+  const minimumAbilityScore = campaigns.find((item) => item.id === campaign)?.minimumAbilityScore ?? null;
   const steps = manualMode ? ['Identidade', 'Atributos', 'Magias (opcional)', 'Revisão'] : ['Identidade', 'Atributos', 'Escolhas', 'Magias', 'Revisão'];
 
   async function selectCampaign(nextId: string) {
@@ -533,7 +571,11 @@ export function CharacterWizard({ campaignId, characterId, manual = false, onCan
     try {
       if (!nextCampaign?.systemId) throw new Error('Esta campanha não tem um sistema de regras disponível.');
       const nextRules = await apiRequest<RulesOptions>('/rules/systems/' + encodeURIComponent(nextCampaign.systemId) + '/character-options');
-      if (requestId === rulesRequestRef.current) setRules(nextRules);
+      if (requestId === rulesRequestRef.current) {
+        const defaultAbilityMethod = nextRules.abilityScoreMethods.find((item) => item.id === 'standard-array')?.id ?? nextRules.abilityScoreMethods[0]?.id ?? '';
+        setRules(nextRules);
+        setMethod(defaultAbilityMethod);
+      }
     } catch (cause) {
       if (requestId === rulesRequestRef.current) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar as regras deste sistema.');
     } finally {
@@ -603,6 +645,7 @@ export function CharacterWizard({ campaignId, characterId, manual = false, onCan
       {step === 1 && manualMode && <>
         <div className="wizard-section-heading"><div><p className="eyebrow">Etapa 2</p><h2 className="serif">Atributos conhecidos</h2></div><p className="source-note">Sem rolagem ou bônus automáticos</p></div>
         <p className="muted">Digite os valores finais que aparecem na ficha atual. O assistente não rola dados nem reaplica os bônus do antecedente.</p>
+        {minimumAbilityScore != null && <p className="field-hint">Esta campanha exige pelo menos {minimumAbilityScore} em cada atributo importado.</p>}
         <div className="ability-editor manual-ability-editor">{abilities.map(({ key, label }) => <label className="ability-editor-row" key={key}><span className="ability-editor-label"><strong>{label}</strong><span>{key}</span></span><input type="number" min="1" max="20" step="1" value={manualScores[key]} onChange={(event) => setManualScores((previous) => ({ ...previous, [key]: event.target.value }))} aria-label={`Valor de ${label}`} placeholder="—" /></label>)}</div>
         <div className="manual-values-grid">
           <label className="field"><span>PV atuais (opcional)</span><input type="number" min="0" max="999" value={manualHitPoints.current} onChange={(event) => { setManualHitPointsTouched(true); setManualHitPoints((previous) => ({ ...previous, current: event.target.value })); }} placeholder="Desconhecido" /></label>
@@ -616,7 +659,17 @@ export function CharacterWizard({ campaignId, characterId, manual = false, onCan
       </>}
       {step === 1 && !manualMode && <>
         <div className="wizard-section-heading"><div><p className="eyebrow">Etapa 2</p><h2 className="serif">Valores de atributo</h2></div><p className="source-note">Ajustes do antecedente ficam separados.</p></div>
-        <div className="method-options">{rules.abilityScoreMethods.map((item) => <label className={method === item.id ? 'method-card is-selected' : 'method-card'} key={item.id}><input type="radio" name="ability-method" checked={method === item.id} onChange={() => { setMethod(item.id); setValues(blank()); }} /><span className="method-card-title">{sentenceCasePtBr(item.name)}</span>{ruleDescriptionPtBr(item) && <span className="method-card-summary">{ruleDescriptionPtBr(item)}</span>}<small>p. {item.sourcePage}</small></label>)}</div>
+        <div className="method-options">{rules.abilityScoreMethods.map((item) => <label className={method === item.id ? 'method-card is-selected' : 'method-card'} key={item.id}><input type="radio" name="ability-method" checked={method === item.id} onChange={() => {
+          if (method !== item.id && item.id === 'standard-array') {
+            setValues((previous) => hasStandardArray(previous)
+              ? previous
+              : { STR: 15, DEX: 14, CON: 13, INT: 12, WIS: 10, CHA: 8 });
+          } else if (method !== item.id && rollMethod(item.id)) {
+            setValues(blank());
+          }
+          setMethod(item.id);
+        }} /><span className="method-card-title">{sentenceCasePtBr(item.name)}</span>{ruleDescriptionPtBr(item) && <span className="method-card-summary">{ruleDescriptionPtBr(item)}</span>}<small>p. {item.sourcePage}</small></label>)}</div>
+        {minimumAbilityScore != null && <p className="field-hint">Esta campanha exige pelo menos {minimumAbilityScore} em cada atributo-base.</p>}
         {useRolls && <section className="ability-roll-panel"><div className="roll-panel-heading"><div><h3>4d6, descartando o menor</h3><p className="muted">O conjunto é salvo uma vez por rascunho.</p></div><button className="button button-secondary" onClick={() => void generateRolls()} disabled={busy || !draftId}>{busy ? 'Gerando…' : rollSet ? 'Carregar rolagem salva' : 'Gerar seis resultados'}</button></div>{rollingDice && <div className="ability-roll-animation" role="status" aria-live="polite"><div className="rolling-dice-cups" aria-hidden="true">{['⚄', '⚂', '⚅', '⚁', '⚄', '⚃'].map((face, index) => <span key={index} style={{ animationDelay: (index * 65) + 'ms' }}>{face}</span>)}</div><strong>Rolando seis dados…</strong><small>Os resultados aparecem quando a rolagem do servidor termina.</small></div>}{rollSet && !rollingDice && <><div className="roll-results">{rollSet.groups.map((group, index) => <button type="button" className={selectedRollIndex === index ? 'roll-result is-selected' : 'roll-result'} key={index} draggable aria-pressed={selectedRollIndex === index} aria-label={`Resultado ${index + 1}: total ${group.total}, dados ${group.dice.join(', ')}, descarta ${group.discarded}. Toque para selecionar e depois escolha um atributo.`} style={{ animationDelay: `${index * 70}ms` }} onClick={() => setSelectedRollIndex((current) => current === index ? null : index)} onDragStart={(event) => { event.dataTransfer.setData('text/plain', String(index)); event.dataTransfer.setData('application/x-rpjoao-roll-index', String(index)); event.dataTransfer.effectAllowed = 'move'; }}><span>{index + 1}</span><span>{group.dice.join(' · ')} <small>(descarta {group.discarded})</small></span><strong>{group.total}</strong></button>)}</div><p className="field-hint roll-assignment-help" role="status" aria-live="polite">{selectedRollIndex === null ? 'Arraste um total para um atributo ou toque no resultado e use Atribuir. Os seletores também funcionam por teclado.' : `Resultado ${selectedRollIndex + 1} selecionado. Escolha um atributo e toque em Atribuir.`}</p></>}</section>}
         {usePoints && <div className={spend > 27 ? 'budget-pill is-over' : 'budget-pill'}>Compra de pontos · prévia {spend} / 27</div>}
         <div className="ability-editor">{abilities.map(({ key, label }) => {const used = new Set(abilities.filter((item) => item.key !== key).map((item) => values[item.key]).filter((value): value is number => value !== null));return <div className="ability-editor-row" key={key} onDragOver={(event) => { if (useRolls && rollSet) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; } }} onDrop={(event) => { if (!useRolls || !rollSet) return; event.preventDefault(); const raw = event.dataTransfer.getData('application/x-rpjoao-roll-index') || event.dataTransfer.getData('text/plain'); const index = Number(raw); if (Number.isInteger(index)) assignRollToAbility(index, key); }}><div className="ability-editor-label"><strong>{label}</strong><span>{key}</span></div>{usePoints ? <select value={pointScores[key]} onChange={(event) => setPointScores((prev) => ({ ...prev, [key]: Number(event.target.value) }))}>{Array.from({ length: 8 }, (_, ix) => ix + 8).map((score) => <option value={score} key={score}>{score} · {costs[score]} pts</option>)}</select> : <select value={values[key] ?? ''} onChange={(event) => setValues((prev) => ({ ...prev, [key]: event.target.value === '' ? null : Number(event.target.value) }))} disabled={useRolls && !rollSet}><option value="">Escolha um valor</option>{useRolls ? rollSet?.groups.map((group, index) => <option key={index} value={index} disabled={used.has(index)}>Resultado {index + 1}: {group.total}</option>) : arrayScores.map((score) => <option value={score} key={score} disabled={used.has(score)}>{score}</option>)}</select>}{useRolls && rollSet && <button type="button" className="roll-assign-button" disabled={selectedRollIndex === null} onClick={() => selectedRollIndex !== null && assignRollToAbility(selectedRollIndex, key)} aria-label={selectedRollIndex === null ? `Selecione um resultado para atribuir a ${label}` : `Atribuir resultado ${selectedRollIndex + 1} a ${label}`}>Atribuir</button>}<span className="score-preview">{usePoints ? `Base ${pointScores[key]}` : values[key] === null ? 'Sem valor' : useRolls ? `Base ${rollSet?.groups[values[key] as number]?.total}` : `Base ${values[key]}`}{originBoosts[key] ? ` · +${originBoosts[key]} antecedente` : ''}</span></div>;})}</div>
@@ -646,7 +699,7 @@ export function CharacterWizard({ campaignId, characterId, manual = false, onCan
           <p className="spell-flow__intro">{manualMode ? 'Opcional: registre as magias já conhecidas ou preparadas nesta ficha. Você pode continuar sem selecionar nenhuma.' : 'Escolha os truques e as magias que sua ficha exige. As opções vêm do sistema da campanha; magias concedidas por talentos e traços aparecem separadas.'}</p>
           {spellCatalogLoading && <p className="muted" role="status">Carregando o catálogo de magias…</p>}
           {spellCatalogError && <p className="inline-alert is-error" role="alert">{spellCatalogError}</p>}
-          {spellCatalog && <p className="spell-catalog-warning" role="status"><strong>Catálogo de seleção: {spellCatalog.selectionStatus === 'approved' ? 'disponível' : 'em revisão'}.</strong> Os detalhes seguem em rascunho independente; {spellCatalog.reviewNeededCount ?? spellCatalog.spells.filter((spell) => spell.reviewNeeded?.length).length} entradas têm sinalização de revisão.</p>}
+          {spellCatalog && spellCatalog.selectionStatus !== 'approved' && <p className="spell-catalog-warning" role="status">O catálogo de escolhas ainda está em revisão. Confira estas opções com o mestre antes de concluir a ficha.</p>}
           {magicModel.profile && <>
             <section className="spell-flow__section"><h3>Conjuração de classe</h3><p>{magicModel.classCantripCount} truques e {magicModel.classPreparedCount} magias preparadas no nível {manualMode ? manualLevel : 1} · atributo {(abilities.find((item) => item.key === magicModel.profile?.ability)?.label ?? magicModel.profile.ability)} · círculos disponíveis: {magicModel.legalCircles.join(', ') || 'nenhum'}.</p></section>
             {magicModel.profile.spellbook && <SpellPicker title={'Grimório · ' + magicModel.spellbookCount + ' magias'} spellList={magicModel.profile.spellList} spellLevel={magicModel.legalCircles} requiredCount={magicModel.spellbookCount} selectedIds={spellChoices.wizardSpellbook ?? []} spells={spellCatalog?.spells ?? []} onSelectionChange={(selected) => setSpellChoices((previous) => ({ ...previous, ...(selected.length ? { wizardSpellbook: selected } : { wizardSpellbook: undefined }) }))} />}

@@ -3,7 +3,7 @@ import { ApiError, apiRequest, jsonBody } from '../lib/api';
 import { PlayerLiveTablePanel } from './PlayerLiveTablePanel';
 import './SpellFlow.css';
 import { sentenceCasePtBr, translateEquipmentChoicePtBr } from '../lib/format';
-import type { AbilityKey, ArmorClassBreakdown, CampaignDetail, CampaignRoll, CharacterDetail, EquipmentEntry, RuleOption, RuleResource, RulesOptions, SpellCatalog, SpellOption, StatEntry, User } from '../lib/types';
+import type { AbilityKey, ArmorClassBreakdown, CampaignDetail, CampaignRoll, CharacterDetail, EquipmentEntry, RuleOption, RuleResource, RulesOptions, SpellCatalog, SpellChoices, SpellOption, StatEntry, User } from '../lib/types';
 
 type SheetTab = 'summary' | 'skills' | 'combat' | 'spells' | 'equipment';
 interface Props {
@@ -14,6 +14,7 @@ interface Props {
   onBack: () => void;
   onContinueDraft: (manual?: boolean) => void;
   onOpenNotebook: () => void;
+  onOpenSession: (campaignId: string) => void;
   onActiveSessionChange: (startedAt: string | null) => void;
 }
 
@@ -181,6 +182,24 @@ function spellUseOptions(entry: ActiveSpell, spell: SpellOption, playState: Char
   return options;
 }
 const areaShapeLabels: Record<string, string> = { emanation: 'Emanação', sphere: 'Esfera', cylinder: 'Cilindro', cube: 'Cubo', line: 'Linha', circle: 'Círculo' };
+function spellUnavailableMessage(entry: ActiveSpell, spell: SpellOption, state: CharacterDetail['playState']) {
+  const freeUseAvailable = entry.freeGrantIds.some((id) => {
+    const use = state?.uses?.[id];
+    return use && use.expended < use.max;
+  });
+  if (spell.level === 0 && !entry.cantrip) return 'Este truque não foi selecionado como truque conhecido.';
+  if (entry.inSpellbook && !entry.prepared && !spell.ritual) return 'Esta magia está no grimório, mas não está preparada para conjurar com um espaço.';
+  if (!entry.prepared && !freeUseAvailable) return entry.freeGrantIds.length
+    ? 'A conjuração gratuita desta magia já foi gasta.'
+    : 'Esta magia não está preparada para conjurar com um espaço.';
+  if (entry.prepared) {
+    const normalAvailable = Object.entries(state?.slots.normal ?? {}).some(([circle, slot]) => Number(circle) >= spell.level && slot.expended < slot.max);
+    const pact = state?.slots.pact;
+    const pactAvailable = Boolean(pact && pact.level >= spell.level && pact.expended < pact.max);
+    if (!normalAvailable && !pactAvailable && !freeUseAvailable) return 'Todos os espaços compatíveis já foram gastos.';
+  }
+  return 'Nenhuma forma de conjuração está disponível agora.';
+}
 function spellAreaGeometryLabel(area: NonNullable<SpellOption['area']>) {
   const parts: string[] = [];
   if (area.shape) parts.push(areaShapeLabels[area.shape] ?? sentenceCasePtBr(area.shape));
@@ -210,7 +229,7 @@ function resourceActionLabel(resource: RuleResource) {
   return resource.activation ? labels[resource.activation] ?? sentenceCasePtBr(resource.activation) : '';
 }
 
-export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onContinueDraft, onOpenNotebook, onActiveSessionChange }: Props) {
+export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onContinueDraft, onOpenNotebook, onOpenSession, onActiveSessionChange }: Props) {
   const [detail, setDetail] = useState<CharacterDetail | null>(null);
   const [rules, setRules] = useState<RulesOptions | null>(null);
   const [campaignDetail, setCampaignDetail] = useState<CampaignDetail | null>(null);
@@ -235,6 +254,12 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
   const [resourceSlotLevels, setResourceSlotLevels] = useState<Record<string, number[]>>({});
   const [replaceTemporaryHitPoints, setReplaceTemporaryHitPoints] = useState<Record<string, boolean>>({});
   const [castSelections, setCastSelections] = useState<Record<string, string>>({});
+  const [spellPreparationEditorOpen, setSpellPreparationEditorOpen] = useState(false);
+  const [spellPreparationDraft, setSpellPreparationDraft] = useState<string[]>([]);
+  const [spellPreparationFilter, setSpellPreparationFilter] = useState('');
+  const [spellPreparationSaving, setSpellPreparationSaving] = useState(false);
+  const [spellPreparationError, setSpellPreparationError] = useState('');
+  const [spellPreparationMessage, setSpellPreparationMessage] = useState('');
   const [manualAcDraft, setManualAcDraft] = useState('');
   const [acSaving, setAcSaving] = useState(false);
   const [acError, setAcError] = useState('');
@@ -348,7 +373,7 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
     return choice.proficiencyIds.filter((id) => id.startsWith('tool:')).map((id) =>
       feat?.proficiencyChoice?.toolOptions?.find((tool) => tool.id === id.slice(5))?.label ?? id.slice(5));
   });
-  const mayManageCharacter = Boolean(detail.isOwner || campaignDetail?.campaign.role === 'GM');
+  const mayManageCharacter = Boolean(detail.isOwner || user.id === character.owner.id || campaignDetail?.campaign.role === 'GM');
   const hitDiceByDie = Object.entries(playState?.hitDice ?? {}).reduce<Record<string, number>>((counts, [, die]) => {
     const available = Math.max(0, die.total - die.spent);
     if (available) counts[String(die.die)] = (counts[String(die.die)] ?? 0) + available;
@@ -362,6 +387,50 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
   const wizardClassLevel = classRule?.id === 'wizard'
     ? Number.isInteger(savedWizardLevel) && savedWizardLevel! >= 1 && savedWizardLevel! <= 20 ? savedWizardLevel! : character.level
     : 0;
+  const spellPreparationProfile = classRule?.spellcasting;
+  const spellPreparationRule = spellPreparationProfile?.preparation;
+  const spellPreparationClassLevel = detail.creationData.classLevels?.find((entry) => entry.classId === classRule?.id)?.level ?? character.level;
+  const spellPreparationRow = spellPreparationProfile?.preparation.byLevel?.find((entry) => entry.classLevel === spellPreparationClassLevel);
+  const spellSlotProgressionRow = spellPreparationProfile?.slots.progression?.find((entry) => entry.classLevel === spellPreparationClassLevel);
+  const classPreparedSpellCount = spellPreparationRow?.preparedSpells ?? spellPreparationProfile?.preparedSpells ?? 0;
+  const legalPreparedSpellLevels = new Set(Object.entries(spellSlotProgressionRow?.byLevel ?? {}).filter(([, count]) => count > 0).map(([circle]) => Number(circle)));
+  const currentPreparedSpellIds = detail.creationData.spellChoices?.classPreparedSpells ?? [];
+  const spellbookIds = new Set(detail.creationData.spellChoices?.wizardSpellbook ?? []);
+  const manualSpellPreparationMode = detail.creationData.abilityMethod === 'manual';
+  const allowedPreparedSpellIds = new Set((spellCatalog?.spells ?? []).filter((spell) => spellPreparationProfile
+    && spell.level > 0 && legalPreparedSpellLevels.has(spell.level)
+    && spell.classes.includes(spellPreparationProfile.spellList)
+    && (!spellPreparationProfile.spellbook?.preparedSpellsMustComeFromSpellbook || spellbookIds.has(spell.id))).map((spell) => spell.id));
+  const preparedSpellOptions = (spellCatalog?.spells ?? []).filter((spell) => allowedPreparedSpellIds.has(spell.id) || currentPreparedSpellIds.includes(spell.id))
+    .sort((left, right) => left.level - right.level || left.name.localeCompare(right.name, 'pt-BR'));
+  const hasSpellPreparationEditor = Boolean(spellPreparationProfile && classPreparedSpellCount > 0
+    && spellCatalog?.selectionStatus === 'approved');
+  const spellPreparationLimit = typeof spellPreparationRule?.replaceOnLongRest === 'number' ? spellPreparationRule.replaceOnLongRest : null;
+  const spellPreparationChangesRemaining = spellPreparationLimit == null ? null
+    : Math.max(0, spellPreparationLimit - (playState?.spellPreparationChangesSinceLongRest ?? 0));
+  const spellPreparationChangeCount = Math.min(
+    currentPreparedSpellIds.filter((id) => !spellPreparationDraft.includes(id)).length,
+    spellPreparationDraft.filter((id) => !currentPreparedSpellIds.includes(id)).length,
+  );
+  const spellPreparationChangesDetected = currentPreparedSpellIds.length !== spellPreparationDraft.length
+    || currentPreparedSpellIds.some((id) => !spellPreparationDraft.includes(id))
+    || spellPreparationDraft.some((id) => !currentPreparedSpellIds.includes(id));
+  const spellPreparationAllowed = Boolean(mayManageCharacter && (manualSpellPreparationMode
+    || (spellPreparationRule?.replaceOnLongRest !== undefined && playState?.lastRestType === 'long'
+      && (spellPreparationChangesRemaining == null || spellPreparationChangesRemaining > 0))));
+  const spellPreparationAvailabilityMessage = !mayManageCharacter
+    ? 'Somente o dono da ficha, o mestre da campanha ou um administrador pode alterar o preparo.'
+    : manualSpellPreparationMode
+      ? ''
+      : spellPreparationRule?.replaceOnLongRest !== undefined
+      ? playState?.lastRestType !== 'long'
+        ? 'Registre um Descanso Longo antes de trocar as magias preparadas.'
+        : spellPreparationChangesRemaining === 0
+          ? 'O limite de trocas de magias preparadas após este Descanso Longo foi atingido.'
+          : ''
+      : spellPreparationRule?.replaceOnClassLevelUp !== undefined
+        ? 'Esta classe só permite trocar magias preparadas ao subir de nível.'
+        : 'A regra desta classe não permite trocar as magias preparadas durante a ficha.';
   const backgroundRule = rules?.backgrounds.find((item) => item.id === detail.creationData.backgroundId);
   const equipmentChoiceLabels = new Set([
     ...(classRule?.equipmentChoices ?? []),
@@ -406,6 +475,27 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
     }
   }
 
+  async function savePreparedSpells() {
+    if (!detail || !spellPreparationAllowed
+      || (manualSpellPreparationMode ? spellPreparationDraft.length > classPreparedSpellCount : spellPreparationDraft.length !== classPreparedSpellCount)
+      || !spellPreparationChangesDetected
+      || (!manualSpellPreparationMode && (spellPreparationChangeCount < 1
+        || (spellPreparationChangesRemaining != null && spellPreparationChangeCount > spellPreparationChangesRemaining)))) return;
+    const spellChoices: SpellChoices = { ...(detail.creationData.spellChoices ?? {}), classPreparedSpells: [...spellPreparationDraft] };
+    setSpellPreparationSaving(true); setSpellPreparationError(''); setSpellPreparationMessage('');
+    try {
+      const updated = await apiRequest<CharacterDetail>('/characters/' + characterId, {
+        method: 'PATCH', body: jsonBody({ creationData: { spellChoices } }),
+      });
+      setDetail((current) => current ? { ...current, ...updated } : current);
+      setSpellPreparationDraft(updated.creationData.spellChoices?.classPreparedSpells ?? spellPreparationDraft);
+      setSpellPreparationEditorOpen(false);
+      setSpellPreparationMessage('Magias preparadas atualizadas na ficha.');
+    } catch (cause) {
+      setSpellPreparationError(cause instanceof Error ? cause.message : 'Não foi possível atualizar as magias preparadas.');
+    } finally { setSpellPreparationSaving(false); }
+  }
+
   async function castSpell(spell: SpellOption, selection: string) {
     const [pool, selectionValue] = selection.split(':');
     if (!pool) return;
@@ -425,7 +515,7 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
     finally { setSpellActionBusy(false); }
   }
 
-  async function useSheetResource(resource: RuleResource) {
+  async function applySheetResource(resource: RuleResource) {
     const effects = resource.effects ?? {};
     const body: Record<string, unknown> = { resourceId: resource.id };
     const isArcaneRecovery = Boolean(resource.effect?.totalSlotLevels);
@@ -493,12 +583,8 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
     finally { setSpellActionBusy(false); }
   }
 
-  function jumpToLiveTable() {
-    const target = document.getElementById('player-live-table');
-    if (!target) return;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-    target.focus({ preventScroll: true });
+  function openLiveTable() {
+    if (detail) onOpenSession(detail.character.campaignId);
   }
 
   async function quickRoll(reason: string, modifier: number | null) {
@@ -533,7 +619,7 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
           <button type="button" className="player-sheet__nav-item" onClick={onBack}><span aria-hidden="true">←</span>Campanhas</button>
         </div>
         <div className="player-sheet__rail-footer">
-          <button type="button" className="player-sheet__rail-link" onClick={jumpToLiveTable}>Ir para Mesa ao vivo</button>
+          <button type="button" className="player-sheet__rail-link" onClick={openLiveTable}>Ir para Mesa ao vivo</button>
           <span>{detail.character.campaignName}</span>
         </div>
       </aside>
@@ -544,7 +630,7 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
         </nav>
         <div className="player-sheet__mobile-actions" aria-label="Atalhos da ficha">
           <button type="button" className="button button-secondary" onClick={onBack}>← Campanhas</button>
-          <button type="button" className="button button-secondary player-sheet__mobile-live-link" onClick={jumpToLiveTable}>Mesa ao vivo</button>
+          <button type="button" className="button button-secondary player-sheet__mobile-live-link" onClick={openLiveTable}>Mesa ao vivo</button>
         </div>{rollMessage && <div className={rollMessageError ? 'inline-alert is-error sheet-roll-message' : 'inline-alert is-success sheet-roll-message'} role={rollMessageError ? 'alert' : 'status'} aria-live="polite">{rolling ? 'Rolando…' : rollMessage}</div>}
     <header className="sheet-hero card">
       <div><p className="eyebrow">{character.campaignName} · Nível {character.level}</p><h1 className="serif">{character.name}</h1><p className="muted">{character.speciesName ? sentenceCasePtBr(character.speciesName) : 'Espécie pendente'} · {character.className ? sentenceCasePtBr(character.className) : 'Classe pendente'} · {character.backgroundName ? sentenceCasePtBr(character.backgroundName) : 'Antecedente pendente'}</p></div>
@@ -610,17 +696,43 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
     </div>}
 
     {tab === 'combat' && <div className="sheet-content-grid">
-      <section className="card"><p className="eyebrow">Combate</p><h2 className="serif">Valores de combate</h2><div className="combat-resource-grid"><Vital label="PV temporários" value={displayNumber(sheet.hitPoints.temporary)} /><Vital label="Bônus de proficiência" value={signed(sheet.proficiencyBonus)} /></div><div className="calculation-note"><strong>Origem da CA</strong><p>{armorClassExplanation(sheet.armorClassBreakdown, sheet.abilityModifiers, sheet.armorClass)}</p><strong>Origem dos PV máximos</strong><p>Dado de vida d${classRule?.hitDie ?? '?'} e modificador de Constituição ${signed(sheet.abilityModifiers.CON)} por nível, além de bônus registrados. PV atuais e temporários ficam sob controle do jogador.</p></div><form className="ac-override" onSubmit={(event) => { event.preventDefault(); void saveManualArmorClass(manualAcDraft); }}><label className="field"><span>CA manual (opcional)</span><input type="number" min="1" max="50" value={manualAcDraft} onChange={(event) => setManualAcDraft(event.target.value)} placeholder="Usar valor calculado" /></label><div className="action-group"><button className="button button-primary" type="submit" disabled={acSaving}>{acSaving ? 'Salvando…' : 'Salvar CA manual'}</button><button className="button button-secondary" type="button" onClick={() => { setManualAcDraft(''); void saveManualArmorClass(''); }} disabled={acSaving}>Usar cálculo automático</button></div>{acError && <p className="form-message is-error" role="alert">{acError}</p>}</form></section>
+      <section className="card"><p className="eyebrow">Combate</p><h2 className="serif">Valores de combate</h2><div className="combat-resource-grid"><Vital label="PV temporários" value={displayNumber(sheet.hitPoints.temporary)} /><Vital label="Bônus de proficiência" value={signed(sheet.proficiencyBonus)} /></div><div className="calculation-note"><strong>Origem da CA</strong><p>{armorClassExplanation(sheet.armorClassBreakdown, sheet.abilityModifiers, sheet.armorClass)}</p><strong>Origem dos PV máximos</strong><p>Dado de vida d{classRule?.hitDie ?? '?'} e modificador de Constituição {signed(sheet.abilityModifiers.CON)} por nível, além de bônus registrados. PV atuais e temporários ficam sob controle do jogador.</p></div><form className="ac-override" onSubmit={(event) => { event.preventDefault(); void saveManualArmorClass(manualAcDraft); }}><label className="field"><span>CA manual (opcional)</span><input type="number" min="1" max="50" value={manualAcDraft} onChange={(event) => setManualAcDraft(event.target.value)} placeholder="Usar valor calculado" /></label><div className="action-group"><button className="button button-primary" type="submit" disabled={acSaving}>{acSaving ? 'Salvando…' : 'Salvar CA manual'}</button><button className="button button-secondary" type="button" onClick={() => { setManualAcDraft(''); void saveManualArmorClass(''); }} disabled={acSaving}>Usar cálculo automático</button></div>{acError && <p className="form-message is-error" role="alert">{acError}</p>}</form></section>
     </div>}
 
     {tab === 'spells' && <div className="spell-sheet-flow">
       <div className="spell-sheet-grid">
         <section className="spell-sheet-section player-sheet__overview-section">
-          <div className="player-sheet__section-head"><h2>Magias conhecidas e preparadas</h2><small>{activeSpellEntries.length} registradas</small></div>
+          <div className="player-sheet__section-head"><h2>Magias conhecidas e preparadas</h2><div className="spell-preparation-heading"><small>{activeSpellEntries.length} registradas</small>{hasSpellPreparationEditor && <button type="button" className="button button-secondary spell-preparation-toggle" aria-expanded={spellPreparationEditorOpen} aria-controls="spell-preparation-editor" disabled={!spellPreparationAllowed || spellPreparationSaving} onClick={() => { setSpellPreparationDraft([...currentPreparedSpellIds]); setSpellPreparationError(''); setSpellPreparationMessage(''); setSpellPreparationEditorOpen((open) => !open); }}>{spellPreparationEditorOpen ? 'Fechar preparo' : 'Gerenciar preparo'}</button>}</div></div>
+          {hasSpellPreparationEditor && !spellPreparationAllowed && <p className="spell-preparation-note">{spellPreparationAvailabilityMessage}</p>}
+          {hasSpellPreparationEditor && spellPreparationMessage && <p className="inline-alert is-success spell-action-message" role="status">{spellPreparationMessage}</p>}
+          {hasSpellPreparationEditor && spellPreparationEditorOpen && <form id="spell-preparation-editor" className="spell-preparation-editor" onSubmit={(event) => { event.preventDefault(); void savePreparedSpells(); }}>
+            <p>{manualSpellPreparationMode ? 'Selecione até ' + classPreparedSpellCount + ' magia(s) permitidas pela classe.' : 'Selecione exatamente ' + classPreparedSpellCount + ' magia(s) da lista da classe. A troca segue a regra de preparo desta classe.'}</p>
+            <label className="spell-preparation-search"><span>Filtrar magias</span><input type="search" value={spellPreparationFilter} onChange={(event) => setSpellPreparationFilter(event.target.value)} placeholder="Buscar por nome" /></label>
+            <div className="spell-preparation-list" role="group" aria-label="Magias preparadas da classe">
+              {preparedSpellOptions.filter((spell) => spell.name.toLocaleLowerCase('pt-BR').includes(spellPreparationFilter.trim().toLocaleLowerCase('pt-BR'))).map((spell) => {
+                const checked = spellPreparationDraft.includes(spell.id);
+                const allowed = allowedPreparedSpellIds.has(spell.id);
+                return <label className="spell-preparation-option" key={spell.id}>
+                  <input type="checkbox" checked={checked} disabled={spellPreparationSaving || (!checked && (!allowed || spellPreparationDraft.length >= classPreparedSpellCount))} onChange={(event) => {
+                    setSpellPreparationError('');
+                    setSpellPreparationDraft((current) => event.target.checked
+                      ? current.includes(spell.id) || current.length >= classPreparedSpellCount ? current : [...current, spell.id]
+                      : current.filter((id) => id !== spell.id));
+                  }} />
+                  <span><strong>{sentenceCasePtBr(spell.name)}</strong><small>{spell.level}º círculo · {sentenceCasePtBr(spell.school)}{!allowed ? ' · Incompatível com a regra atual; remova para substituir' : spell.ritual ? ' · Ritual' : ''}</small></span>
+                </label>;
+              })}
+              {!preparedSpellOptions.length && <p className="spell-preparation-note">Não há magias de classe disponíveis para o nível atual.</p>}
+            </div>
+            <div className="spell-preparation-footer"><span>{spellPreparationDraft.length} / {classPreparedSpellCount} selecionadas</span>
+              {spellPreparationError && <p className="form-message is-error" role="alert">{spellPreparationError}</p>}
+              <div className="spell-preparation-actions"><button type="submit" className="button button-primary" disabled={spellPreparationSaving || !spellPreparationAllowed || (manualSpellPreparationMode ? spellPreparationDraft.length > classPreparedSpellCount : spellPreparationDraft.length !== classPreparedSpellCount) || !spellPreparationChangesDetected || (!manualSpellPreparationMode && (spellPreparationChangeCount < 1 || (spellPreparationChangesRemaining != null && spellPreparationChangeCount > spellPreparationChangesRemaining)))}>{spellPreparationSaving ? 'Salvando…' : 'Salvar magias preparadas'}</button><button type="button" className="button button-secondary" disabled={spellPreparationSaving} onClick={() => { setSpellPreparationEditorOpen(false); setSpellPreparationError(''); }}>Cancelar</button></div>
+            </div>
+          </form>}
           <p className="spell-flow__intro">Toque em conjurar para registrar a forma escolhida. A ficha gasta automaticamente o espaço ou uso selecionado; truques não gastam espaços.</p>
           {classRule?.id === 'wizard' && <p className="spell-rest-note">Rituais marcados no grimório do Mago podem ser conjurados sem preparo. É preciso ler o grimório; a versão Ritual leva 10 minutos a mais e não gasta espaço.</p>}
           {spellCatalogError && <p className="spell-catalog-warning" role="status"><strong>Catálogo indisponível.</strong> {spellCatalogError}</p>}
-          {spellCatalog && <p className="spell-catalog-warning" role="status"><strong>Seleção {spellCatalog.selectionStatus === 'approved' ? 'aprovada' : 'em revisão'}; detalhes em {spellCatalog.detailsStatus === 'draft' ? 'rascunho' : 'revisão'}.</strong> {spellCatalog.reviewNeededCount ?? spellCatalog.spells.filter((spell) => spell.reviewNeeded?.length).length} resumos têm sinalização de revisão.</p>}
+          {spellCatalog?.spells.some((spell) => spell.reviewNeeded?.length) && <p className="spell-catalog-warning" role="status">Alguns resumos de magia ainda estão em revisão. Confirme os detalhes com o mestre antes de usar.</p>}
           {spellActionError && <p className="inline-alert is-error spell-action-message" role="alert">{spellActionError}</p>}
           {spellActionMessage && <p className="inline-alert is-success spell-action-message" role="status" aria-live="polite">{spellActionMessage}</p>}
           <div className="spell-sheet-list">
@@ -641,7 +753,7 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
               ].filter(Boolean);
               return <article className="spell-entry" key={spell.id}>
                 <div className="spell-entry-head">
-                  <div className="spell-entry-title"><strong>{sentenceCasePtBr(spell.name)}</strong><div className="spell-entry-meta"><span>{spell.level === 0 ? 'Truque' : spell.level + 'º círculo'}</span><span>{sentenceCasePtBr(spell.school)}</span>{spell.castingTime && <span>{spell.castingTime}</span>}{spell.range && <span>{spell.range}</span>}{spell.concentration && <span>Concentração</span>}{spell.duration && <span>{spell.duration}</span>}</div></div>
+                  <div className="spell-entry-title"><strong>{sentenceCasePtBr(spell.name)}</strong><div className="spell-entry-meta"><span>{spell.level === 0 ? 'Truque' : spell.level + 'º círculo'}</span><span>{sentenceCasePtBr(spell.school)}</span><span className="spell-entry-access">{entry.cantrip ? 'Truque conhecido' : entry.prepared ? entry.inSpellbook ? 'Preparada · grimório' : 'Preparada/Conhecida' : entry.inSpellbook ? 'No grimório' : 'Concedida'}</span>{spell.castingTime && <span>{spell.castingTime}</span>}{spell.range && <span>{spell.range}</span>}{spell.concentration && <span>Concentração</span>}{spell.duration && <span>{spell.duration}</span>}</div></div>
                   <div className="spell-entry-actions">
                     {options.length > 0 && <select value={selectedValue} onChange={(event) => setCastSelections((previous) => ({ ...previous, [spell.id]: event.target.value }))} aria-label={'Forma de conjurar ' + spell.name}>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>}
                     <button type="button" className="button button-secondary" disabled={spellActionBusy || !selected || !mayManageCharacter} onClick={() => selected && void castSpell(spell, selected.value)}>{spellActionBusy ? 'Registrando…' : 'Conjurar'}</button>
@@ -650,7 +762,7 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
                 {spell.combatSummary && <p className="spell-entry-summary">{spell.combatSummary}</p>}
                 {spell.reviewNeeded?.length ? <span className="spell-review-flag">Resumo sinalizado para revisão</span> : null}
                 {detailParts.length > 0 && <details className="spell-entry-details"><summary>Mais dados rápidos</summary><p>{detailParts.join(' · ')}{spell.ritual ? ' · Ritual' : ''}</p><small>Referência: p. {spell.sourcePage}</small></details>}
-                {!options.length && <small className="spell-rest-note">Nenhum espaço ou uso de conjuração está disponível agora.</small>}
+                {!options.length && <small className="spell-rest-note">{spellUnavailableMessage(entry, spell, playState)}</small>}
               </article>;
             })}
           </div>
@@ -673,7 +785,7 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
               const chosenSlotLevels = reconcileRecoverySlotLevels(resourceSlotLevels[resource.id] ?? [], playState?.slots.normal ?? {}, maxTotal);
               const chosenTotal = chosenSlotLevels.reduce((sum, slotLevel) => sum + slotLevel, 0);
               const exhausted = use.expended >= use.max;
-              return <div className="spell-resource-row" key={resource.id}>
+              return <div className={isArcaneRecovery ? 'spell-resource-row is-arcane-recovery' : 'spell-resource-row'} key={resource.id}>
                 <div><strong>{sentenceCasePtBr(resource.name ?? resource.id)}</strong><small>{Math.max(0, use.max - use.expended)} / {use.max} uso(s) disponível(is){resourceActionLabel(resource) ? ' · ' + resourceActionLabel(resource) : ''}{resource.sourcePage ? ' · p. ' + resource.sourcePage : ''}</small></div>
                 <div className="spell-resource-controls">
                   {typeChoices && <select value={resourceChoiceValues[resource.id] ?? ''} onChange={(event) => setResourceChoiceValues((previous) => ({ ...previous, [resource.id]: event.target.value }))} aria-label={'Escolha a forma de ' + (resource.name ?? resource.id)}><option value="">Escolha a forma</option>{Object.keys(typeChoices).map((key) => <option key={key} value={key}>{sentenceCasePtBr(key.replace(/-/g, ' '))}</option>)}</select>}
@@ -690,7 +802,7 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
                       return { ...previous, [resource.id]: [...next, ...Array.from({ length: count }, () => slotLevel)] };
                     })}>{Array.from({ length: Math.max(0, maxForCircle) + 1 }, (_, count) => <option value={count} key={count}>{count} espaço(s)</option>)}</select></label>;
                   })}<small className="spell-rest-note">Após descanso curto, recupere até {maxTotal} círculo(s) no total, contando repetições; limite de 5º círculo (Mago nível {wizardClassLevel}).</small></div>}
-                  <button type="button" className="button button-quiet" disabled={spellActionBusy || exhausted || !mayManageCharacter || (isArcaneRecovery && (playState?.lastRestType !== 'short' || !chosenSlotLevels.length)) || Boolean(typeChoices && !resourceChoiceValues[resource.id]) || Boolean(effects.requiresNotKilledInstantly && playState?.hitPoints.current !== 0)} onClick={() => void useSheetResource(resource)}>Usar</button>
+                  <button type="button" className="button button-quiet" disabled={spellActionBusy || exhausted || !mayManageCharacter || (isArcaneRecovery && (playState?.lastRestType !== 'short' || !chosenSlotLevels.length)) || Boolean(typeChoices && !resourceChoiceValues[resource.id]) || Boolean(effects.requiresNotKilledInstantly && playState?.hitPoints.current !== 0)} onClick={() => void applySheetResource(resource)}>Usar</button>
                 </div>
               </div>;
             })}

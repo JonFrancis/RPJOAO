@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import './SessionView.css';
 import { ApiError, apiRequest, jsonBody } from '../lib/api';
 import { creatorLabel, formatDateTime, formatElapsed } from '../lib/format';
-import type { CampaignDetail, CampaignMember, CampaignRoll, CharacterSummary, SessionHistoryResponse, SessionSummary, ShareSummary, User } from '../lib/types';
+import type { CampaignDetail, CampaignMember, CampaignRoll, CharacterSummary, SessionEvent, SessionHistoryResponse, SessionSummary, ShareSummary, User } from '../lib/types';
 
 interface Props {
   campaignId: string;
@@ -429,18 +429,64 @@ export function SessionView({ campaignId, user, onBack, onOpenCharacter }: Props
     }
   }
 
+  async function performImmediate<T>(action: () => Promise<T>, message: string, apply: (result: T) => void): Promise<boolean> {
+    const actionCampaignId = campaignId;
+    const actionGeneration = campaignGeneration.current;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await action();
+      if (!isCampaignCurrent(actionCampaignId, actionGeneration)) return false;
+      apply(result);
+      setNotice(message);
+      return true;
+    } catch (cause) {
+      if (isCampaignCurrent(actionCampaignId, actionGeneration)) {
+        setError(cause instanceof Error ? cause.message : 'Não foi possível concluir a ação.');
+      }
+      return false;
+    } finally {
+      if (isCampaignCurrent(actionCampaignId, actionGeneration)) setBusy(false);
+    }
+  }
+
   async function startSession() {
-    await perform(
-      () => apiRequest('/campaigns/' + campaignId + '/sessions/start', { method: 'POST' }),
+    await performImmediate(
+      () => apiRequest<{ session: SessionSummary }>('/campaigns/' + campaignId + '/sessions/start', { method: 'POST' }),
       'Sessão iniciada.',
+      ({ session }) => {
+        const started = { ...session, events: session.events ?? [] };
+        setSessions((current) => [started, ...current.filter((item) => item.id !== started.id)].sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()).slice(0, 100));
+        setDetail((current) => current ? {
+          ...current,
+          currentSession: started,
+          sessionHistory: [started, ...current.sessionHistory.filter((item) => item.id !== started.id)].slice(0, 10),
+        } : current);
+        setNow(Date.now());
+      },
     );
   }
 
   async function endSession() {
     if (!activeSession) return;
-    await perform(
-      () => apiRequest('/campaigns/' + campaignId + '/sessions/' + activeSession.id + '/end', { method: 'POST' }),
+    const sessionId = activeSession.id;
+    await performImmediate(
+      () => apiRequest<{ session: SessionSummary }>('/campaigns/' + campaignId + '/sessions/' + sessionId + '/end', { method: 'POST' }),
       'Sessão encerrada.',
+      ({ session }) => {
+        const previousEvents = sessions.find((item) => item.id === session.id)?.events ?? activeSession.events ?? [];
+        const ended = { ...session, events: previousEvents };
+        setSessions((current) => [ended, ...current.filter((item) => item.id !== ended.id)].sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()).slice(0, 100));
+        setDetail((current) => {
+          if (!current) return current;
+          return {
+            ...current,
+            currentSession: current.currentSession?.id === session.id ? null : current.currentSession,
+            sessionHistory: [ended, ...current.sessionHistory.filter((item) => item.id !== ended.id)].slice(0, 10),
+          };
+        });
+      },
     );
   }
 
@@ -482,11 +528,25 @@ export function SessionView({ campaignId, user, onBack, onOpenCharacter }: Props
       text: eventText.trim(),
     };
     if (eventKind === 'xp' && eventAmount) payload.amount = Number(eventAmount);
-    await perform(
-      () => apiRequest('/campaigns/' + actionCampaignId + '/sessions/' + activeSession.id + '/events', { method: 'POST', body: jsonBody(payload) }),
+    const saved = await performImmediate(
+      () => apiRequest<{ event: SessionEvent }>('/campaigns/' + actionCampaignId + '/sessions/' + activeSession.id + '/events', { method: 'POST', body: jsonBody(payload) }),
       'Registro adicionado ao histórico.',
+      ({ event: createdEvent }) => {
+        setSessions((current) => current.map((session) => session.id === createdEvent.sessionId
+          ? { ...session, events: [...session.events, createdEvent] }
+          : session));
+        setDetail((current) => current ? {
+          ...current,
+          currentSession: current.currentSession?.id === createdEvent.sessionId
+            ? { ...current.currentSession, events: [...(current.currentSession.events ?? []), createdEvent] }
+            : current.currentSession,
+          sessionHistory: current.sessionHistory.map((session) => session.id === createdEvent.sessionId
+            ? { ...session, events: [...session.events, createdEvent] }
+            : session),
+        } : current);
+      },
     );
-    if (isCampaignCurrent(actionCampaignId, actionGeneration)) {
+    if (saved && isCampaignCurrent(actionCampaignId, actionGeneration)) {
       setEventText('');
       setEventAmount('');
     }
@@ -515,11 +575,12 @@ export function SessionView({ campaignId, user, onBack, onOpenCharacter }: Props
     const form = new FormData();
     form.set('text', shareText.trim());
     if (shareImage) form.set('image', shareImage);
-    await perform(
-      () => apiRequest('/campaigns/' + actionCampaignId + '/shares', { method: 'POST', body: form }),
+    const shared = await performImmediate(
+      () => apiRequest<{ share: ShareSummary }>('/campaigns/' + actionCampaignId + '/shares', { method: 'POST', body: form }),
       'Conteúdo compartilhado com a campanha.',
+      ({ share }) => setShares((current) => [share, ...current.filter((item) => item.id !== share.id)].slice(0, 100)),
     );
-    if (isCampaignCurrent(actionCampaignId, actionGeneration)) {
+    if (shared && isCampaignCurrent(actionCampaignId, actionGeneration)) {
       setShareText('');
       setShareImage(null);
       const fileInput = document.getElementById('share-image') as HTMLInputElement | null;
@@ -655,13 +716,13 @@ export function SessionView({ campaignId, user, onBack, onOpenCharacter }: Props
   const campaign = detail.campaign;
   const orderedSessions = [...sessions].sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
   const visibleRolls = rolls.filter((roll) => roll.visibility === 'public' || canManage);
-  const currentSessionElapsed = activeSession ? formatElapsed(activeSession.startedAt, null, now) : '—';
+  const currentSessionElapsed = activeSession ? formatElapsed(activeSession.startedAt, null, now) : '00:00:00';
 
   return <main className="session-page session-experience">
     <div className="page-toolbar"><button className="back-link" onClick={onBack}>← Voltar para campanhas</button><button className="button button-secondary" onClick={() => void load()} disabled={busy || rollBusy}>Atualizar</button></div>
     <section className="session-hero session-hero-compact card">
       <div><p className="eyebrow">Mesa · {campaign.systemName || 'Sistema de regras'}</p><h1 className="serif">{campaign.name}</h1><p className="muted">Mestre: {campaign.master.displayName}</p></div>
-      <div className="session-live-status"><span className={activeSession ? 'status-pill' : 'status-pill status-pill-idle'}><span className="status-dot" />{activeSession ? 'Sessão ativa' : 'Entre sessões'}</span><strong className="session-timer" aria-label={activeSession ? 'Tempo de sessão: ' + currentSessionElapsed : 'Nenhuma sessão ativa'}>{currentSessionElapsed}</strong><small>{activeSession ? 'Iniciada em ' + formatDateTime(activeSession.startedAt) : 'Cronômetro parado'}</small></div>
+      <div className="session-live-status"><span className={activeSession ? 'status-pill' : 'status-pill status-pill-idle'}><span className="status-dot" />{activeSession ? 'Sessão ativa' : 'Entre sessões'}</span><strong className="session-timer" aria-label={activeSession ? 'Tempo de sessão: ' + currentSessionElapsed : 'Cronômetro parado em zero'}>{currentSessionElapsed}</strong><small>{activeSession ? 'Iniciada em ' + formatDateTime(activeSession.startedAt) : 'Cronômetro parado'}</small></div>
       {canManage && <button className={activeSession ? 'button button-danger' : 'button button-primary'} onClick={() => void (activeSession ? endSession() : startSession())} disabled={busy}>{activeSession ? 'Encerrar sessão' : 'Iniciar sessão'}</button>}
     </section>
     {error && <div className="inline-alert is-error" role="alert">{error}</div>}

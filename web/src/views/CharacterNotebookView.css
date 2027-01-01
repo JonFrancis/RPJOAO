@@ -55,6 +55,8 @@
 
 .notebook-card {
   box-sizing: border-box;
+  scrollbar-color: var(--accent) var(--surface-1);
+  scrollbar-width: thin;
   left: min(var(--card-x, 0%), calc(100% - min(295px, 30%)));
   top: min(var(--card-y, 0%), calc(100% - 220px));
   width: min(295px, 30%);
@@ -91,7 +93,7 @@
 }
 
 .notebook-card-summary strong {
-  padding-right: 2.6rem;
+  padding-right: 3.35rem;
   overflow-wrap: anywhere;
 }
 
@@ -129,6 +131,33 @@
   height: 2.75rem;
   min-width: 44px;
   min-height: 44px;
+}
+
+.notebook-card input:first-of-type {
+  padding-right: 3.35rem;
+}
+
+.notebook-card-move .notebook-card-delete {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 8rem;
+  min-height: 44px;
+  margin-left: 0;
+}
+
+.notebook-card::-webkit-scrollbar {
+  width: 8px;
+}
+
+.notebook-card::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: var(--surface-1);
+}
+
+.notebook-card::-webkit-scrollbar-thumb {
+  border: 2px solid var(--surface-1);
+  border-radius: 999px;
+  background: var(--accent);
 }
 
 .notebook-card-summary:focus-visible,
@@ -237,6 +266,12 @@
 
   .notebook-card-move button {
     width: auto;
+  }
+
+  .notebook-card-move .notebook-card-delete {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
   }
 
   .notebook-share-form {

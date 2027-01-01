@@ -113,24 +113,25 @@ export interface CharacterPlayState {
   uses: Record<string, { max: number; expended: number }>;
   spellCast?: Array<{ spellId: string; castingLevel: number; pool: string; mode: string; slotLevel: number; at: string }>;
   activeEffects?: Array<{ resourceId: string; startedAt: string; durationSeconds: number; effects: Record<string, unknown> }>;
-  lastRestType?: 'short' | 'long' | null;
+  lastRestType?: 'short' | 'long' | null; spellPreparationChangesSinceLongRest?: number;
 }
 export interface CharacterDetail {
   character: CharacterSummary; creationData: CreationData; sheet: CharacterSheet; abilityRollSet?: AbilityRollSet | null;
   playState?: CharacterPlayState; spellChoices?: SpellChoices; isOwner?: boolean; systemId?: string;
 }
 export interface CampaignMember { id: string; username: string; displayName: string; role: CampaignRole; }
+export interface CreatorSummary { id: string; displayName: string; }
 export interface SessionEvent {
   id: string; sessionId: string; kind: 'note' | 'xp' | 'encounter'; text: string; amount?: number;
-  createdBy: string | { id: string; displayName: string }; createdAt: string;
+  createdBy: CreatorSummary; createdAt: string;
 }
 export interface SessionSummary {
   id: string; campaignId: string; startedAt: string; endedAt: string | null; status: string;
-  createdBy: string | { id: string; displayName: string }; events: SessionEvent[];
+  createdBy: CreatorSummary; events: SessionEvent[];
 }
 export interface ShareSummary {
   id: string; campaignId: string; text: string; imageUrl?: string | null;
-  createdBy: string | { id: string; displayName: string }; createdAt: string;
+  createdBy: CreatorSummary; createdAt: string;
 }
 export interface CampaignDetail {
   campaign: CampaignSummary; members: CampaignMember[]; characters: CharacterSummary[];

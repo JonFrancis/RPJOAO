@@ -53,6 +53,7 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
   const activeCardInputRef = useRef<HTMLInputElement>(null);
   const currentNavigationGuardRef = useRef<NotebookNavigationGuard>({ flush: async () => false, hasPending: () => false });
   const notebookRequestGenerationRef = useRef(0);
+  const activeReadControllerRef = useRef<AbortController | null>(null);
   const loadRequestInFlightRef = useRef(false);
   const loadingRef = useRef(true);
 
@@ -68,6 +69,9 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
   }
 
   async function load() {
+    activeReadControllerRef.current?.abort();
+    const controller = new AbortController();
+    activeReadControllerRef.current = controller;
     const requestGeneration = ++notebookRequestGenerationRef.current;
     const hasCurrentCharacter = data?.character.id === characterId;
     if (hasCurrentCharacter) {
@@ -83,7 +87,7 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     loadRequestInFlightRef.current = true;
     setError('');
     try {
-      const next = await apiRequest<NotebookResponse>('/characters/' + characterId + '/notes');
+      const next = await apiRequest<NotebookResponse>('/characters/' + characterId + '/notes', { signal: controller.signal });
       if (requestGeneration !== notebookRequestGenerationRef.current) return;
       setData(next);
       setAccessUnavailable(false);
@@ -102,20 +106,21 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
       setSaveError('');
       if (next.access === 'owner') {
         try {
-          const roster = await apiRequest<{ members: NotebookMember[] }>('/characters/' + characterId + '/notes/members');
+          const roster = await apiRequest<{ members: NotebookMember[] }>('/characters/' + characterId + '/notes/members', { signal: controller.signal });
           if (requestGeneration === notebookRequestGenerationRef.current) setMembers(roster.members);
         } catch (cause) {
           if (requestGeneration === notebookRequestGenerationRef.current) setShareError(cause instanceof Error ? cause.message : 'Não foi possível carregar os participantes da campanha.');
         }
       }
     } catch (cause) {
-      if (requestGeneration !== notebookRequestGenerationRef.current) return;
+      if (controller.signal.aborted || requestGeneration !== notebookRequestGenerationRef.current) return;
       setError(cause instanceof Error ? cause.message : 'Não foi possível abrir este caderno.');
       if (isAccessFailure(cause) && (data?.access === 'shared' || accessUnavailable || !data)) {
         setAccessUnavailable(true);
         clearNotebookCache();
       }
     } finally {
+      if (activeReadControllerRef.current === controller) activeReadControllerRef.current = null;
       if (requestGeneration === notebookRequestGenerationRef.current) {
         loadRequestInFlightRef.current = false;
         loadingRef.current = false;
@@ -124,18 +129,28 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
     }
   }
 
-  useEffect(() => { void load(); }, [characterId, focusNoteId]);
+  useEffect(() => {
+    void load();
+    return () => {
+      notebookRequestGenerationRef.current += 1;
+      activeReadControllerRef.current?.abort();
+      activeReadControllerRef.current = null;
+    };
+  }, [characterId, focusNoteId]);
 
   useEffect(() => {
     if (data?.access !== 'shared' || data.character.id !== characterId) return;
     let live = true;
     let inFlight = false;
+    let controller: AbortController | null = null;
     const revalidateAccess = async () => {
       if (!live || inFlight || loadRequestInFlightRef.current) return;
       inFlight = true;
       const requestGeneration = ++notebookRequestGenerationRef.current;
+      const requestController = new AbortController();
+      controller = requestController;
       try {
-        const next = await apiRequest<NotebookResponse>('/characters/' + characterId + '/notes');
+        const next = await apiRequest<NotebookResponse>('/characters/' + characterId + '/notes', { signal: requestController.signal });
         if (!live || requestGeneration !== notebookRequestGenerationRef.current) return;
         setData(next);
         setAccessUnavailable(false);
@@ -145,7 +160,7 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
         latestItemsRef.current = new Map(next.items.map((item) => [item.id, item]));
         savedVersions.current = new Map(next.items.map((item) => [item.id, fingerprint(item)]));
       } catch (cause) {
-        if (!live || requestGeneration !== notebookRequestGenerationRef.current) return;
+        if (!live || requestController.signal.aborted || requestGeneration !== notebookRequestGenerationRef.current) return;
         setError(cause instanceof Error ? cause.message : 'Não foi possível validar este caderno compartilhado.');
         if (isAccessFailure(cause)) {
           setAccessUnavailable(true);
@@ -153,12 +168,14 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
         }
       } finally {
         inFlight = false;
+        if (controller === requestController) controller = null;
       }
     };
     const timer = window.setInterval(() => { void revalidateAccess(); }, 30_000);
     return () => {
       live = false;
       window.clearInterval(timer);
+      controller?.abort();
     };
   }, [data?.access, data?.character.id, characterId]);
 
@@ -559,6 +576,7 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
                 <button type="button" aria-label="Mover cartão para baixo" disabled={navigationBusy} onClick={() => moveActiveCard('y', 3)}>↓</button>
                 <button type="button" aria-label="Mover cartão para a esquerda" disabled={navigationBusy} onClick={() => moveActiveCard('x', -3)}>←</button>
                 <button type="button" aria-label="Mover cartão para a direita" disabled={navigationBusy} onClick={() => moveActiveCard('x', 3)}>→</button>
+                <button type="button" className="notebook-card-delete button button-quiet" onClick={() => void deleteActive()} disabled={removingId === active.id || navigationBusy}>{removingId === active.id ? "Removendo…" : "Excluir cartão"}</button>
               </div>}
             </> : <button type="button" className="notebook-card-summary" aria-label={'Abrir cartão: ' + title} onClick={() => void openCard(card.id)} disabled={navigationBusy}>
               <strong>{title}</strong><span>{card.content || 'Abrir cartão para escrever.'}</span>

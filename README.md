@@ -13,17 +13,17 @@ A versão consolidada está implantada no servidor e o serviço está saudável.
 - Cadastro, login, administração de contas e papéis globais. Mestre/Jogador é independente em cada campanha.
 - Sistema por campanha; só D&D 2024 está habilitado. Outros sistemas ainda não têm regras/catálogos prontos.
 - Ficha com layout aprovado “Mesa de aventura”, navegação lateral, painel real da mesa ao vivo e atalhos móveis para Campanhas/Mesa. Design e atualização de acesso passaram por revisão especializada; teste manual ainda pendente.
-- Assistente de personagem do zero, inclusão de personagem existente e remoção de rascunho pelo jogador; o Mestre pode remover personagem da própria campanha.
-- Sessões, cronômetro, histórico, publicações de texto/imagem e rolagens animadas sincronizadas.
+- Assistente de personagem do zero, inclusão de personagem existente e remoções autorizadas. A campanha valida atributos mínimos em todos os métodos; PV levam CON em conta.
+- Sessões, cronômetro, histórico, publicações de texto/imagem com descrição obrigatória e rolagens animadas sincronizadas. Autores do histórico aparecem por nome e o contador ocioso começa em `00:00:00`.
 - Rolagens com cursor assinado e replay ordenado; as públicas são visíveis à mesa e as privadas somente ao Mestre. Segurança e replay passaram por revisão especializada.
-- Escolha de truques/magias por classe/origem, uso, espaços/recursos e descansos.
-- Caderno separado por personagem, em livro ou cards, com compartilhamento do caderno inteiro ou de páginas e revogação de acesso.
+- Escolha de truques/magias por classe/origem, uso, espaços/recursos, descanso e gerenciamento do preparo de acordo com as regras da classe.
+- Caderno separado por personagem, em livro ou cards, com compartilhar/revogar acesso, excluir cartões e cancelar leituras autenticadas ao sair da página.
 
 ### Dados de magia incompletos
 
 O fluxo de magia e descanso passou por revisão especializada e aguarda teste manual. O catálogo segue incompleto: em `data/dnd2024/spells.json`, `detailsStatus` é `draft` e 38 entradas têm `reviewNeeded`; não trate detalhes ou cobertura como auditoria completa dos livros.
 
-Limitações conhecidas: o identificador da escolha genérica de ferramenta de antecedente não é armazenado, então Habilidoso não pode validar aquela escolha exata. O PDF do Manual dos Monstros é composto por imagens e ainda não foi auditado; não há catálogo de monstros revisado. Só D&D 2024 está habilitado.
+Pendências do QA: controles manuais de PV atuais/temporários, testes contra a morte e condições; pausa de sessão; remoção de participantes; exclusão de cenas compartilhadas. Limitações conhecidas: o identificador da escolha genérica de ferramenta de antecedente não é armazenado, então Habilidoso não pode validar aquela escolha exata. O PDF do Manual dos Monstros é composto por imagens e ainda não foi auditado; não há catálogo de monstros revisado. Só D&D 2024 está habilitado.
 
 Consulte o [escopo do MVP](docs/mvp-scope.md), o [roteiro manual](docs/manual-test-checklist.md), o [roadmap](ROADMAP.md) e o [roadmap visual](https://jonfrancis.github.io/RPJOAO/).
 
@@ -58,6 +58,6 @@ Não publique PDFs, senhas, uploads, banco de dados, `.env` ou dados sem licenç
 
 ## Desenvolvimento e licença
 
-Stack: Node.js 22, Express, PostgreSQL, React, TypeScript e Vite. Use `docker compose logs -f api` para logs. Leia [docs/release-process.md](docs/release-process.md) antes de publicar; cada estado estável de `main` deve ter tag e GitHub Release.
+Stack: Node.js 22, Express, PostgreSQL, React, TypeScript e Vite. Os testes da API podem ser executados com `npm test` na pasta `api`. Use `docker compose logs -f api` para logs. Leia [docs/release-process.md](docs/release-process.md) antes de publicar; cada estado estável de `main` deve ter tag e GitHub Release.
 
 O código é distribuído sob [MIT](LICENSE). Conteúdo de regras, imagens, dados locais e dependências mantêm suas licenças próprias.
