@@ -105,9 +105,16 @@ export interface CharacterSheet {
   initiative: number | null; speed: number | null; proficiencyBonus: number;
   equipment: EquipmentEntry[]; spellNotes: string; features?: SheetFeature[];
 }
+export type ConditionId =
+  | 'blinded' | 'charmed' | 'deafened' | 'frightened' | 'grappled' | 'incapacitated'
+  | 'invisible' | 'paralyzed' | 'petrified' | 'poisoned' | 'prone' | 'restrained'
+  | 'stunned' | 'unconscious';
 export interface CharacterPlayState {
   hitPoints: { current: number; maximum: number; temporary: number };
   exhaustion: number;
+  deathSaves: { successes: number; failures: number };
+  deathSaveRollIds: string[];
+  conditions: ConditionId[];
   hitDice: Record<string, { die: number; total: number; spent: number }>;
   slots: { normal: Record<string, { max: number; expended: number }>; pact: { level: number; max: number; expended: number } | null };
   uses: Record<string, { max: number; expended: number }>;

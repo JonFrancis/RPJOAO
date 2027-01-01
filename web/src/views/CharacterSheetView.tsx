@@ -3,9 +3,16 @@ import { ApiError, apiRequest, jsonBody } from '../lib/api';
 import { PlayerLiveTablePanel } from './PlayerLiveTablePanel';
 import './SpellFlow.css';
 import { sentenceCasePtBr, translateEquipmentChoicePtBr } from '../lib/format';
-import type { AbilityKey, ArmorClassBreakdown, CampaignDetail, CampaignRoll, CharacterDetail, EquipmentEntry, RuleOption, RuleResource, RulesOptions, SessionClock, SpellCatalog, SpellChoices, SpellOption, StatEntry, User } from '../lib/types';
+import type { AbilityKey, ArmorClassBreakdown, CampaignDetail, CampaignRoll, CharacterDetail, CharacterPlayState, ConditionId, EquipmentEntry, RuleOption, RuleResource, RulesOptions, SessionClock, SpellCatalog, SpellChoices, SpellOption, StatEntry, User } from '../lib/types';
+
 
 type SheetTab = 'summary' | 'skills' | 'combat' | 'spells' | 'equipment';
+type CombatStatePatch = {
+  hitPoints?: Partial<CharacterPlayState['hitPoints']>;
+  deathSaves?: CharacterPlayState['deathSaves'];
+  exhaustion?: number;
+  conditions?: CharacterPlayState['conditions'];
+};
 interface Props {
   characterId: string;
   tab: SheetTab;
@@ -23,6 +30,13 @@ const tabs: Array<{ id: SheetTab; label: string }> = [
   { id: 'combat', label: 'Combate' }, { id: 'spells', label: 'Magias' },
   { id: 'equipment', label: 'Equipamento' },
 ];
+const conditionLabels: Record<ConditionId, string> = {
+  blinded: 'Cego', charmed: 'Enfeitiçado', deafened: 'Surdo', frightened: 'Amedrontado',
+  grappled: 'Agarrado', incapacitated: 'Incapacitado', invisible: 'Invisível',
+  paralyzed: 'Paralisado', petrified: 'Petrificado', poisoned: 'Envenenado',
+  prone: 'Caído', restrained: 'Contido', stunned: 'Atordoado', unconscious: 'Inconsciente',
+};
+const conditionIds = Object.keys(conditionLabels) as ConditionId[];
 const abilityLabels: Record<AbilityKey, string> = {
   STR: 'Força', DEX: 'Destreza', CON: 'Constituição',
   INT: 'Inteligência', WIS: 'Sabedoria', CHA: 'Carisma',
@@ -268,6 +282,12 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
   const [manualAcDraft, setManualAcDraft] = useState('');
   const [acSaving, setAcSaving] = useState(false);
   const [acError, setAcError] = useState('');
+  const [currentHpDraft, setCurrentHpDraft] = useState('');
+  const [temporaryHpDraft, setTemporaryHpDraft] = useState('');
+  const [exhaustionDraft, setExhaustionDraft] = useState('0');
+  const [combatStateSaving, setCombatStateSaving] = useState(false);
+  const [combatStateError, setCombatStateError] = useState('');
+  const [combatStateMessage, setCombatStateMessage] = useState('');
   const [rollMessage, setRollMessage] = useState('');
   const [rollMessageError, setRollMessageError] = useState(false);
   const [rolling, setRolling] = useState(false);
@@ -315,6 +335,13 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
       if (detailSequence === characterDetailSequence.current) characterDetailSequence.current += 1;
     };
   }, [characterId]);
+
+  useEffect(() => {
+    if (!detail) return;
+    setCurrentHpDraft(String(detail.playState?.hitPoints.current ?? detail.sheet.hitPoints.current ?? 0));
+    setTemporaryHpDraft(String(detail.playState?.hitPoints.temporary ?? detail.sheet.hitPoints.temporary ?? 0));
+    setExhaustionDraft(String(detail.playState?.exhaustion ?? 0));
+  }, [detail?.character.id, detail?.playState?.hitPoints.current, detail?.playState?.hitPoints.temporary, detail?.playState?.exhaustion]);
 
   async function refreshCampaignAccess(): Promise<CampaignDetail | null> {
     const currentDetail = detail;
@@ -478,6 +505,89 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
       if (detailSequence === characterDetailSequence.current && cause instanceof ApiError && (cause.status === 403 || cause.status === 404)) clearCharacterAccess();
       throw cause;
     }
+  }
+
+  async function saveCombatState(patch: CombatStatePatch, message: string) {
+    if (!detail || !mayManageCharacter || combatStateSaving) return;
+    setCombatStateSaving(true); setCombatStateError(''); setCombatStateMessage('');
+    try {
+      await apiRequest<{ playState: CharacterPlayState }>('/characters/' + characterId + '/combat-state', {
+        method: 'PATCH', body: jsonBody(patch),
+      });
+      await refreshDetail();
+      setCombatStateMessage(message);
+    } catch (cause) {
+      if (cause instanceof ApiError && (cause.status === 403 || cause.status === 404)) clearCharacterAccess();
+      else setCombatStateError(cause instanceof Error ? cause.message : 'Não foi possível atualizar o estado de combate.');
+    } finally { setCombatStateSaving(false); }
+  }
+
+  function saveCombatVitals(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const current = Number(currentHpDraft);
+    const temporary = Number(temporaryHpDraft);
+    const exhaustion = Number(exhaustionDraft);
+    if ([currentHpDraft, temporaryHpDraft, exhaustionDraft].some((value) => value.trim() === '')
+      || !Number.isInteger(current) || current < 0 || current > healthMaximum
+      || !Number.isInteger(temporary) || temporary < 0 || temporary > 10000
+      || !Number.isInteger(exhaustion) || exhaustion < 0 || exhaustion > 6) {
+      setCombatStateError('Confira os PV atuais, PV temporários e o nível de exaustão.');
+      return;
+    }
+    void saveCombatState({ hitPoints: { current, temporary }, exhaustion }, 'PV e exaustão atualizados.');
+  }
+
+  function toggleCondition(condition: ConditionId, checked: boolean) {
+    const next = new Set(playState?.conditions ?? []);
+    if (checked) next.add(condition);
+    else next.delete(condition);
+    void saveCombatState({ conditions: [...next] }, 'Condições atualizadas.');
+  }
+
+  function changeDeathSave(field: 'successes' | 'failures', amount: number) {
+    const current = playState?.deathSaves ?? { successes: 0, failures: 0 };
+    const next = { ...current, [field]: Math.min(3, Math.max(0, current[field] + amount)) };
+    void saveCombatState({ deathSaves: next }, 'Testes contra a morte atualizados.');
+  }
+
+  async function rollDeathSave() {
+    if (!detail || !mayManageCharacter || healthCurrent !== 0 || rolling || combatStateSaving) return;
+    const current = playState?.deathSaves ?? { successes: 0, failures: 0 };
+    if (current.successes >= 3 || current.failures >= 3) return;
+    setRolling(true); setRollMessage(''); setRollMessageError(false);
+    setCombatStateError(''); setCombatStateMessage('');
+    try {
+      const result = await apiRequest<{ roll: CampaignRoll }>('/campaigns/' + character.campaignId + '/rolls', {
+        method: 'POST',
+        body: jsonBody({ expression: '1d20', reason: 'Teste contra a morte', visibility: 'public', characterId: character.id, mode: 'normal' }),
+      });
+      const natural = result.roll.dice.results[0];
+      if (!Number.isInteger(natural) || natural < 1 || natural > 20) throw new Error('A rolagem retornou um resultado inválido.');
+      const recorded = await apiRequest<{
+        playState: CharacterPlayState; outcome: string; duplicate: boolean; clearedUnconscious: boolean;
+      }>('/characters/' + characterId + '/death-saves', {
+        method: 'POST', body: jsonBody({ rollId: result.roll.id }),
+      });
+      await refreshDetail();
+      const outcomeLabels: Record<string, string> = {
+        'critical-success': '20 natural: recuperou 1 PV.',
+        'critical-failure': '1 natural: duas falhas.',
+        stabilized: 'Sucesso: personagem estabilizado.',
+        dead: 'Falha: personagem morreu.',
+        success: 'Sucesso.',
+        failure: 'Falha.',
+        'already-recorded': 'Essa rolagem já tinha sido registrada.',
+      };
+      const outcome = (recorded.duplicate ? outcomeLabels['already-recorded'] : outcomeLabels[recorded.outcome] ?? 'Resultado registrado.')
+        + (recorded.clearedUnconscious ? ' A condição Inconsciente foi removida.' : '');
+      setRollMessage('Teste contra a morte: ' + natural + ' · ' + result.roll.expression + '. ' + outcome);
+    } catch (cause) {
+      if (cause instanceof ApiError && (cause.status === 403 || cause.status === 404)) clearCharacterAccess();
+      else {
+        setRollMessage(cause instanceof Error ? cause.message : 'Não foi possível registrar o teste contra a morte.');
+        setRollMessageError(true);
+      }
+    } finally { setRolling(false); }
   }
 
   async function savePreparedSpells() {
@@ -702,6 +812,49 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
 
     {tab === 'combat' && <div className="sheet-content-grid">
       <section className="card"><p className="eyebrow">Combate</p><h2 className="serif">Valores de combate</h2><div className="combat-resource-grid"><Vital label="PV temporários" value={displayNumber(sheet.hitPoints.temporary)} /><Vital label="Bônus de proficiência" value={signed(sheet.proficiencyBonus)} /></div><div className="calculation-note"><strong>Origem da CA</strong><p>{armorClassExplanation(sheet.armorClassBreakdown, sheet.abilityModifiers, sheet.armorClass)}</p><strong>Origem dos PV máximos</strong><p>Dado de vida d{classRule?.hitDie ?? '?'} e modificador de Constituição {signed(sheet.abilityModifiers.CON)} por nível, além de bônus registrados. PV atuais e temporários ficam sob controle do jogador.</p></div><form className="ac-override" onSubmit={(event) => { event.preventDefault(); void saveManualArmorClass(manualAcDraft); }}><label className="field"><span>CA manual (opcional)</span><input type="number" min="1" max="50" value={manualAcDraft} onChange={(event) => setManualAcDraft(event.target.value)} placeholder="Usar valor calculado" /></label><div className="action-group"><button className="button button-primary" type="submit" disabled={acSaving}>{acSaving ? 'Salvando…' : 'Salvar CA manual'}</button><button className="button button-secondary" type="button" onClick={() => { setManualAcDraft(''); void saveManualArmorClass(''); }} disabled={acSaving}>Usar cálculo automático</button></div>{acError && <p className="form-message is-error" role="alert">{acError}</p>}</form></section>
+      <section className="card combat-state-card" aria-labelledby="combat-state-heading">
+        <p className="eyebrow">Estado atual</p><h2 id="combat-state-heading" className="serif">PV, morte e condições</h2>
+        <p className="field-hint">O dono da ficha e o mestre da campanha podem atualizar estes valores.</p>
+        <form className="combat-vitals-form" onSubmit={saveCombatVitals}>
+          <label className="field"><span>PV atuais</span><input aria-label="PV atuais" type="number" min="0" max={healthMaximum} step="1" value={currentHpDraft} onChange={(event) => setCurrentHpDraft(event.target.value)} disabled={!mayManageCharacter || combatStateSaving} /></label>
+          <label className="field"><span>PV temporários</span><input aria-label="PV temporários" type="number" min="0" max="10000" step="1" value={temporaryHpDraft} onChange={(event) => setTemporaryHpDraft(event.target.value)} disabled={!mayManageCharacter || combatStateSaving} /></label>
+          <label className="field"><span>Exaustão (0–6)</span><input aria-label="Exaustão" type="number" min="0" max="6" step="1" value={exhaustionDraft} onChange={(event) => setExhaustionDraft(event.target.value)} disabled={!mayManageCharacter || combatStateSaving} /></label>
+          <button className="button button-primary" type="submit" disabled={!mayManageCharacter || combatStateSaving}>{combatStateSaving ? 'Salvando…' : 'Salvar estado'}</button>
+        </form>
+        {combatStateError && <p className="form-message is-error" role="alert">{combatStateError}</p>}
+        {combatStateMessage && <p className="inline-alert is-success" role="status">{combatStateMessage}</p>}
+        <section className="death-save-panel" aria-labelledby="death-save-heading">
+          <div className="player-sheet__section-head"><h3 id="death-save-heading">Testes contra a morte</h3><small>{healthCurrent === 0 ? 'Personagem com 0 PV' : 'Disponível quando os PV chegarem a 0'}</small></div>
+          {healthCurrent === 0 ? <>
+            <button type="button" className="button button-primary" onClick={() => void rollDeathSave()} disabled={!mayManageCharacter || rolling || combatStateSaving || (playState?.deathSaves?.successes ?? 0) >= 3 || (playState?.deathSaves?.failures ?? 0) >= 3}>Rolar teste de morte</button>
+            <div className="death-save-tracks">
+              {(['successes', 'failures'] as const).map((field) => {
+                const count = playState?.deathSaves?.[field] ?? 0;
+                const label = field === 'successes' ? 'Sucessos' : 'Falhas';
+                return <div className="death-save-track" key={field}>
+                  <strong>{label} <span>{count}/3</span></strong>
+                  <div className="death-save-marks" aria-label={label + ': ' + count + ' de 3'}>{Array.from({ length: 3 }, (_, index) => <span key={index} className={index < count ? 'is-marked' : ''} />)}</div>
+                  <div className="action-group">
+                    <button type="button" className="button button-secondary" onClick={() => changeDeathSave(field, -1)} disabled={!mayManageCharacter || combatStateSaving || count === 0} aria-label={'Remover uma ' + (field === 'successes' ? 'marca de sucesso' : 'marca de falha')}>−</button>
+                    <button type="button" className="button button-secondary" onClick={() => changeDeathSave(field, 1)} disabled={!mayManageCharacter || combatStateSaving || count === 3 || playState?.deathSaves?.successes === 3 || playState?.deathSaves?.failures === 3} aria-label={'Adicionar uma ' + (field === 'successes' ? 'marca de sucesso' : 'marca de falha')}>+</button>
+                  </div>
+                </div>;
+              })}
+            </div>
+            <p className="field-hint">{(playState?.deathSaves?.successes ?? 0) >= 3 ? 'Três sucessos: personagem estabilizado.' : (playState?.deathSaves?.failures ?? 0) >= 3 ? 'Três falhas: personagem morreu.' : 'Marque os sucessos e as falhas após cada teste de morte.'}</p>
+            <button type="button" className="button button-quiet" onClick={() => void saveCombatState({ deathSaves: { successes: 0, failures: 0 } }, 'Marcadores de morte zerados.')} disabled={!mayManageCharacter || combatStateSaving || (!playState?.deathSaves?.successes && !playState?.deathSaves?.failures)}>Zerar marcadores</button>
+          </> : <p className="field-hint">Os marcadores de morte são reiniciados quando os PV mudam de 0 para outro valor.</p>}
+        </section>
+        <section className="condition-panel" aria-labelledby="conditions-heading">
+          <div className="player-sheet__section-head"><h3 id="conditions-heading">Condições</h3><small>{playState?.conditions?.length ?? 0} ativas</small></div>
+          <div className="condition-grid">
+            {conditionIds.map((condition) => <label className="condition-option" key={condition}>
+              <input type="checkbox" checked={playState?.conditions?.includes(condition) ?? false} onChange={(event) => toggleCondition(condition, event.target.checked)} disabled={!mayManageCharacter || combatStateSaving} />
+              <span>{conditionLabels[condition]}</span>
+            </label>)}
+          </div>
+        </section>
+      </section>
     </div>}
 
     {tab === 'spells' && <div className="spell-sheet-flow">

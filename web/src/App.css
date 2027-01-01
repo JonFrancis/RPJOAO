@@ -872,7 +872,29 @@ p { margin-bottom: .65rem; }
 
 .player-sheet .combat-resource-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; margin: .7rem 0; }
 .player-sheet .combat-resource-grid .vital-box { min-height: 4rem; padding: .55rem .65rem; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--surface-1); }
-@media (max-width: 640px) { .player-sheet .combat-resource-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+.player-sheet .combat-vitals-form { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .6rem; align-items: end; margin: .8rem 0 0; }
+.player-sheet .combat-vitals-form > button { min-height: 2.7rem; }
+.player-sheet .death-save-panel,.player-sheet .condition-panel { margin-top: 1rem; padding-top: .85rem; border-top: 1px solid var(--border-subtle); }
+.player-sheet .death-save-panel h3,.player-sheet .condition-panel h3 { margin: 0; font: 700 1.05rem/1.25 Georgia,serif; }
+.player-sheet .death-save-tracks { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .8rem; }
+.player-sheet .death-save-track { display: grid; gap: .4rem; padding: .7rem; border: 1px solid var(--border-subtle); border-radius: 9px; background: var(--surface-1); }
+.player-sheet .death-save-track > strong { display: flex; justify-content: space-between; font-size: .83rem; }
+.player-sheet .death-save-track > strong span { color: var(--text-muted); }
+.player-sheet .death-save-marks { display: flex; gap: .45rem; }
+.player-sheet .death-save-marks > span { width: 1.1rem; height: 1.1rem; border: 1px solid var(--border-subtle); border-radius: 50%; background: transparent; }
+.player-sheet .death-save-marks > span.is-marked { border-color: var(--accent); background: var(--accent); }
+.player-sheet .death-save-track .action-group { justify-content: flex-end; }
+.player-sheet .death-save-track .button { min-width: 2.2rem; padding: .3rem .55rem; }
+.player-sheet .condition-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .35rem .55rem; }
+.player-sheet .condition-option { display: flex; align-items: center; gap: .45rem; min-width: 0; padding: .42rem .1rem; color: var(--text-muted); font-size: .82rem; cursor: pointer; }
+.player-sheet .condition-option input { accent-color: var(--accent); width: 1rem; height: 1rem; flex: 0 0 auto; }
+.player-sheet .condition-option:has(input:checked) { color: var(--text); font-weight: 700; }
+@media (max-width: 640px) {
+  .player-sheet .combat-vitals-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .player-sheet .combat-vitals-form > button { grid-column: 1 / -1; }
+  .player-sheet .death-save-tracks { grid-template-columns: 1fr; }
+  .player-sheet .condition-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
 
 
 .player-sheet__mobile-actions { display: none; }
