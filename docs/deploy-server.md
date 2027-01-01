@@ -65,4 +65,6 @@ A recuperação completa exige arquivos do mesmo conjunto: dump do banco, upload
 
 ## Fora deste fluxo
 
-Publicar o RPJOAO para amigos requer uma etapa separada de exposição. Nenhuma rota pública foi configurada. Antes de ativar uma, é preciso revisar o túnel escolhido, os limites de login, APP_ORIGIN, cookies Secure e o fluxo SSE com navegadores fora do tailnet.
+Publicar o RPJOAO para amigos requer uma etapa separada de exposição. Nenhuma rota pública foi configurada. Siga todos os gates listados em [public-access-plan.md](public-access-plan.md) antes de ativar o sidecar. A validação privada do deploy não substitui o teste de IP encaminhado, limites de login, origens/cookies seguros, SSE sem buffering, imagens e isolamento de rede fora do tailnet.
+
+O conjunto externo de backup contém banco, uploads e dados de regras, mas exclui `.env` e credenciais do Tailscale. Mantenha `SESSION_SECRET`, `POSTGRES_PASSWORD` e a credencial do sidecar num cofre externo controlado pelo proprietário. Na recuperação, restaure esses valores sem registrá-los no repositório; crie `.env` com permissão de leitura/escrita apenas do proprietário (`chmod 600 .env`) antes de iniciar a API. Se a credencial do sidecar tiver sido revogada ou perdida, emita uma nova no painel Tailscale em vez de copiar segredos para o conjunto de backup.
