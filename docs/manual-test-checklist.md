@@ -1,6 +1,6 @@
 # RPJOAO — roteiro manual do MVP
 
-A release v0.2.7 passou pela revisão especializada e pelos testes automatizados. Estes passos são a validação manual do usuário e ainda não foram executados. Confirme que a instância privada está na release v0.2.7 antes de testar.
+A candidata v0.2.7 passou pela revisão especializada e pelos testes automatizados. Estes passos são a validação manual do usuário e ainda não foram executados. Depois que o deploy ocorrer, confirme que a instância privada está na v0.2.7 antes de testar.
 
 ## Contas, cargos e sistema
 
@@ -33,6 +33,7 @@ A release v0.2.7 passou pela revisão especializada e pelos testes automatizados
 - [ ] Alterne temas claro/médio/escuro; confirme cabeçalho, conta e preferência persistida.
 - [ ] Confirme que não há conteúdo demonstrativo na mesa ao vivo.
 - [ ] No quadro de cards, arraste e use as setas para mover cartões; confirme que não se sobrepõem, permanecem dentro do quadro e mantêm posição após atualizar em desktop e celular.
+
 
 ## Sessão e dados compartilhados
 
@@ -69,6 +70,20 @@ A release v0.2.7 passou pela revisão especializada e pelos testes automatizados
 - [ ] Compartilhe uma página, confirme leitura pelo destinatário e revogue.
 - [ ] Compartilhe o caderno inteiro, revogue e confirme que outra ficha não herda o acesso.
 - [ ] Confirme que notas continuam separadas do resumo da campanha.
+- [ ] Em um celular estreito (aprox. 350 px), crie nove cards, mova o quarto para a posição do nono e atualize; confirme que cada card permanece visível, sem sobreposição, no lugar salvo.
+
+## Acesso público para os amigos
+
+Todos estes passos continuam pendentes. O servidor segue privado; nenhum Funnel foi ativado.
+
+- [ ] Antes de qualquer deploy, criar o backup local da release e copiá-lo para fora do Ubuntu; validar todos os arquivos com `SHA256SUMS`. Se o Google Drive continuar sem autenticação, escolher outro destino externo. Não iniciar o deploy sem essa segunda cópia verificada.
+- [ ] Preparar no Tailscale a tag `tag:rpjoao-public`, restringir seus administradores, permitir Funnel somente para essa tag, habilitar MagicDNS/HTTPS e guardar a chave do sidecar no servidor em arquivo restrito.
+- [ ] Aplicar a release pelo script de deploy e validar primeiro a URL privada: health, login, campanhas, ficha, anotações, magias, imagens e eventos SSE.
+- [ ] Com Funnel desligado, iniciar somente sidecar e relay; verificar peer `172.24.0.3`, rota privada Serve, relay em `127.0.0.1:18080` e ausência de acesso do sidecar ao banco.
+- [ ] Trocar o PIN administrativo pela tela Conta antes de expor o site.
+- [ ] Em teste temporário, verificar de redes externas registro/login, limites por conta e IP, associação às campanhas, rolagens SSE/reconexão, imagens e isolamento. Confirmar que só RPJOAO responde publicamente.
+- [ ] Se algum teste falhar, desligar Funnel dentro do sidecar, confirmar externamente que RPJOAO não responde e depois parar relay e sidecar.
+- [ ] Só após todos os testes passarem, publicar o endereço em `docs/public-links.json` e compartilhar com os amigos. O arquivo está no repositório público.
 
 ## Casos mecânicos aprovados para validação manual
 

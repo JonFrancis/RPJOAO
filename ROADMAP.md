@@ -1,6 +1,6 @@
 # Roadmap RPJOAO
 
-O [roadmap visual](https://jonfrancis.github.io/RPJOAO/) apresenta o quadro de [docs/roadmap.json](docs/roadmap.json). A página atualiza após publicar o JSON no GitHub Pages. A release v0.2.7 reúne as correções revisadas; a instância continua privada na versão anterior até existir um backup verificado fora do servidor.
+O [roadmap visual](https://jonfrancis.github.io/RPJOAO/) apresenta o quadro de [docs/roadmap.json](docs/roadmap.json). A página atualiza após publicar o JSON no GitHub Pages. A candidata v0.2.7 está integrada, testada e revisada; a instância ao vivo segue privada na v0.2.6 porque ainda falta validar um backup externo.
 
 ## Estados
 
@@ -20,11 +20,11 @@ O [roadmap visual](https://jonfrancis.github.io/RPJOAO/) apresenta o quadro de [
 - Sessão, pausa/retomada, cronômetro, histórico, remoção de participantes, texto/imagem com descrição e exclusão de cenas compartilhadas. Rolagens públicas sincronizadas e rolagens privadas restritas ao Mestre.
 - Combate com PV atuais e temporários, condições, exaustão, testes contra a morte, estabilização e proteção para estado morto.
 - Magias por classe/origem, uso, espaços/recursos e descansos passaram por revisão especializada. O catálogo segue incompleto: `detailsStatus: draft`, com 38 entradas `reviewNeeded`.
-- Caderno por personagem em modos livro/cards, compartilhamento por caderno ou página, revogação e exclusão de cartões. Arrasto e setas reorganizam a grade cheia; swaps são atômicos e passaram pela revisão independente.
+- Caderno por personagem em modos livro/cards, painel de compartilhamento em drawer, compartilhamento por caderno ou página, revogação e exclusão de cartões. Arrasto e setas reorganizam a grade; swaps são atômicos e a sequência de oito cartões → nono cartão e troca posterior passou pela revisão independente em 350 px.
 - Limitações de dados: escolha genérica de ferramenta não persiste o ID para Habilidoso; o PDF do Manual dos Monstros é image-only e não foi auditado. Só D&D 2024 está habilitado.
 - README, escopo, roteiro manual, procedimento de deploy e plano de acesso público estão documentados.
 
-Os juízes de API, mecânica, sessão e deploy revisaram as mudanças. Os testes automatizados da API passaram; a verificação final de cartões e a validação manual na instância ainda estão pendentes. O deploy privado espera uma cópia de backup verificada fora do servidor. Siga o [checklist de validação manual](docs/manual-test-checklist.md) após a atualização.
+Os juízes de API, mecânica, sessão, caderno e infraestrutura pública aprovaram esta rodada. A API passou 53/53 testes, a web 30/30, TypeScript e build Vite passaram; Compose foi validado nos perfis normal e público, e a imagem candidata foi construída sem iniciar serviço. O lint terminou sem erros, com 28 avisos React já conhecidos. A revisão interna está concluída; o teste manual do usuário continua pendente porque a instância ao vivo ainda está na v0.2.6. O deploy privado aguarda uma cópia de backup verificada fora do servidor. Siga o [checklist de validação manual](docs/manual-test-checklist.md) após a atualização.
 
 ## Depois do MVP
 
@@ -34,6 +34,6 @@ Os juízes de API, mecânica, sessão e deploy revisaram as mudanças. Os testes
 4. Catálogo de monstros, encontros, NPCs e ferramentas ampliadas do Mestre.
 5. Notificações, exportação e backups com recuperação.
 
-O acesso público gratuito usa um nó Tailscale Funnel isolado no plano preparado em [docs/public-access-plan.md](docs/public-access-plan.md). Ele continua bloqueado até o backup externo verificado, a troca do PIN administrativo e a validação privada.
+O plano escolhido usa um nó Tailscale Funnel gratuito e isolado; os amigos abrem o link no navegador sem instalar Tailscale. O recurso está em beta e tem limites de largura de banda. Nenhuma rota pública foi ativada. A ativação continua bloqueada até o backup externo verificado, a política/tag e chave do sidecar, o deploy e teste privados, a troca do PIN administrativo e os testes externos. O link só entra no repositório público depois que esses gates passarem; veja [docs/public-access-plan.md](docs/public-access-plan.md).
 
 Mantenha [docs/roadmap.json](docs/roadmap.json) alinhado. A página visual muda depois que o JSON atualizado for publicado.

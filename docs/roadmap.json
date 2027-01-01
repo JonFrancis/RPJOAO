@@ -1,6 +1,6 @@
 {
   "project": "RPJOAO",
-  "updatedAt": "2027-01-01T20:03:28Z",
+  "updatedAt": "2027-01-01T22:20:03Z",
   "updateIntervalSeconds": 10,
   "items": [
     {
@@ -30,14 +30,14 @@
     {
       "id": "R-003",
       "title": "Design A — Mesa de aventura",
-      "description": "HTMLs aprovados portados fielmente para login/cadastro, dashboard e ficha. As interferências globais nas abas de login e no wrapper do dashboard foram corrigidas; a tela de campanha volta a usar o split aprovado. Segredos de sessão e banco rotacionados após uma saída auxiliar insegura. Revisão visual após recarga ainda pendente.",
+      "description": "HTMLs aprovados portados para login/cadastro, dashboard e ficha. O shell preserva a escala tipográfica, cabeçalho, temas, papéis e ações reais; a candidata v0.2.7 contém os ajustes aprovados. A instância ao vivo ainda não foi atualizada.",
       "status": "user_review",
       "category": "Interface",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Antigravity na conversa original e juiz crítico confirmaram o defeito da captura e aprovaram o reset do wrapper. Build, CSS compilado e serviço passaram; captura pós-recarga ainda pendente.",
-      "next": "Recarregar com Ctrl+F5, entrar novamente após a rotação de sessão e revisar dashboard em desktop e celular.",
-      "updatedAt": "2026-12-31T04:24:29Z"
+      "reviewBy": "Fidelidade do port foi aprovada pelos juízes de design e código; teste visual/manual após o deploy privado ainda falta.",
+      "next": "Depois do deploy privado, validar login, dashboard, campanha e ficha em desktop e celular.",
+      "updatedAt": "2027-01-01T22:20:03Z"
     },
     {
       "id": "R-004",
@@ -66,14 +66,14 @@
     {
       "id": "R-006",
       "title": "Caderno por personagem",
-      "description": "Modos livro/cards, compartilhamento por personagem, revogação, exclusão de cartões e reordenação por arrasto/setas com swaps atômicos.",
+      "description": "Caderno por personagem em modos livro/cards, drawer de compartilhamento, compartilhamento de caderno ou página, revogação, exclusão de cartões e reordenação atômica. Reflow arredondado evita sobreposição ao criar o nono card em 350 px e mantém uma troca posterior visível.",
       "status": "user_review",
       "category": "Personagens",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Juiz de fluxo/permissões aprovou; juiz independente aprovou a reordenação atômica e os estados de falha.",
-      "next": "Testar salvar, excluir cartão, compartilhar/revogar e reordenar após o deploy privado.",
-      "updatedAt": "2027-01-01T20:03:28Z"
+      "reviewBy": "Juiz independente aprovou CAS, autoria e permissões, exclusão/reflow e caso mobile 8→9 seguido de troca em 350 px; API 18/18 e layout 21/21 passaram.",
+      "next": "Após o deploy privado, testar livro/cards, criar o nono card em celular, mover, atualizar, compartilhar e revogar.",
+      "updatedAt": "2027-01-01T22:20:03Z"
     },
     {
       "id": "R-007",
@@ -162,14 +162,14 @@
     {
       "id": "R-014",
       "title": "Documentação do MVP",
-      "description": "README, escopo, checklist, deploy seguro e plano de acesso público alinhados à release v0.2.7 e às pendências reais.",
+      "description": "README, escopo, checklist, deploy seguro e plano de acesso público alinhados à candidata v0.2.7 e às dependências reais.",
       "status": "user_review",
       "category": "Projeto",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Documentação atualizada; revisão do usuário e execução do checklist manual seguem pendentes.",
-      "next": "Conferir o plano de backup/deploy e percorrer o checklist depois que a instância for atualizada.",
-      "updatedAt": "2027-01-01T20:03:28Z"
+      "reviewBy": "Roadmap e runbook atualizados; revisão interna aprovada. Testes manuais e backup externo seguem pendentes.",
+      "next": "Reautenticar Google Drive ou escolher destino externo; validar backup e seguir o checklist depois do deploy privado.",
+      "updatedAt": "2027-01-01T22:20:03Z"
     },
     {
       "id": "R-015",
@@ -186,14 +186,14 @@
     {
       "id": "R-016",
       "title": "Acesso público gratuito para os amigos",
-      "description": "Plano recomendado: Tailscale Funnel gratuito em um nó isolado, sem instalar cliente nos computadores dos jogadores, sem porta no roteador e preservando as rotas privadas atuais.",
+      "description": "Plano recomendado: nó Tailscale Funnel isolado, gratuito, sem cliente instalado nos computadores dos jogadores e sem porta no roteador. O Funnel está em beta e tem limites de largura de banda.",
       "status": "blocked",
       "category": "Publicação",
       "phase": "MVP",
       "owner": "Codex",
-      "reviewBy": "Pesquisa de Quick Tunnel, ngrok Free e Funnel concluída; nenhum endpoint público foi ativado.",
-      "next": "Reautenticar o Drive, verificar a cópia externa, fazer o deploy privado, trocar o PIN e validar o Funnel isolado.",
-      "updatedAt": "2027-01-01T19:01:48Z"
+      "reviewBy": "Juiz independente aprovou Compose, perfil opt-in, isolamento do banco, segredo exclusivo do sidecar e comandos de emergência. Nenhuma rota pública foi ativada.",
+      "next": "Reautenticar o Drive ou escolher outro destino, verificar SHA256SUMS fora do servidor, preparar tag/policy/auth key, fazer deploy privado, trocar o PIN e passar os testes externos.",
+      "updatedAt": "2027-01-01T22:20:03Z"
     }
   ],
   "activity": [
@@ -261,8 +261,18 @@
       "at": "2027-01-01T20:03:28Z",
       "title": "Caderno e troca de PIN revisados",
       "detail": "Reordenação de cards com gravação atômica e troca autenticada de PIN com rotação de sessão foram aprovadas por juízes especializados; validação manual continua pendente."
+    },
+    {
+      "at": "2027-01-01T22:20:03Z",
+      "title": "Caderno mobile e integração v0.2.7 aprovados",
+      "detail": "Juiz aprovou o caso 8→9 cards em 350 px e troca posterior. Release integrada passou API 53/53, web 30/30, TypeScript, Vite, Compose e imagem candidata; lint sem erros, 28 avisos conhecidos."
+    },
+    {
+      "at": "2027-01-01T22:20:03Z",
+      "title": "Infraestrutura pública revisada sem ativação",
+      "detail": "Juiz aprovou perfil Tailscale Funnel opt-in, isolamento do banco, segredo só no sidecar e desligamento de emergência. A instância continua privada; falta backup externo e validação do deploy."
     }
   ],
   "runtimeStatus": "release_ready_deploy_blocked",
-  "runtimeNote": "A release v0.2.7 está revisada e pronta para deploy privado. A instância servida permanece na versão anterior até confirmar um backup fora do servidor."
+  "runtimeNote": "A candidata v0.2.7 foi aprovada internamente: API 53/53, web 30/30, TypeScript, Vite, Compose e build de imagem passaram; lint teve 0 erros e 28 avisos React. A instância ao vivo permanece privada em v0.2.6. O deploy e o Funnel seguem bloqueados até verificar uma cópia offsite; nenhuma rota pública foi ativada."
 }
