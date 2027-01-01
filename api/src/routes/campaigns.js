@@ -104,6 +104,7 @@ campaignsRouter.get('/:campaignId', asyncRoute(async (req, res) => {
     pool.query(characterQuery, characterParams),
     pool.query(
       `SELECT s.id, s.campaign_id AS "campaignId", s.started_at AS "startedAt", s.ended_at AS "endedAt",
+              s.paused_at AS "pausedAt", s.paused_seconds AS "pausedSeconds",
               CASE WHEN s.ended_at IS NULL THEN 'active' ELSE 'ended' END AS status,
               json_build_object('id', u.id, 'displayName', COALESCE(NULLIF(u.display_name, ''), u.username)) AS "createdBy"
          FROM campaign_sessions s
@@ -113,6 +114,7 @@ campaignsRouter.get('/:campaignId', asyncRoute(async (req, res) => {
     ),
     pool.query(
       `SELECT s.id, s.campaign_id AS "campaignId", s.started_at AS "startedAt", s.ended_at AS "endedAt",
+              s.paused_at AS "pausedAt", s.paused_seconds AS "pausedSeconds",
               CASE WHEN s.ended_at IS NULL THEN 'active' ELSE 'ended' END AS status,
               json_build_object('id', u.id, 'displayName', COALESCE(NULLIF(u.display_name, ''), u.username)) AS "createdBy"
          FROM campaign_sessions s

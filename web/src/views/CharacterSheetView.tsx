@@ -3,7 +3,7 @@ import { ApiError, apiRequest, jsonBody } from '../lib/api';
 import { PlayerLiveTablePanel } from './PlayerLiveTablePanel';
 import './SpellFlow.css';
 import { sentenceCasePtBr, translateEquipmentChoicePtBr } from '../lib/format';
-import type { AbilityKey, ArmorClassBreakdown, CampaignDetail, CampaignRoll, CharacterDetail, EquipmentEntry, RuleOption, RuleResource, RulesOptions, SpellCatalog, SpellChoices, SpellOption, StatEntry, User } from '../lib/types';
+import type { AbilityKey, ArmorClassBreakdown, CampaignDetail, CampaignRoll, CharacterDetail, EquipmentEntry, RuleOption, RuleResource, RulesOptions, SessionClock, SpellCatalog, SpellChoices, SpellOption, StatEntry, User } from '../lib/types';
 
 type SheetTab = 'summary' | 'skills' | 'combat' | 'spells' | 'equipment';
 interface Props {
@@ -15,7 +15,7 @@ interface Props {
   onContinueDraft: (manual?: boolean) => void;
   onOpenNotebook: () => void;
   onOpenSession: (campaignId: string) => void;
-  onActiveSessionChange: (startedAt: string | null) => void;
+  onActiveSessionChange: (session: SessionClock | null) => void;
 }
 
 const tabs: Array<{ id: SheetTab; label: string }> = [
@@ -240,7 +240,12 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
     const activeSession = campaignDetail?.currentSession
       ?? campaignDetail?.sessionHistory.find((item) => item.status.toLowerCase() === 'active')
       ?? null;
-    onActiveSessionChange(activeSession?.startedAt ?? null);
+    onActiveSessionChange(activeSession ? {
+      startedAt: activeSession.startedAt,
+      endedAt: activeSession.endedAt,
+      pausedAt: activeSession.pausedAt ?? null,
+      pausedSeconds: activeSession.pausedSeconds ?? 0,
+    } : null);
   }, [campaignDetail, onActiveSessionChange]);
   const campaignAccessSequence = useRef(0);
   const characterDetailSequence = useRef(0);

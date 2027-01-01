@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import './App.css';
 import { apiRequest, jsonBody } from './lib/api';
 import { formatElapsed } from './lib/format';
-import type { Theme, User } from './lib/types';
+import type { SessionClock, Theme, User } from './lib/types';
 import { AdminView } from './views/AdminView';
 import { AuthView } from './views/AuthView';
 import { CharacterSheetView } from './views/CharacterSheetView';
@@ -80,7 +80,7 @@ function App() {
   const [authReady, setAuthReady] = useState(false);
   const [bootstrapAvailable, setBootstrapAvailable] = useState(false);
   const [themeError, setThemeError] = useState('');
-  const [activeSessionStartedAt, setActiveSessionStartedAt] = useState<string | null>(null);
+  const [activeSessionClock, setActiveSessionClock] = useState<SessionClock | null>(null);
   const [topbarNow, setTopbarNow] = useState(Date.now);
   const routeRef = useRef(route);
   routeRef.current = route;
@@ -92,7 +92,7 @@ function App() {
   const registerNotebookNavigationGuard = useCallback((guard: NotebookNavigationGuard | null) => {
     notebookGuardRef.current = guard;
   }, []);
-  const reportActiveSessionStart = useCallback((startedAt: string | null) => setActiveSessionStartedAt(startedAt), []);
+  const reportActiveSessionClock = useCallback((clock: SessionClock | null) => setActiveSessionClock(clock), []);
 
   function serializeNavigation<T>(action: () => Promise<T>): Promise<T> {
     const operation = navigationQueueRef.current.then(() => action(), () => action());
@@ -102,14 +102,14 @@ function App() {
 
   useEffect(() => {
     if (route.page !== 'sheet') {
-      setActiveSessionStartedAt(null);
+      setActiveSessionClock(null);
       return;
     }
-    if (!activeSessionStartedAt) return;
+    if (!activeSessionClock) return;
     setTopbarNow(Date.now());
     const interval = window.setInterval(() => setTopbarNow(Date.now()), 1000);
     return () => window.clearInterval(interval);
-  }, [route.page, activeSessionStartedAt]);
+  }, [route.page, activeSessionClock]);
 
   useEffect(() => {
     const stateIndex = (state: unknown): number | null => {
@@ -345,7 +345,7 @@ function App() {
             <span className="crumb">{pageTitle(route)} · {user.displayName || user.username}</span>
           </div>
           <div className="topbar-right">
-            {route.page === 'sheet' && activeSessionStartedAt && <span className="live-pill" aria-live="off"><span className="live-dot" aria-hidden="true" /><span className="live-label-text">Sessão ativa · </span><span className="num">{formatElapsed(activeSessionStartedAt, null, topbarNow)}</span></span>}
+            {route.page === 'sheet' && activeSessionClock && <span className="live-pill" aria-live="off" aria-label={(activeSessionClock.pausedAt ? 'Sessão pausada · ' : 'Sessão ativa · ') + formatElapsed(activeSessionClock.startedAt, null, topbarNow, activeSessionClock.pausedAt, activeSessionClock.pausedSeconds)}><span className="live-dot" aria-hidden="true" /><span className="live-label-text">{activeSessionClock.pausedAt ? 'Sessão pausada · ' : 'Sessão ativa · '}</span><span className="num">{formatElapsed(activeSessionClock.startedAt, null, topbarNow, activeSessionClock.pausedAt, activeSessionClock.pausedSeconds)}</span></span>}
             <span className="status-pill topbar-role" title={user.role === 'ADMIN' ? 'Administrador' : user.role === 'GM' ? 'Mestre habilitado' : 'Jogador'}><span className="status-dot" /><span>{user.role === 'ADMIN' ? 'Administrador' : user.role === 'GM' ? 'Mestre habilitado' : 'Jogador'}</span></span>
             <div className="theme-switcher themes header-theme-switcher" role="group" aria-label="Tema de iluminação">
               {themeChoices.map((choice) => <button type="button" className="theme-btn theme-btn--icon" key={choice.id} aria-label={`Tema ${choice.label}`} title={choice.label} aria-pressed={theme === choice.id} onClick={() => void changeTheme(choice.id)}><span aria-hidden="true">{choice.icon}</span></button>)}
@@ -358,7 +358,7 @@ function App() {
         {route.page === 'dashboard' && <DashboardView user={user} onOpenSharedNotebook={(entry) => navigate({ page: 'notebook', characterId: entry.characterId, noteId: entry.noteId ?? undefined, from: 'dashboard' })} onOpenCharacter={(character) => navigate(character.completed ? { page: 'sheet', characterId: character.id, tab: 'summary' } : { page: 'create', campaignId: character.campaignId, characterId: character.id })} onCreateCharacter={(campaignId) => navigate({ page: 'create', campaignId })} onAddExistingCharacter={() => navigate({ page: 'create', manual: true })} onOpenSession={(campaignId) => navigate({ page: 'session', campaignId })} />}
         {route.page === 'session' && <SessionView campaignId={route.campaignId} user={user} onBack={() => navigate({ page: 'dashboard' })} onOpenCharacter={(character) => navigate(character.completed ? { page: 'sheet', characterId: character.id, tab: 'summary' } : { page: 'create', campaignId: character.campaignId, characterId: character.id })} />}
         {route.page === 'create' && <CharacterWizard campaignId={route.campaignId} characterId={route.characterId} manual={route.manual} onCancel={() => navigate({ page: 'dashboard' })} onDone={(characterId) => navigate({ page: 'sheet', characterId, tab: 'summary' })} />}
-        {route.page === 'sheet' && <CharacterSheetView characterId={route.characterId} tab={route.tab} user={user} onTab={(tab) => navigate({ page: 'sheet', characterId: route.characterId, tab })} onBack={() => navigate({ page: 'dashboard' })} onOpenNotebook={() => navigate({ page: 'notebook', characterId: route.characterId, from: 'sheet' })} onOpenSession={(campaignId) => navigate({ page: 'session', campaignId })} onContinueDraft={(manual) => navigate({ page: 'create', characterId: route.characterId, manual })} onActiveSessionChange={reportActiveSessionStart} />}
+        {route.page === 'sheet' && <CharacterSheetView characterId={route.characterId} tab={route.tab} user={user} onTab={(tab) => navigate({ page: 'sheet', characterId: route.characterId, tab })} onBack={() => navigate({ page: 'dashboard' })} onOpenNotebook={() => navigate({ page: 'notebook', characterId: route.characterId, from: 'sheet' })} onOpenSession={(campaignId) => navigate({ page: 'session', campaignId })} onContinueDraft={(manual) => navigate({ page: 'create', characterId: route.characterId, manual })} onActiveSessionChange={reportActiveSessionClock} />}
         {route.page === 'notebook' && <CharacterNotebookView characterId={route.characterId} focusNoteId={route.noteId} onRegisterNavigationGuard={registerNotebookNavigationGuard} onBack={() => navigate(route.from === 'sheet' ? { page: 'sheet', characterId: route.characterId, tab: 'summary' } : { page: 'dashboard' })} />}
         {route.page === 'admin' && user.role === 'ADMIN' && <AdminView currentUserId={user.id} onBack={() => navigate({ page: 'dashboard' })} />}
       </>}

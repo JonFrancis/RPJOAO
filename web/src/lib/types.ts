@@ -125,8 +125,9 @@ export interface SessionEvent {
   id: string; sessionId: string; kind: 'note' | 'xp' | 'encounter'; text: string; amount?: number;
   createdBy: CreatorSummary; createdAt: string;
 }
-export interface SessionSummary {
-  id: string; campaignId: string; startedAt: string; endedAt: string | null; status: string;
+export interface SessionClock { startedAt: string; endedAt: string | null; pausedAt: string | null; pausedSeconds: number; }
+export interface SessionSummary extends SessionClock {
+  id: string; campaignId: string; status: string;
   createdBy: CreatorSummary; events: SessionEvent[];
 }
 export interface ShareSummary {
