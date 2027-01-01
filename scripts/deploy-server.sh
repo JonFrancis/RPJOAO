@@ -98,6 +98,20 @@ DIRTY_RUNTIME="$(git -C "$ROOT" status --porcelain --untracked-files=all -- Dock
 ENV_MODE="$(stat -c '%a' "$ROOT/.env")"
 ENV_MODE_BITS=$((8#$ENV_MODE))
 (( (ENV_MODE_BITS & 077) == 0 )) || fail ".env precisa ser legível somente pelo proprietário (por exemplo, modo 600)"
+if grep -Eq '^[[:space:]]*(export[[:space:]]+)?TS_AUTHKEY[[:space:]]*[:=]' "$ROOT/.env"; then
+  fail "TS_AUTHKEY deve ficar somente em /srv/storage/RPJOAO/secrets/funnel.env, nunca no .env da aplicação"
+fi
+FUNNEL_SECRET_DIR="/srv/storage/RPJOAO/secrets"
+FUNNEL_ENV_FILE="$FUNNEL_SECRET_DIR/funnel.env"
+if [[ -e "$FUNNEL_ENV_FILE" ]]; then
+  [[ -f "$FUNNEL_ENV_FILE" && ! -L "$FUNNEL_ENV_FILE" ]] || fail "funnel.env precisa ser um arquivo regular, não um link simbólico"
+  FUNNEL_DIR_MODE="$(stat -c '%a' "$FUNNEL_SECRET_DIR")"
+  FUNNEL_DIR_MODE_BITS=$((8#$FUNNEL_DIR_MODE))
+  (( (FUNNEL_DIR_MODE_BITS & 077) == 0 )) || fail "o diretório de segredos do Funnel precisa ser restrito ao proprietário (por exemplo, modo 700)"
+  FUNNEL_ENV_MODE="$(stat -c '%a' "$FUNNEL_ENV_FILE")"
+  FUNNEL_ENV_MODE_BITS=$((8#$FUNNEL_ENV_MODE))
+  (( (FUNNEL_ENV_MODE_BITS & 077) == 0 )) || fail "funnel.env precisa ser legível somente pelo proprietário (por exemplo, modo 600)"
+fi
 
 findmnt --mountpoint /srv/storage >/dev/null 2>&1 || fail "/srv/storage não está montado"
 STORAGE_SOURCE="$(findmnt -n -o SOURCE --mountpoint /srv/storage)"
@@ -136,6 +150,122 @@ for target in ("/app/uploads", "/app/data"):
 '
 )"; then
   fail "não foi possível validar os mounts efetivos do Docker Compose sem exibir .env"
+fi
+
+if ! "${COMPOSE[@]}" --profile public config --format json 2>/dev/null | python3 -c '
+import json
+import sys
+
+config = json.load(sys.stdin)
+services = config.get("services", {})
+networks = config.get("networks", {})
+api = services.get("api", {})
+db = services.get("db", {})
+funnel = services.get("rpjoao-funnel", {})
+relay = services.get("rpjoao-funnel-relay", {})
+edge = networks.get("edge", {})
+
+def reject():
+    raise SystemExit(10)
+
+def network_names(service):
+    value = service.get("networks", {})
+    return set(value) if isinstance(value, dict) else set(value or [])
+
+def environment_names(service):
+    value = service.get("environment", {})
+    if isinstance(value, dict):
+        return set(value)
+    if isinstance(value, list):
+        return {item.split("=", 1)[0].split(":", 1)[0] for item in value if isinstance(item, str)}
+    return set()
+
+for service_name, service in services.items():
+    if service_name != "rpjoao-funnel" and "TS_AUTHKEY" in environment_names(service):
+        reject()
+
+ipam = edge.get("ipam", {}).get("config", [])
+expected_subnet = any(item.get("subnet") == "172.24.0.0/29" for item in ipam if isinstance(item, dict))
+api_edge = api.get("networks", {}).get("edge", {})
+funnel_edge = funnel.get("networks", {}).get("edge", {})
+funnel_environment = funnel.get("environment", {})
+funnel_volumes = funnel.get("volumes", [])
+relay_command = relay.get("command", [])
+
+if edge.get("driver") != "bridge" or not expected_subnet:
+    reject()
+if network_names(api) != {"default", "edge"}:
+    reject()
+if api_edge.get("ipv4_address") != "172.24.0.2":
+    reject()
+if network_names(db) != {"default"}:
+    reject()
+if funnel.get("image") != "tailscale/tailscale:v1.106.4":
+    reject()
+if funnel_environment.get("TS_USERSPACE") != "true" or funnel_environment.get("TS_STATE_DIR") != "/var/lib/tailscale" or funnel_environment.get("TS_HOSTNAME") != "rpjoao-public":
+    reject()
+if not any(item.get("type") == "bind" and item.get("source") == "/srv/storage/RPJOAO/tailscale" and item.get("target") == "/var/lib/tailscale" for item in funnel_volumes if isinstance(item, dict)):
+    reject()
+if funnel.get("profiles") != ["public"] or network_names(funnel) != {"edge"}:
+    reject()
+if funnel_edge.get("ipv4_address") != "172.24.0.3" or funnel.get("ports"):
+    reject()
+if funnel.get("network_mode"):
+    reject()
+if relay.get("image") != "alpine/socat:1.8.1.3":
+    reject()
+if relay.get("profiles") != ["public"] or relay.get("network_mode") != "service:rpjoao-funnel":
+    reject()
+if relay.get("ports") or network_names(relay):
+    reject()
+if "TCP-LISTEN:18080,bind=127.0.0.1,reuseaddr,fork" not in relay_command or "TCP:172.24.0.2:3000" not in relay_command:
+    reject()
+' >/dev/null; then
+  fail "configuração de borda inválida: API precisa de default+edge estática, DB só de default, e Tailscale/relay precisam ficar opt-in sem portas publicadas"
+fi
+
+if ! "${COMPOSE[@]}" --profile public config --no-env-resolution --format json 2>/dev/null | python3 -c '
+import json
+import sys
+
+config = json.load(sys.stdin)
+services = config.get("services", {})
+funnel = services.get("rpjoao-funnel", {})
+secret_path = "/srv/storage/RPJOAO/secrets/funnel.env"
+
+def environment_names(service):
+    value = service.get("environment", {})
+    if isinstance(value, dict):
+        return set(value)
+    if isinstance(value, list):
+        return {item.split("=", 1)[0].split(":", 1)[0] for item in value if isinstance(item, str)}
+    return set()
+
+for service in services.values():
+    if "TS_AUTHKEY" in environment_names(service):
+        raise SystemExit(10)
+
+def env_entries(service):
+    return service.get("env_file", []) or []
+
+def env_paths(service):
+    paths = []
+    for entry in env_entries(service):
+        if isinstance(entry, str):
+            paths.append(entry)
+        elif isinstance(entry, dict):
+            paths.append(entry.get("path"))
+    return paths
+
+entries = env_entries(funnel)
+if len(entries) != 1 or not isinstance(entries[0], dict):
+    raise SystemExit(10)
+if entries[0].get("path") != secret_path or entries[0].get("required") is not False:
+    raise SystemExit(10)
+if any(secret_path in env_paths(service) for name, service in services.items() if name != "rpjoao-funnel"):
+    raise SystemExit(10)
+' >/dev/null; then
+  fail "funnel.env precisa ser opcional e exclusivo de rpjoao-funnel; TS_AUTHKEY só pode vir desse env_file, não de environment"
 fi
 
 if ! RUNTIME_MOUNTS="$(
