@@ -67,6 +67,11 @@ const noteCreateSchema = z.object({
     x: z.number().int().min(-10000).max(10000).nullable(),
     y: z.number().int().min(-10000).max(10000).nullable(),
   }).strict()).optional(),
+  reflowPositions: z.array(z.object({
+    id: z.string().uuid(),
+    x: z.number().int().min(-10000).max(10000),
+    y: z.number().int().min(-10000).max(10000),
+  }).strict()).optional(),
 }).strict();
 
 const notePatchSchema = z.object({
@@ -160,8 +165,8 @@ notebooksRouter.post('/characters/:characterId/notes', asyncRoute(async (req, re
   await requireOwner(character, req.user.id);
   const parsed = noteCreateSchema.safeParse(req.body);
   if (!parsed.success
-      || (parsed.data?.kind === 'card' && !parsed.data.expectedPositions)
-      || (parsed.data?.kind === 'page' && parsed.data.expectedPositions)) {
+      || (parsed.data?.kind === 'card' && (!parsed.data.expectedPositions || !parsed.data.reflowPositions))
+      || (parsed.data?.kind === 'page' && (parsed.data.expectedPositions || parsed.data.reflowPositions))) {
     throw new HttpError(400, 'invalid_input', 'Confira tipo, título, conteúdo e posição da anotação.');
   }
   const result = await withTransaction((client) => createNotebookItem(client, {
@@ -169,7 +174,10 @@ notebooksRouter.post('/characters/:characterId/notes', asyncRoute(async (req, re
     ownerId: req.user.id,
     ...parsed.data,
   }));
-  res.status(201).json({ item: formatNote(result) });
+  res.status(201).json({
+    item: formatNote(result.item),
+    items: result.items.map((item) => formatNote(item)),
+  });
 }));
 
 notebooksRouter.patch('/characters/:characterId/notes/positions', asyncRoute(async (req, res) => {

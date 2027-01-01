@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { clampNotebookCardPosition, defaultNotebookCardPosition, firstFreeNotebookCardPosition, layoutNotebookCards, moveNotebookCardInDirection, moveNotebookCardSafely, moveNotebookCardWithDropTarget, moveNotebookCardWithSwap, notebookBoardMetrics, notebookCardPosition } from '../src/lib/notebook-layout.mjs';
+import { clampNotebookCardPosition, defaultNotebookCardPosition, firstFreeNotebookCardPosition, layoutNotebookCards, moveNotebookCardInDirection, moveNotebookCardSafely, moveNotebookCardWithDropTarget, moveNotebookCardWithSwap, notebookBoardMetrics, notebookCardPosition, planNotebookCardCreation } from '../src/lib/notebook-layout.mjs';
 
 function assertNoOverlap(positions, metrics) {
   for (let first = 0; first < positions.length; first += 1) {
@@ -54,6 +54,25 @@ test('default and first-free card positions are integers at a narrow 350px width
   assert.equal(Number.isInteger(defaultPosition.y), true);
   assert.equal(Number.isInteger(freePosition.x), true);
   assert.equal(Number.isInteger(freePosition.y), true);
+});
+
+test('delete first then add on a two-column board reflows legacy slots before choosing a target', () => {
+  const currentMetrics = notebookBoardMetrics(700, 4, false, 844);
+  const nextMetrics = notebookBoardMetrics(700, 5, false, 844);
+  const items = [
+    { id: 'b', sortOrder: 1, x: 0, y: 0 },
+    { id: 'c', sortOrder: 2, x: 0, y: 0 },
+    { id: 'd', sortOrder: 3, x: 40, y: 60 },
+    { id: 'e', sortOrder: 4, x: 1, y: 68 },
+  ];
+
+  const plan = planNotebookCardCreation(items, currentMetrics, nextMetrics, currentMetrics.height);
+  assert.equal(currentMetrics.columns, 2);
+  assert.deepEqual(plan.position, { x: 1, y: 68 });
+  assert.equal(items.some((item) => item.x === plan.position.x && item.y === plan.position.y), true,
+    'the raw persisted position is occupied even though visual reflow moves its card');
+  assertNoOverlap([...plan.positions, { id: 'new', ...plan.position }], nextMetrics);
+  assert.equal(plan.positions.some((item) => item.x === plan.position.x && item.y === plan.position.y), false);
 });
 
 test('mobile board stacks new cards into enough rows without overlap', () => {
