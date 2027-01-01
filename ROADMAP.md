@@ -1,6 +1,6 @@
 # Roadmap RPJOAO
 
-O [roadmap visual](https://jonfrancis.github.io/RPJOAO/) apresenta o quadro de [docs/roadmap.json](docs/roadmap.json). A página atualiza após publicar o JSON no GitHub Pages. A candidata v0.2.7 está integrada, testada e revisada; a instância ao vivo segue privada na v0.2.6 porque ainda falta validar um backup externo.
+O [roadmap visual](https://jonfrancis.github.io/RPJOAO/) apresenta o quadro de [docs/roadmap.json](docs/roadmap.json). A página atualiza após publicar o JSON no GitHub Pages. A candidata v0.2.7 está integrada, testada e revisada. A aba Links da mesa do server-panel foi implantada em 2027-01-01 e está saudável: overview e HTML retornam HTTP 200, o JSON público em main responde 200 com `links: []`, e a Jornada aparece. O card RPJOAO ainda não existe; o Funnel segue OFF e a instância RPJOAO continua privada na v0.2.6 enquanto o backup externo não for verificado.
 
 ## Estados
 
@@ -34,6 +34,6 @@ Os juízes de API, mecânica, sessão, caderno e infraestrutura pública aprovar
 4. Catálogo de monstros, encontros, NPCs e ferramentas ampliadas do Mestre.
 5. Notificações, exportação e backups com recuperação.
 
-O plano escolhido usa um nó Tailscale Funnel gratuito e isolado; os amigos abrem o link no navegador sem instalar Tailscale. O recurso está em beta e tem limites de largura de banda. Nenhuma rota pública foi ativada. A ativação continua bloqueada até o backup externo verificado, a política/tag e chave do sidecar, o deploy e teste privados, a troca do PIN administrativo e os testes externos. O link só entra no repositório público depois que esses gates passarem; veja [docs/public-access-plan.md](docs/public-access-plan.md).
+O plano escolhido usa um nó Tailscale Funnel gratuito e isolado; os amigos abrem o link no navegador sem instalar Tailscale. O recurso está em beta e tem limites de largura de banda. A aba Links do server-panel está ativa com Jornada e lista vazia; RPJOAO ainda não tem card público e o Funnel continua OFF. A exposição permanece bloqueada até backup externo verificado, deploy e teste privados, troca do PIN, política/tag e chave do sidecar e testes externos. Depois que os gates passarem, o link será publicado em `docs/public-links.json`; o painel o atualiza a cada 60 segundos. Veja [docs/public-access-plan.md](docs/public-access-plan.md).
 
 Mantenha [docs/roadmap.json](docs/roadmap.json) alinhado. A página visual muda depois que o JSON atualizado for publicado.

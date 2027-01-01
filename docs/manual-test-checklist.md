@@ -74,10 +74,10 @@ A candidata v0.2.7 passou pela revisão especializada e pelos testes automatizad
 
 ## Acesso público para os amigos
 
-Todos estes passos continuam pendentes. O servidor segue privado; nenhum Funnel foi ativado.
+A aba Links da mesa do server-panel está implantada e saudável. O JSON público responde HTTP 200 com lista vazia, Jornada aparece e o card RPJOAO ainda não existe. A instância RPJOAO segue privada na v0.2.6; nenhum Funnel foi ativado.
 
-- [ ] Antes de qualquer deploy, criar o backup local da release e copiá-lo para fora do Ubuntu; validar todos os arquivos com `SHA256SUMS`. Se o Google Drive continuar sem autenticação, escolher outro destino externo. Não iniciar o deploy sem essa segunda cópia verificada.
-- [ ] Depois do push da release, confirme que o JSON público `docs/public-links.json` retorna HTTP 200; só então implante a candidata da aba Links do server-panel com a lista vazia e confirme a atualização periódica. Mantenha a lista vazia até o teste externo do Funnel passar.
+- [ ] Antes do deploy privado do RPJOAO, criar o backup local da release e copiá-lo para fora do Ubuntu; validar todos os arquivos com `SHA256SUMS`. Se o Google Drive continuar sem autenticação, escolher outro destino externo. Não iniciar o deploy sem essa segunda cópia verificada.
+- [x] Depois do push, o JSON público `docs/public-links.json` respondeu HTTP 200 com `schemaVersion: 1` e `links: []`; a aba Links do server-panel foi implantada com a lista vazia e a Jornada aparece. RPJOAO ainda não tem card público; o painel atualiza a lista a cada 60 segundos.
 - [ ] Preparar no Tailscale a tag `tag:rpjoao-public`, restringir seus administradores, permitir Funnel somente para essa tag, habilitar MagicDNS/HTTPS e guardar a chave do sidecar no servidor em arquivo restrito.
 - [ ] Aplicar a release pelo script de deploy e validar primeiro a URL privada: health, login, campanhas, ficha, anotações, magias, imagens e eventos SSE.
 - [ ] Com Funnel desligado, iniciar somente sidecar e relay; verificar peer `172.24.0.3`, rota privada Serve, relay em `127.0.0.1:18080` e ausência de acesso do sidecar ao banco.

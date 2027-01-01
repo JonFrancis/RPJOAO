@@ -1,6 +1,6 @@
 {
   "project": "RPJOAO",
-  "updatedAt": "2027-01-01T22:23:28Z",
+  "updatedAt": "2027-01-01T22:45:15Z",
   "updateIntervalSeconds": 10,
   "items": [
     {
@@ -162,14 +162,14 @@
     {
       "id": "R-014",
       "title": "Documentação do MVP",
-      "description": "README, escopo, checklist, deploy seguro e plano de acesso público alinhados à candidata v0.2.7 e às dependências reais.",
+      "description": "README, escopo, checklist, deploy seguro e plano de acesso público alinhados à candidata v0.2.7 e às dependências reais. A aba Links do server-panel está implantada e saudável com lista vazia.",
       "status": "user_review",
       "category": "Projeto",
       "phase": "MVP",
       "owner": "João",
-      "reviewBy": "Roadmap e runbook atualizados; revisão interna aprovada. Testes manuais e backup externo seguem pendentes.",
-      "next": "Reautenticar Google Drive ou escolher destino externo; validar backup e seguir o checklist depois do deploy privado.",
-      "updatedAt": "2027-01-01T22:20:03Z"
+      "reviewBy": "Roadmap/runbook atualizados; a aba Links servida, o estado vazio e a Jornada foram verificados. Teste manual do RPJOAO e backup externo seguem pendentes.",
+      "next": "Reautenticar Google Drive ou escolher destino externo; verificar backup e seguir o checklist depois do deploy privado do RPJOAO.",
+      "updatedAt": "2027-01-01T22:45:15Z"
     },
     {
       "id": "R-015",
@@ -186,14 +186,14 @@
     {
       "id": "R-016",
       "title": "Acesso público gratuito para os amigos",
-      "description": "Plano recomendado: nó Tailscale Funnel isolado, gratuito, sem cliente instalado nos computadores dos jogadores e sem porta no roteador. O Funnel está em beta e tem limites de largura de banda. A candidata da aba Links do server-panel foi revisada, mas depende do push e de HTTP 200 no JSON público; pode ser implantada com a lista vazia antes de ligar o Funnel.",
+      "description": "Plano recomendado: nó Tailscale Funnel isolado, gratuito, sem cliente instalado nos computadores dos jogadores e sem porta no roteador. O Funnel está em beta e tem limites de largura de banda. A aba Links do server-panel foi implantada em 2027-01-01; overview e HTML retornam 200, o JSON público em main retorna schemaVersion 1 com `links: []`, Jornada aparece e não há card RPJOAO. Funnel segue OFF.",
       "status": "blocked",
       "category": "Publicação",
       "phase": "MVP",
       "owner": "Codex",
-      "reviewBy": "Juiz independente aprovou Compose, perfil opt-in, isolamento do banco, segredo exclusivo do sidecar e comandos de emergência. A candidata da aba Links do server-panel também foi revisada; nenhum serviço público ou painel foi implantado.",
-      "next": "Reautenticar o Drive ou escolher outro destino e verificar SHA256SUMS fora do servidor; depois do push, confirmar HTTP 200 de docs/public-links.json e implantar a aba Links com lista vazia; preparar tag/policy/auth key, fazer deploy privado, trocar o PIN e passar os testes externos antes de preencher o link.",
-      "updatedAt": "2027-01-01T22:23:28Z"
+      "reviewBy": "Juiz independente aprovou Compose, perfil opt-in, isolamento do banco, segredo exclusivo do sidecar e comandos de emergência. A aba Links está implantada e saudável; nenhuma rota pública RPJOAO foi ativada.",
+      "next": "Verificar backup externo; fazer deploy privado do RPJOAO e validar a v0.2.7; trocar o PIN; preparar policy/tag/auth key; ativar e testar Funnel de redes externas. Só depois publicar o link RPJOAO em docs/public-links.json; o painel atualiza a lista a cada 60 segundos.",
+      "updatedAt": "2027-01-01T22:45:15Z"
     }
   ],
   "activity": [
@@ -276,8 +276,13 @@
       "at": "2027-01-01T22:23:28Z",
       "title": "Aba Links planejada sem ativação",
       "detail": "Candidata revisada para server-panel; só pode ser implantada após o push e HTTP 200 do JSON público. A lista pode ficar vazia e atualizar periodicamente até os gates do Funnel passarem."
+    },
+    {
+      "at": "2027-01-01T22:45:15Z",
+      "title": "Aba Links da mesa implantada com lista vazia",
+      "detail": "Server-panel aponta para a candidata revisada; overview/HTML retornam 200. JSON público em main retornou schemaVersion 1 e links: []; Jornada aparece, RPJOAO ainda não tem card e Funnel permanece OFF."
     }
   ],
   "runtimeStatus": "release_ready_deploy_blocked",
-  "runtimeNote": "A candidata v0.2.7 foi aprovada internamente: API 53/53, web 30/30, TypeScript, Vite, Compose e build de imagem passaram; lint teve 0 erros e 28 avisos React. A instância ao vivo permanece privada em v0.2.6. O deploy e o Funnel seguem bloqueados até verificar uma cópia offsite; nenhuma rota pública foi ativada."
+  "runtimeNote": "A candidata RPJOAO v0.2.7 foi aprovada internamente e o server-panel Links está implantado e saudável, lendo JSON público com links vazio; Jornada aparece. O card RPJOAO ainda não foi publicado e Funnel segue OFF. RPJOAO continua privado na v0.2.6 até a cópia offsite ser verificada."
 }
