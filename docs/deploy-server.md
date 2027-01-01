@@ -8,27 +8,21 @@ Este fluxo publica uma release já revisada na instância privada do Ubuntu Serv
 - Verifica que os arquivos de execução em api/, web/, Dockerfile e compose.yaml não tenham mudanças locais.
 - Confirma que /srv/storage é o ext4 existente no disco ST1000LM048-2E71, UUID c36d5da7-6a1d-45e3-96fc-dbf3fdf02cc2.
 - Examina a configuração efetiva do Docker Compose e os mounts do container sem imprimir valores de .env. Os caminhos de origem de /app/uploads e /app/data precisam coincidir com o runtime e permanecer em /srv/storage/RPJOAO/uploads e /srv/storage/RPJOAO/data.
+- Confere a topologia de borda na configuração efetiva: API em default+edge com IP 172.24.0.2, banco somente em default, subnet edge 172.24.0.0/29, e sidecar/relay no perfil opt-in public sem portas publicadas; o relay precisa compartilhar o namespace do sidecar. Também rejeita TS_AUTHKEY no .env da aplicação e exige modos restritos no arquivo opcional do sidecar.
 - Exige .env com permissão restrita ao proprietário e verifica a saúde atual do PostgreSQL e da API, exceto no rollback explicitamente pedido.
 - Calcula o espaço necessário incluindo banco, uploads e o catálogo/dados de regras persistidos.
 - Cria backups de banco, uploads e dados de regras em uma pasta privada sob /srv/storage/RPJOAO/backups, cada arquivo com permissão 600.
-- Atualiza somente o serviço api; não remove volumes, arquivos de upload, dados de regras, configurações ou rotas.
+- Recria somente o serviço api com o perfil public desligado; não inicia sidecar/relay nem remove volumes, arquivos de upload, dados de regras, configurações ou rotas.
 
 Os dados em /app/data são montados de /srv/storage/RPJOAO/data. Eles precisam acompanhar o banco e os uploads nas cópias de backup e recuperação.
 
 O backend executa as migrations ao iniciar. Antes de migrar, pare as sessões, mantenha o backup externo atualizado e confira que a release anterior continua disponível para rollback.
 
-## Preparar a release
+## Criar e verificar o backup externo
 
-No Ubuntu Server, use o checkout principal /home/jonfrancis/projects/Projetos Pessoais/RPJOAO, que contém o .env restrito do runtime. Não execute o script na worktree release-0.2.7 sem .env e não copie o arquivo para ela. Depois que o checkout principal estiver fast-forwardado para a tag revisada, confira que alterações locais do proprietário continuam preservadas e rode o script nesse checkout. Ele usa ROOT/.env; mantenha o arquivo em modo 600 e nunca execute git add .env.
+No checkout principal do Ubuntu Server, depois de fast-forward para a release aprovada e antes das mudanças públicas do `.env`, defina o SHA da release:
 
     SHA="$(git rev-parse HEAD)"
-    ./scripts/deploy-server.sh --expected-sha "$SHA" --dry-run
-
-O modo padrão é somente leitura. Ele não cria arquivos, reinicia containers nem altera rotas de rede.
-
-Antes do --dry-run e do --apply, editar somente as opções necessárias no .env restrito do checkout principal: COOKIE_SECURE=true; APP_ORIGINS com as origens HTTPS privada e pública exatas; TRUST_PROXY_IPS com o IP fixo declarado para o sidecar no Compose e o peer privado Serve já confirmado. Preservar APP_ORIGIN com a origem privada e TRUST_PROXY_IP com o peer privado confirmado durante a janela de rollback: v0.2.7 combina os campos legados com as listas, mas v0.2.6 lê somente APP_ORIGIN e TRUST_PROXY_IP. Não tentar medir o peer do sidecar antes da API entrar na edge network; após o --apply e a API conectada à edge, verificar que o socket observa exatamente o IP estático esperado e testar a rota privada Serve. Não remover as variáveis legadas antes de encerrar a janela de rollback. Não colocar IP de visitante, hostnames inteiros, curingas ou CIDRs em TRUST_PROXY_IPS. O script valida o .env sem imprimir valores. O --apply recria somente a API e carrega essas opções desse checkout.
-
-## Criar e verificar o backup externo
 
 Antes da janela de backup e deploy, avise a mesa e suspenda todo uso que grave dados. Ninguém deve alterar contas, campanhas, fichas, cadernos ou enviar imagens enquanto o banco, uploads e dados de regras são copiados e a API é atualizada. Então gere os arquivos locais:
 
@@ -40,21 +34,52 @@ Copie a pasta inteira por um canal seguro para um destino fora do servidor escol
 
 O backup local não substitui a cópia fora do servidor. A tarefa atual não tem um destino externo autorizado ou verificado; por isso, este passo continua obrigatório antes de qualquer deploy.
 
+## Preparar a release
+
+No Ubuntu Server, use o checkout principal /home/jonfrancis/projects/Projetos Pessoais/RPJOAO, que contém o .env restrito do runtime. Não execute o script na worktree release-0.2.7 sem .env e não copie o arquivo para ela. Depois que o checkout principal estiver fast-forwardado para a tag revisada, confira que alterações locais do proprietário continuam preservadas e rode o script nesse checkout. Ele usa ROOT/.env; mantenha o arquivo em modo 600 e nunca execute git add .env.
+
+    SHA="$(git rev-parse HEAD)"
+
+O modo `--dry-run` é somente leitura. Execute-o depois de preparar os valores descritos abaixo; ele não cria arquivos, reinicia containers nem altera rotas de rede.
+
+### Segredo isolado do Tailscale
+
+A rede de borda e os serviços públicos são definidos no Compose, mas `rpjoao-funnel` e `rpjoao-funnel-relay` só iniciam com `--profile public`. O `docker compose up` normal mantém o caminho privado. O sidecar usa userspace, hostname `rpjoao-public`, estado em `/srv/storage/RPJOAO/tailscale` e IP fixo `172.24.0.3`; a API usa `172.24.0.2` na bridge dedicada. O banco não participa da edge. O relay usa o namespace do sidecar, escuta em `127.0.0.1:18080` e encaminha a `172.24.0.2:3000`, sem host port.
+
+Se for preparar a autenticação do nó, crie o arquivo separado que só o serviço Tailscale lê:
+
+    sudo install -d -m 700 /srv/storage/RPJOAO/secrets /srv/storage/RPJOAO/tailscale
+    sudo install -m 600 /dev/null /srv/storage/RPJOAO/secrets/funnel.env
+    sudoedit /srv/storage/RPJOAO/secrets/funnel.env
+    sudo chmod 600 /srv/storage/RPJOAO/secrets/funnel.env
+
+O formato da linha é `TS_AUTHKEY=<chave criada no painel Tailscale>`. Gere a chave associada somente a `tag:rpjoao-public`; mantenha o arquivo ausente ou restrito a modo 600. O arquivo é opcional no Compose, não entra em `.env`, Git, backup de dados ou comandos com segredo no histórico. O script falha se encontrar `TS_AUTHKEY` no `.env` principal ou se o arquivo opcional permitir leitura por grupo/outros.
+
+O policy file Tailscale precisa atribuir `funnel` somente a `tag:rpjoao-public` e limitar `tagOwners`/ACL aos operadores pretendidos. Habilite MagicDNS e certificados HTTPS no painel. Não iniciar o perfil público durante a configuração do segredo. Depois do deploy e da validação privada, iniciar sidecar e relay com `--profile public`, mantendo Funnel desligado. A ativação pública ocorre somente depois da troca do PIN administrativo e da aprovação dos gates de publicação.
+
+Antes do `--dry-run` e do `--apply`, editar somente as opções necessárias no `.env` restrito do checkout principal: `COOKIE_SECURE=true`; `APP_ORIGINS` com as origens HTTPS privada e pública exatas; `TRUST_PROXY_IPS` com `172.24.0.3` e o peer privado Serve já confirmado. Preservar `APP_ORIGIN` com a origem privada e `TRUST_PROXY_IP` com o peer privado confirmado durante a janela de rollback: v0.2.7 combina os campos legados com as listas, mas v0.2.6 lê somente `APP_ORIGIN` e `TRUST_PROXY_IP`. Não colocar IP de visitante, hostnames inteiros, curingas ou CIDRs em `TRUST_PROXY_IPS`. O script valida o `.env` sem imprimir valores.
+
+Depois de configurar o `.env` e o arquivo isolado `funnel.env`, rode o dry-run:
+
+    ./scripts/deploy-server.sh --expected-sha "$SHA" --dry-run
+
+O dry-run confere a rede desejada e os arquivos de configuração, mas não inicia serviços. O `--apply` recria somente a API; o sidecar e o relay continuam desligados até o perfil público ser iniciado depois da validação privada.
+
 ## Aplicar a release
 
 Somente depois de validar a cópia externa, use o timestamp UTC e a tag devolvidos por --backup-only:
 
     ./scripts/deploy-server.sh --expected-sha "$SHA" --apply --backup-set 20261230T184842Z --offsite-backup-verified
 
---offsite-backup-verified é uma confirmação manual do operador; o script não consegue inspecionar o destino externo. Antes de reiniciar a API, ele verifica novamente os arquivos locais e seus checksums, depois cria outro conjunto local do banco, uploads e dados de regras. Em seguida, executa docker compose up -d --build --no-deps api, sem iniciar ou recriar o banco por dependência, e aguarda o health check em 127.0.0.1:28766/api/health.
+--offsite-backup-verified é uma confirmação manual do operador; o script não consegue inspecionar o destino externo. Antes de reiniciar a API, ele verifica novamente os arquivos locais e seus checksums, depois cria outro conjunto local do banco, uploads e dados de regras. Em seguida, executa docker compose up -d --build --no-deps api, sem iniciar o perfil public nem recriar o banco por dependência, e aguarda o health check em 127.0.0.1:28766/api/health. Essa recriação conecta a API à edge da configuração, mas não inicia o sidecar ou o relay.
 
 Não use docker compose down -v, não apague rpjoao_pgdata e não remova /srv/storage/RPJOAO/uploads ou /srv/storage/RPJOAO/data.
 
 ## Verificação e rollback
 
-Depois do health check e da conexão da API à edge network, confirmar por observação server-side que req.socket.remoteAddress corresponde ao IP estático do sidecar declarado no Compose. Testar login e requests pela rota privada Serve, cujo peer exato continua em TRUST_PROXY_IPS e TRUST_PROXY_IP. Abrir a URL privada do Tailscale e validar login, campanha, ficha, painel ao vivo, rolagens SSE, imagens e dados de regras. Verificar que a resposta de login contém Set-Cookie com a flag Secure usando um filtro local que reporte somente presente/ausente, sem imprimir nem guardar o valor do cookie. O deploy não muda a URL nem a exposição de rede.
+Depois do health check, confirmar a rota privada Serve, abrir a URL privada do Tailscale e validar login, campanha, ficha, painel ao vivo, rolagens SSE, imagens e dados de regras. Verificar que a resposta de login contém Set-Cookie com a flag Secure usando um filtro local que reporte somente presente/ausente, sem imprimir nem guardar o valor do cookie. O perfil público continua desligado nessa etapa. Depois da validação privada, iniciar sidecar e relay com `sudo docker compose --profile public up -d rpjoao-funnel-relay`, mantendo Funnel OFF; confirmar que a API observa `172.24.0.3` como peer do sidecar e repetir o teste privado. Trocar o PIN administrativo antes de ativar Funnel. O deploy não publica a URL nem abre o site para a internet.
 
-Se a nova API não ficar saudável, o PostgreSQL continuar healthy e a causa for código, desligue primeiro o Funnel no sidecar repetindo o comando de ativação com os mesmos flags e target e acrescentando off; confira tailscale funnel status enquanto o sidecar ainda está ativo, pare o serviço do sidecar e confirme de fora que RPJOAO não está acessível. Só então volte para a última tag estável usando o conjunto externo verificado criado antes do deploy. Mantenha no .env APP_ORIGIN com a origem privada e TRUST_PROXY_IP com o peer privado medido: v0.2.6 não conhece as variáveis plurais. O modo --rollback ignora apenas o health check da API que falhou; ainda exige PostgreSQL healthy, mounts certos, disco correto, backup íntegro e confirmação externa. Exemplo:
+Se a nova API não ficar saudável, o PostgreSQL continuar healthy e a causa for código, desligue primeiro o Funnel no sidecar repetindo o comando de ativação com os mesmos flags e target e acrescentando off; confira tailscale funnel status enquanto o sidecar ainda está ativo, pare rpjoao-funnel-relay e rpjoao-funnel e confirme de fora que RPJOAO não está acessível. Só então volte para a última tag estável usando o conjunto externo verificado criado antes do deploy. Mantenha no .env APP_ORIGIN com a origem privada e TRUST_PROXY_IP com o peer privado medido: v0.2.6 não conhece as variáveis plurais. O modo --rollback ignora apenas o health check da API que falhou; ainda exige PostgreSQL healthy, mounts certos, disco correto, backup íntegro e confirmação externa. Exemplo:
 
     git switch --detach v0.2.6
     SHA="$(git rev-parse HEAD)"
@@ -66,7 +91,7 @@ A recuperação completa exige arquivos do mesmo conjunto: dump do banco, upload
 
 ## Fora deste fluxo
 
-A CLI atual do Funnel aceita alvo HTTP somente http://127.0.0.1, então a exposição exige relay loopback no namespace do sidecar e TRUST_PROXY_IPS com o IP estático do Compose e o peer privado Serve já confirmado. A ativação de teste deixa o hostname acessível pela internet, mas a URL fica fora do registro público de links. Se falhar, primeiro executar tailscale funnel --bg --https=443 http://127.0.0.1:18080 off e tailscale funnel status no sidecar, depois parar o sidecar e confirmar de fora que RPJOAO não está acessível. Só após todos os testes passarem publicar a URL. O arquivo docs/public-links.json pertence ao repositório público e deixa o endereço visível a qualquer pessoa; autenticação, associação à campanha e permissões, não a obscuridade da URL, protegem os dados.
+A CLI atual do Funnel aceita alvo HTTP somente http://127.0.0.1, então a exposição exige o perfil opt-in public, relay loopback no namespace do sidecar, API em 172.24.0.2 e TRUST_PROXY_IPS com o sidecar em 172.24.0.3 e o peer privado Serve já confirmado. A ativação de teste deixa o hostname acessível pela internet, mas a URL fica fora do registro público de links. Se falhar, primeiro executar tailscale funnel --bg --https=443 http://127.0.0.1:18080 off e tailscale funnel status no sidecar, depois parar o sidecar e confirmar de fora que RPJOAO não está acessível. Só após todos os testes passarem publicar a URL. O arquivo docs/public-links.json pertence ao repositório público e deixa o endereço visível a qualquer pessoa; autenticação, associação à campanha e permissões, não a obscuridade da URL, protegem os dados.
 
 Publicar o RPJOAO para amigos requer uma etapa separada de exposição. Nenhuma rota pública foi configurada. Siga todos os gates listados em [public-access-plan.md](public-access-plan.md) antes de ativar o sidecar. A validação privada do deploy não substitui o teste de IP encaminhado, limites de login, origens/cookies seguros, SSE sem buffering, imagens e isolamento de rede fora do tailnet.
 

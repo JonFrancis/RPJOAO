@@ -98,6 +98,20 @@ DIRTY_RUNTIME="$(git -C "$ROOT" status --porcelain --untracked-files=all -- Dock
 ENV_MODE="$(stat -c '%a' "$ROOT/.env")"
 ENV_MODE_BITS=$((8#$ENV_MODE))
 (( (ENV_MODE_BITS & 077) == 0 )) || fail ".env precisa ser legível somente pelo proprietário (por exemplo, modo 600)"
+if grep -Eq '^[[:space:]]*(export[[:space:]]+)?TS_AUTHKEY=' "$ROOT/.env"; then
+  fail "TS_AUTHKEY deve ficar somente em /srv/storage/RPJOAO/secrets/funnel.env, nunca no .env da aplicação"
+fi
+FUNNEL_SECRET_DIR="/srv/storage/RPJOAO/secrets"
+FUNNEL_ENV_FILE="$FUNNEL_SECRET_DIR/funnel.env"
+if [[ -e "$FUNNEL_ENV_FILE" ]]; then
+  [[ -f "$FUNNEL_ENV_FILE" && ! -L "$FUNNEL_ENV_FILE" ]] || fail "funnel.env precisa ser um arquivo regular, não um link simbólico"
+  FUNNEL_DIR_MODE="$(stat -c '%a' "$FUNNEL_SECRET_DIR")"
+  FUNNEL_DIR_MODE_BITS=$((8#$FUNNEL_DIR_MODE))
+  (( (FUNNEL_DIR_MODE_BITS & 077) == 0 )) || fail "o diretório de segredos do Funnel precisa ser restrito ao proprietário (por exemplo, modo 700)"
+  FUNNEL_ENV_MODE="$(stat -c '%a' "$FUNNEL_ENV_FILE")"
+  FUNNEL_ENV_MODE_BITS=$((8#$FUNNEL_ENV_MODE))
+  (( (FUNNEL_ENV_MODE_BITS & 077) == 0 )) || fail "funnel.env precisa ser legível somente pelo proprietário (por exemplo, modo 600)"
+fi
 
 findmnt --mountpoint /srv/storage >/dev/null 2>&1 || fail "/srv/storage não está montado"
 STORAGE_SOURCE="$(findmnt -n -o SOURCE --mountpoint /srv/storage)"
@@ -122,7 +136,9 @@ EXPECTED_RULE_DATA_DIR="/srv/storage/RPJOAO/data"
 if ! CONFIG_MOUNTS="$(
   "${COMPOSE[@]}" config --format json 2>/dev/null | python3 -c '
 import json
+import re
 import sys
+from pathlib import Path
 config = json.load(sys.stdin)
 volumes = config.get("services", {}).get("api", {}).get("volumes", [])
 for target in ("/app/uploads", "/app/data"):
@@ -136,6 +152,81 @@ for target in ("/app/uploads", "/app/data"):
 '
 )"; then
   fail "não foi possível validar os mounts efetivos do Docker Compose sem exibir .env"
+fi
+
+if ! "${COMPOSE[@]}" --profile public config --format json 2>/dev/null | python3 -c '
+import json
+import sys
+
+config = json.load(sys.stdin)
+services = config.get("services", {})
+networks = config.get("networks", {})
+api = services.get("api", {})
+db = services.get("db", {})
+funnel = services.get("rpjoao-funnel", {})
+relay = services.get("rpjoao-funnel-relay", {})
+edge = networks.get("edge", {})
+
+def reject():
+    raise SystemExit(10)
+
+def network_names(service):
+    value = service.get("networks", {})
+    return set(value) if isinstance(value, dict) else set(value or [])
+
+ipam = edge.get("ipam", {}).get("config", [])
+expected_subnet = any(item.get("subnet") == "172.24.0.0/29" for item in ipam if isinstance(item, dict))
+api_edge = api.get("networks", {}).get("edge", {})
+funnel_edge = funnel.get("networks", {}).get("edge", {})
+funnel_environment = funnel.get("environment", {})
+funnel_volumes = funnel.get("volumes", [])
+relay_command = relay.get("command", [])
+
+if edge.get("driver") != "bridge" or not expected_subnet:
+    reject()
+if network_names(api) != {"default", "edge"}:
+    reject()
+if api_edge.get("ipv4_address") != "172.24.0.2":
+    reject()
+if network_names(db) != {"default"}:
+    reject()
+if funnel.get("image") != "tailscale/tailscale:v1.106.4":
+    reject()
+if funnel_environment.get("TS_USERSPACE") != "true" or funnel_environment.get("TS_STATE_DIR") != "/var/lib/tailscale" or funnel_environment.get("TS_HOSTNAME") != "rpjoao-public":
+    reject()
+if not any(item.get("type") == "bind" and item.get("source") == "/srv/storage/RPJOAO/tailscale" and item.get("target") == "/var/lib/tailscale" for item in funnel_volumes if isinstance(item, dict)):
+    reject()
+if funnel.get("profiles") != ["public"] or network_names(funnel) != {"edge"}:
+    reject()
+if funnel_edge.get("ipv4_address") != "172.24.0.3" or funnel.get("ports"):
+    reject()
+if funnel.get("network_mode"):
+    reject()
+if relay.get("image") != "alpine/socat:1.8.1.3":
+    reject()
+if relay.get("profiles") != ["public"] or relay.get("network_mode") != "service:rpjoao-funnel":
+    reject()
+if relay.get("ports") or network_names(relay):
+    reject()
+if "TCP-LISTEN:18080,bind=127.0.0.1,reuseaddr,fork" not in relay_command or "TCP:172.24.0.2:3000" not in relay_command:
+    reject()
+try:
+    with open(sys.argv[1], encoding="utf-8") as compose_file:
+        compose_lines = compose_file.read().splitlines()
+except OSError:
+    reject()
+secret_path = "      - path: /srv/storage/RPJOAO/secrets/funnel.env"
+expected_env_file = [
+    "    env_file:",
+    secret_path,
+    "        required: false",
+]
+if compose_lines.count(secret_path) != 1:
+    reject()
+if not any(compose_lines[index:index + len(expected_env_file)] == expected_env_file for index in range(len(compose_lines))):
+    reject()
+' "$ROOT/compose.yaml" >/dev/null; then
+  fail "configuração de borda inválida: API precisa de default+edge estática, DB só de default, e Tailscale/relay precisam ficar opt-in sem portas publicadas"
 fi
 
 if ! RUNTIME_MOUNTS="$(
