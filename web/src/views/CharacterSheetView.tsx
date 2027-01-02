@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiRequest, jsonBody } from '../lib/api';
 import { PlayerLiveTablePanel } from './PlayerLiveTablePanel';
 import './SpellFlow.css';
-import { sentenceCasePtBr, translateEquipmentChoicePtBr, translateRuleTermPtBr } from '../lib/format';
+import { formatSpeedMeters, sentenceCasePtBr, translateEquipmentChoicePtBr, translateProficiencyPtBr, translateRuleTermPtBr } from '../lib/format';
 import type { AbilityKey, ArmorClassBreakdown, CampaignDetail, CampaignRoll, CharacterDetail, CharacterPlayState, ConditionId, EquipmentEntry, RuleOption, RuleResource, RulesOptions, SessionClock, SpellCatalog, SpellChoices, SpellOption, StatEntry, User } from '../lib/types';
 
 
@@ -475,6 +475,9 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
       ? translateEquipmentChoicePtBr(item.name)
       : item.name;
   }
+  function displayEquipmentNotes(item: EquipmentEntry) {
+    return !isManualEquipment && item.notes && equipmentChoiceLabels.has(item.notes) ? '' : item.notes ?? '';
+  }
   async function saveManualArmorClass(value: string) {
     if (!detail) return;
     const detailSequence = characterDetailSequence.current;
@@ -691,7 +694,7 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
         result.rest.hitPointsRecovered > 0 ? result.rest.hitPointsRecovered + ' PV recuperados' : '',
         result.rest.hitDiceRolls.length ? result.rest.hitDiceRolls.length + ' dado(s) de vida gasto(s)' : '',
         result.rest.slotsRecovered.length ? result.rest.slotsRecovered.map((slot) => slot.count + ' espaço(s) de ' + slot.level + 'º').join(', ') + ' recuperado(s)' : '',
-        result.rest.resourcesRecovered.length ? result.rest.resourcesRecovered.map((resource) => resource.count + ' uso(s) de ' + resource.id).join(', ') + ' recuperado(s)' : '',
+        result.rest.resourcesRecovered.length ? result.rest.resourcesRecovered.map((resource) => resource.count + ' uso(s) de ' + translateRuleTermPtBr(resource.id)).join(', ') + ' recuperado(s)' : '',
       ].filter(Boolean);
       setSpellActionMessage(name + ' concluído.' + (recovered.length ? ' ' + recovered.join(' · ') + '.' : '') + (result.rest.rulesReminder ? ' ' + result.rest.rulesReminder.message : ''));
     } catch (cause) { setSpellActionError(cause instanceof Error ? cause.message : 'Não foi possível registrar o descanso.'); }
@@ -762,7 +765,7 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
         </div>
         <Vital label="Classe de armadura" value={displayNumber(sheet.armorClass)} />
         <Vital label="Iniciativa" value={signed(sheet.initiative)} />
-        <Vital label="Deslocamento" value={sheet.speed == null ? '—' : sheet.speed + ' m'} />
+        <Vital label="Deslocamento" value={sheet.speed == null ? '—' : formatSpeedMeters(sheet.speed)} />
       </div>
 
       <section className="player-sheet__overview-section" aria-labelledby="player-sheet-abilities">
@@ -793,7 +796,7 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
           <div className="player-sheet__section-head"><h2>Equipamento pronto</h2><button type="button" className="button button-quiet player-sheet__section-link" onClick={() => onTab('equipment')}>Ver tudo</button></div>
           <div className="player-sheet__flat-list">
             {sheet.equipment.slice(0, 4).map((item, index) => <div className="player-sheet__flat-row player-sheet__equipment-row" key={item.name + '-' + index}>
-              <div><strong>{displayEquipmentName(item)}</strong>{item.notes && <small>{item.notes}</small>}</div><span>×{item.quantity}</span>
+              <div><strong>{displayEquipmentName(item)}</strong>{displayEquipmentNotes(item) && <small>{displayEquipmentNotes(item)}</small>}</div><span>×{item.quantity}</span>
             </div>)}
             {!sheet.equipment.length && <p className="muted">Nenhum equipamento registrado.</p>}
           </div>
@@ -805,7 +808,7 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
 
     {tab === 'skills' && <div className="sheet-content-grid">
       <section className="card"><h2 className="panel-title">Atributos e modificadores</h2><div className="abilities-detail-grid">{abilities.map(({ key, label }) => <article className="stat-card" key={key}><span>{label}</span><strong>{displayNumber(sheet.abilityScores[key])}</strong><em>{signed(sheet.abilityModifiers[key])}</em></article>)}</div><p className="field-hint">Modificadores calculados a partir dos valores da ficha.</p></section>
-      <StatList title="Salvaguardas" entries={sheet.savingThrows} rolling={rolling} onRoll={(entry) => void quickRoll('Salvaguarda de ' + entry.name, entry.modifier)} />
+      <StatList title="Salvaguardas" entries={sheet.savingThrows.map((entry) => ({ ...entry, name: translateProficiencyPtBr(entry.name) }))} rolling={rolling} onRoll={(entry) => void quickRoll('Salvaguarda de ' + entry.name, entry.modifier)} />
       <StatList title="Perícias" entries={sheet.skills} rolling={rolling} onRoll={(entry) => void quickRoll('Perícia: ' + entry.name, entry.modifier)} />
       {selectedOriginFeatTools.length > 0 && <section className="card"><h2 className="panel-title">Ferramentas de Habilidoso</h2><p>{selectedOriginFeatTools.map(sentenceCasePtBr).join(', ')}</p></section>}
     </div>}
@@ -987,7 +990,7 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
       </section>
     </div>}
 
-    {tab === 'equipment' && <div className="sheet-content-grid"><section className="card"><p className="eyebrow">Inventário</p><h2 className="serif">Equipamento</h2>{sheet.equipment.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Item</th><th>Quantidade</th><th>Observações</th></tr></thead><tbody>{sheet.equipment.map((item, index) => <tr key={`${item.name}-${index}`}><td>{displayEquipmentName(item)}</td><td>{item.quantity}</td><td>{item.notes || '—'}</td></tr>)}</tbody></table></div> : <div className="empty-card empty-card-compact"><p className="muted">Nenhum equipamento registrado.</p></div>}</section></div>}
+    {tab === 'equipment' && <div className="sheet-content-grid"><section className="card"><p className="eyebrow">Inventário</p><h2 className="serif">Equipamento</h2>{sheet.equipment.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Item</th><th>Quantidade</th><th>Observações</th></tr></thead><tbody>{sheet.equipment.map((item, index) => <tr key={`${item.name}-${index}`}><td>{displayEquipmentName(item)}</td><td>{item.quantity}</td><td>{displayEquipmentNotes(item) || '—'}</td></tr>)}</tbody></table></div> : <div className="empty-card empty-card-compact"><p className="muted">Nenhum equipamento registrado.</p></div>}</section></div>}
 
       </section>
       {campaignDetail && <PlayerLiveTablePanel campaignId={character.campaignId} characterId={character.id} user={user} initialCampaign={campaignDetail} onRefreshCampaign={refreshCampaignAccess} />}

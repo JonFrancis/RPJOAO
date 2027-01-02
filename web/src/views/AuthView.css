@@ -187,7 +187,7 @@
 }
 .auth-shell .page-title {
   margin: 0;
-  max-width: 16ch;
+  max-width: none;
   font: 700 clamp(24px, 2.3vw, 30px)/1.1 var(--serif);
 }
 .auth-shell .editorial-rule {

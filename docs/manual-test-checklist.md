@@ -1,6 +1,17 @@
 # RPJOAO — roteiro manual do MVP
 
-A release v0.2.9 inclui o polimento da Rodada 4 e passou pelo build TypeScript/Vite de produção e por 30 testes existentes da web. A Rodada 5 de QA visual ainda está pendente. Estes passos são a validação manual do usuário. Confirme que a instância privada está na v0.2.9 antes de testar.
+A candidata v0.2.10 inclui ajustes de apresentação da Rodada 5; o build TypeScript/Vite e os 30 testes existentes da web passaram. A revisão visual ainda está pendente. Estes passos são a validação manual do usuário. Confirme que a instância privada está na v0.2.10 antes de testar.
+
+## Acabamento da Rodada 5
+
+- [ ] Na ficha do QA Mago v2, confirme 9 m em Visão geral.
+- [ ] Em Atributos e perícias, confira nomes de salvaguardas em português.
+- [ ] Em Equipamento e Equipamento pronto, confirme que a escolha de pacote não aparece como observação; notas manuais continuam visíveis.
+- [ ] Faça um descanso longo com Recuperação Arcana disponível; a mensagem deve usar o nome em português.
+- [ ] Na criação, confira que o pacote do Sábio aparece como Pacote A/B e que os itens completos ficam legíveis abaixo do seletor.
+- [ ] Na Etapa 4, confirme Mago nos contadores de truques e magias.
+- [ ] No login, confirme que o título ocupa duas linhas.
+- [ ] Na ficha, confirme que a pill de rolagens em tempo real permanece em uma linha no painel direito, inclusive em celular.
 
 ## Acabamento da Rodada 4
 

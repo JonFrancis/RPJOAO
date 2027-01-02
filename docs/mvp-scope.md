@@ -5,7 +5,7 @@
 - A base visual é a proposta aprovada **Mesa de aventura**.
 - A campanha armazena o sistema; fichas e regras ficam vinculadas a ele.
 - D&D 2024 (5.5e) é o único sistema habilitado. Estrutura extensível não significa suporte pronto a outros sistemas.
-- A release v0.2.9 contém o polimento da Rodada 4 de QA. O build de produção TypeScript/Vite passou e os 30 testes existentes da web passaram; a nova revisão visual e a validação manual ainda estão pendentes.
+- A candidata v0.2.10 contém ajustes de apresentação da Rodada 5. O build TypeScript/Vite e os 30 testes existentes da web passaram; a revisão visual e a validação manual ainda estão pendentes.
 - Dados de regras devem ser estruturados sem copiar páginas ou ilustrações dos livros.
 
 ## Implementado no código atual — validar
@@ -46,7 +46,7 @@
 
 ## Teste do MVP pendente
 
-A validação manual da v0.2.9 ainda está pendente. Após o deploy privado, percorra [docs/manual-test-checklist.md](manual-test-checklist.md) em desktop/celular com Admin, Mestre e Jogador. Mantenha o Funnel desligado durante a revisão.
+A validação manual da v0.2.10 ainda está pendente. Após o deploy privado, percorra [docs/manual-test-checklist.md](manual-test-checklist.md) em desktop/celular com Admin, Mestre e Jogador. Mantenha o Funnel desligado durante a revisão.
 
 ## Depois do MVP
 

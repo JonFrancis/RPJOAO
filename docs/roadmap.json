@@ -192,20 +192,20 @@
       "phase": "MVP",
       "owner": "Codex",
       "reviewBy": "Juiz independente aprovou Compose, perfil opt-in, isolamento do banco, segredo exclusivo do sidecar e comandos de emergência. A aba Links está implantada e saudável; nenhuma rota pública RPJOAO foi ativada.",
-      "next": "Concluir QA visual e validação privada da v0.2.9; trocar o PIN; preparar policy/tag/auth key; ativar e testar Funnel de redes externas. Só depois publicar o link RPJOAO em docs/public-links.json; o painel atualiza a lista a cada 60 segundos.",
+      "next": "Concluir QA visual e validação privada da v0.2.10; trocar o PIN; preparar policy/tag/auth key; ativar e testar Funnel de redes externas. Só depois publicar o link RPJOAO em docs/public-links.json; o painel atualiza a lista a cada 60 segundos.",
       "updatedAt": "2027-01-02T00:04:06Z"
     },
     {
       "id": "R-017",
-      "title": "Polimento da Rodada 4 de QA",
-      "description": "Corrige layout de condições e cartões, timer, alinhamento do formulário, pill de rolagens, tema do login, upload, unidade/tamanho, proficiências, equipamentos, recursos e pluralização.",
+      "title": "Polimento da Rodada 5 de QA",
+      "description": "Corrige unidade de deslocamento, traduções de salvaguardas e recursos, observações automáticas de equipamento, pill de rolagens, seleção de pacote do Sábio, contadores de magias e quebra do título no login.",
       "status": "user_review",
       "category": "Interface",
       "phase": "MVP",
       "owner": "Codex",
-      "reviewBy": "Build TypeScript/Vite de produção e 30 testes existentes da web passaram; a Rodada 5 de QA visual ainda está pendente.",
-      "next": "Pedir nova revisão visual; se aprovada, fazer validação manual com as contas de Admin, Mestre e Jogador antes de expor o site.",
-      "updatedAt": "2027-01-02T00:04:06Z"
+      "reviewBy": "Build TypeScript/Vite e 30 testes existentes da web passaram; revisão visual e validação manual ainda pendentes.",
+      "next": "Revisar visualmente a candidata v0.2.10; depois do deploy privado, validar login, ficha e criação em desktop e celular.",
+      "updatedAt": "2027-01-02T00:41:06Z"
     }
   ],
   "activity": [
@@ -296,10 +296,10 @@
     },
     {
       "at": "2027-01-02T00:04:06Z",
-      "title": "Polimento de QA pronto para nova revisão",
-      "detail": "Layout responsivo, textos, temas, timer, upload e pluralização corrigidos. Build de produção e 30 testes existentes da web passaram; Funnel continua desligado."
+      "title": "Polimento da Rodada 5 pronto para revisão",
+      "detail": "Ajustes cosméticos e de copy implementados. Build TypeScript/Vite e 30 testes existentes passaram; Funnel continua desligado."
     }
   ],
   "runtimeStatus": "awaiting_qa_review",
-  "runtimeNote": "A release v0.2.9 reúne o polimento da Rodada 4. Build de produção e 30 testes existentes da web passaram; QA visual Rodada 5 e validação manual ainda estão pendentes. A aba Links do server-panel está saudável; RPJOAO não está publicado e Funnel segue OFF."
+  "runtimeNote": "A candidata v0.2.10 reúne ajustes da Rodada 5. Build TypeScript/Vite e 30 testes existentes da web passaram; revisão visual e validação manual ainda estão pendentes. A aba Links do server-panel está saudável; RPJOAO não está publicado e Funnel segue OFF."
 }

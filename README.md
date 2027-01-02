@@ -8,7 +8,7 @@ RPJOAO reúne contas, campanhas, personagens e informações compartilhadas pela
 
 ## Estado atual
 
-A release v0.2.9 reúne os ajustes de acabamento encontrados na Rodada 4 de QA: layout de condições e cartões, cronômetro, alinhamento de formulários, temas, upload e textos. O build de produção TypeScript/Vite passou e os 30 testes existentes da web passaram. A nova rodada de QA visual e a validação manual do MVP ainda estão pendentes; o acesso público permanece desligado.
+A release v0.2.10 reúne ajustes de apresentação encontrados na Rodada 5 de QA: unidade de deslocamento, nomes de salvaguardas, observações de equipamento, nome da Recuperação Arcana, pill de rolagens, opções do pacote do Sábio, contadores de magias e quebra do título no login. O build TypeScript/Vite passou e os 30 testes existentes da web passaram. A revisão visual desta candidata e a validação manual ainda estão pendentes; o acesso público permanece desligado.
 
 - Cadastro, login, administração de contas e papéis globais. Mestre/Jogador é independente em cada campanha.
 - Sistema por campanha; só D&D 2024 está habilitado. Outros sistemas ainda não têm regras/catálogos prontos.

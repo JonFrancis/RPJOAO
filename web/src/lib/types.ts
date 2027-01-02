@@ -42,7 +42,7 @@ export interface RuleOption {
   spellChoices?: RuleSpellChoice[]; spellGrants?: RuleSpellGrant[]; spellcastingAbilityChoice?: { id: string; options: AbilityKey[]; sourcePage?: number };
   resources?: RuleResource[]; effects?: Record<string, unknown>; requiredLevel?: number;
 }
-export interface ChoiceGroup { id: string; label: string; items: string[]; }
+export interface ChoiceGroup { id: string; label: string; items: string[]; itemLabels?: string[]; }
 export type LevelOneChoiceOption = Omit<RuleOption, 'effects'> & { effects?: Array<Record<string, unknown>> };
 export interface LevelOneChoice { id: string; label: string; count?: number; options: LevelOneChoiceOption[]; }
 export interface ClassOption extends RuleOption {
