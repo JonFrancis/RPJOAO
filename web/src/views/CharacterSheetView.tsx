@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiRequest, jsonBody } from '../lib/api';
 import { PlayerLiveTablePanel } from './PlayerLiveTablePanel';
 import './SpellFlow.css';
-import { sentenceCasePtBr, translateEquipmentChoicePtBr } from '../lib/format';
+import { sentenceCasePtBr, translateEquipmentChoicePtBr, translateRuleTermPtBr } from '../lib/format';
 import type { AbilityKey, ArmorClassBreakdown, CampaignDetail, CampaignRoll, CharacterDetail, CharacterPlayState, ConditionId, EquipmentEntry, RuleOption, RuleResource, RulesOptions, SessionClock, SpellCatalog, SpellChoices, SpellOption, StatEntry, User } from '../lib/types';
 
 
@@ -663,7 +663,7 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
       );
       await refreshDetail();
       if (isArcaneRecovery) setResourceSlotLevels((previous) => ({ ...previous, [resource.id]: [] }));
-      const parts = [sentenceCasePtBr(resource.name ?? resource.id) + ' usado.'];
+      const parts = [translateRuleTermPtBr(resource.name ?? resource.id) + ' usado.'];
       if (result.resourceUse.healing) parts.push('Cura rolada ' + result.resourceUse.healing.amount + ' PV' + (result.resourceUse.healing.healingApplied != null ? '; aplicada ' + result.resourceUse.healing.healingApplied + '.' : '.'));
       if (result.resourceUse.temporaryHitPoints) parts.push(result.resourceUse.temporaryHitPoints.amount + ' PV temporários.');
       if (result.resourceUse.hitPoints) parts.push('PV atuais: ' + result.resourceUse.hitPoints.current + '.');
@@ -944,9 +944,9 @@ export function CharacterSheetView({ characterId, tab, user, onTab, onBack, onCo
               const chosenTotal = chosenSlotLevels.reduce((sum, slotLevel) => sum + slotLevel, 0);
               const exhausted = use.expended >= use.max;
               return <div className={isArcaneRecovery ? 'spell-resource-row is-arcane-recovery' : 'spell-resource-row'} key={resource.id}>
-                <div><strong>{sentenceCasePtBr(resource.name ?? resource.id)}</strong><small>{Math.max(0, use.max - use.expended)} / {use.max} uso(s) disponível(is){resourceActionLabel(resource) ? ' · ' + resourceActionLabel(resource) : ''}{resource.sourcePage ? ' · p. ' + resource.sourcePage : ''}</small></div>
+                <div><strong>{translateRuleTermPtBr(resource.name ?? resource.id)}</strong><small>{Math.max(0, use.max - use.expended)} / {use.max} uso(s) disponível(is){resourceActionLabel(resource) ? ' · ' + resourceActionLabel(resource) : ''}{resource.sourcePage ? ' · p. ' + resource.sourcePage : ''}</small></div>
                 <div className="spell-resource-controls">
-                  {typeChoices && <select value={resourceChoiceValues[resource.id] ?? ''} onChange={(event) => setResourceChoiceValues((previous) => ({ ...previous, [resource.id]: event.target.value }))} aria-label={'Escolha a forma de ' + (resource.name ?? resource.id)}><option value="">Escolha a forma</option>{Object.keys(typeChoices).map((key) => <option key={key} value={key}>{sentenceCasePtBr(key.replace(/-/g, ' '))}</option>)}</select>}
+                  {typeChoices && <select value={resourceChoiceValues[resource.id] ?? ''} onChange={(event) => setResourceChoiceValues((previous) => ({ ...previous, [resource.id]: event.target.value }))} aria-label={'Escolha a forma de ' + (resource.name ?? resource.id)}><option value="">Escolha a forma</option>{Object.keys(typeChoices).map((key) => <option key={key} value={key}>{translateRuleTermPtBr(key)}</option>)}</select>}
                   {effects.temporaryHitPoints && playState?.hitPoints.temporary ? <label className="spell-rest-note"><input type="checkbox" checked={replaceTemporaryHitPoints[resource.id] ?? false} onChange={(event) => setReplaceTemporaryHitPoints((previous) => ({ ...previous, [resource.id]: event.target.checked }))} /> Substituir PV temporários</label> : null}
                   {isArcaneRecovery && <div className="spell-slot-list" aria-label="Espaços para Recuperação Arcana">{Object.entries(playState?.slots.normal ?? {}).filter(([, slot]) => slot.expended > 0).map(([circle, slot]) => {
                     const slotLevel = Number(circle);

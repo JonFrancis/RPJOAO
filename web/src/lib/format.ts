@@ -60,8 +60,50 @@ export function sentenceCasePtBr(value: string): string {
   return formatted;
 }
 
+const proficiencyTranslations: Record<string, string> = {
+  str: 'Força', strength: 'Força', dex: 'Destreza', dexterity: 'Destreza',
+  con: 'Constituição', constitution: 'Constituição', int: 'Inteligência', intelligence: 'Inteligência',
+  wis: 'Sabedoria', wisdom: 'Sabedoria', cha: 'Carisma', charisma: 'Carisma',
+  light: 'Leves', medium: 'Médias', heavy: 'Pesadas', shield: 'Escudos',
+  simple: 'Simples', martial: 'Marciais',
+};
+
+export function translateProficiencyPtBr(value: string): string {
+  const key = value.trim().toLocaleLowerCase('pt-BR');
+  return proficiencyTranslations[key] ?? sentenceCasePtBr(value.replace(/-/g, ' '));
+}
+
+export function translateProficiencyListPtBr(values: string[] | undefined): string {
+  return values?.length ? values.map(translateProficiencyPtBr).join(', ') : '—';
+}
+
+export function translateSizePtBr(value: string): string {
+  const key = value.trim().toLocaleLowerCase('pt-BR').replace(/[\s_]+/g, '-');
+  const sizes: Record<string, string> = {
+    tiny: 'Minúsculo', small: 'Pequeno', medium: 'Médio', large: 'Grande',
+    huge: 'Enorme', gargantuan: 'Colossal', 'medium-or-small': 'Médio ou Pequeno',
+  };
+  return sizes[key] ?? sentenceCasePtBr(value.replace(/-/g, ' '));
+}
+
+export function formatSpeedMeters(speedFeet: number): string {
+  if (!Number.isFinite(speedFeet) || speedFeet < 0) return '—';
+  const meters = Math.round(speedFeet * 0.3 * 10) / 10;
+  return new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(meters) + ' m';
+}
+
+export function translateRuleTermPtBr(value: string): string {
+  const key = value.trim().toLocaleLowerCase('pt-BR').replace(/[\s_]+/g, '-');
+  const terms: Record<string, string> = { wizard: 'Mago', 'arcane-recovery': 'Recuperação Arcana' };
+  return terms[key] ?? sentenceCasePtBr(value.replace(/-/g, ' '));
+}
+
+export function countLabel(count: number, singular: string, plural: string): string {
+  return count + ' ' + (count === 1 ? singular : plural);
+}
+
 const equipmentTermTranslations: Record<string, string> = {
-  'dagger': 'adaga', 'daggers': 'adagas',
+  'dagger': 'adaga', 'daggers': 'adagas', 'staff': 'bordão', 'tunic': 'túnica',
   "thieves' tools": 'ferramentas de ladrão',
   'staff focus': 'foco de bordão', 'crystal focus': 'foco de cristal',
   'orb focus': 'foco de orbe', 'mistletoe focus': 'foco de visco',

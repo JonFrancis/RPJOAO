@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiRequest, jsonBody } from '../lib/api';
+import { countLabel } from '../lib/format';
 import type { AccountRole, AdminUserSummary, CampaignSummary } from '../lib/types';
 
 interface Props { currentUserId: string; onBack: () => void; }
@@ -90,7 +91,7 @@ export function AdminView({ currentUserId, onBack }: Props) {
     </section>
     <section className="section-block admin-campaign-section"><div className="section-heading"><div><p className="eyebrow">Visão geral</p><h2 className="serif">Campanhas</h2></div><span className="count-pill">{loading ? '…' : campaigns.length}</span></div>
       <p className="muted admin-role-explanation">A equipe de cada campanha é gerenciada dentro da própria mesa; uma pessoa pode ser Mestre aqui e Jogador em outra campanha.</p>
-      {loading ? <div className="loading-card">Carregando campanhas…</div> : campaigns.length ? <div className="campaign-grid admin-campaign-grid">{campaigns.map((campaign) => <article className="campaign-card card admin-campaign-card" key={campaign.id}><p className="eyebrow">Campanha</p><h3 className="serif">{campaign.name}</h3><p className="muted">Mestre responsável: {campaign.master.displayName}</p><div className="campaign-meta-row"><span>{campaign.memberCount} participantes</span><span>{campaign.characterCount} personagens</span></div></article>)}</div> : <div className="empty-card card"><p className="muted">Nenhuma campanha criada ainda.</p></div>}
+      {loading ? <div className="loading-card">Carregando campanhas…</div> : campaigns.length ? <div className="campaign-grid admin-campaign-grid">{campaigns.map((campaign) => <article className="campaign-card card admin-campaign-card" key={campaign.id}><p className="eyebrow">Campanha</p><h3 className="serif">{campaign.name}</h3><p className="muted">Mestre responsável: {campaign.master.displayName}</p><div className="campaign-meta-row"><span>{countLabel(campaign.memberCount, 'participante', 'participantes')}</span><span>{countLabel(campaign.characterCount, 'personagem', 'personagens')}</span></div></article>)}</div> : <div className="empty-card card"><p className="muted">Nenhuma campanha criada ainda.</p></div>}
     </section>
   </main>;
 }

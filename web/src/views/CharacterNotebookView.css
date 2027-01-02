@@ -68,6 +68,20 @@
   touch-action: pan-y;
 }
 
+.notebook-card-title-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: .45rem;
+  min-width: 0;
+}
+.notebook-card-title-row.has-grip { grid-template-columns: minmax(0, 1fr) 2.75rem; }
+.notebook-card-title-row > input { min-width: 0; }
+.notebook-card-title-row .notebook-card-grip {
+  position: static;
+  inset: auto;
+  flex: 0 0 2.75rem;
+}
 .notebook-card-grip {
   z-index: 1;
   width: 2.75rem;

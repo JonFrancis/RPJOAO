@@ -5,7 +5,7 @@
 - A base visual é a proposta aprovada **Mesa de aventura**.
 - A campanha armazena o sistema; fichas e regras ficam vinculadas a ele.
 - D&D 2024 (5.5e) é o único sistema habilitado. Estrutura extensível não significa suporte pronto a outros sistemas.
-- A release v0.2.7 está revisada e passou por build e testes automatizados. A instância privada ainda está na versão anterior; o deploy espera uma cópia de backup verificada fora do servidor.
+- A release v0.2.9 contém o polimento da Rodada 4 de QA. O build de produção TypeScript/Vite passou e os 30 testes existentes da web passaram; a nova revisão visual e a validação manual ainda estão pendentes.
 - Dados de regras devem ser estruturados sem copiar páginas ou ilustrações dos livros.
 
 ## Implementado no código atual — validar
@@ -46,7 +46,7 @@
 
 ## Teste do MVP pendente
 
-Nenhum roteiro manual da release v0.2.7 foi executado na instância. Siga [docs/deploy-server.md](deploy-server.md) depois de verificar o backup externo e, após o deploy privado, percorra [docs/manual-test-checklist.md](manual-test-checklist.md) em desktop/celular com Admin, Mestre e Jogador.
+A validação manual da v0.2.9 ainda está pendente. Após o deploy privado, percorra [docs/manual-test-checklist.md](manual-test-checklist.md) em desktop/celular com Admin, Mestre e Jogador. Mantenha o Funnel desligado durante a revisão.
 
 ## Depois do MVP
 

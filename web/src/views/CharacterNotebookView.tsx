@@ -778,9 +778,11 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
             data-card-id={card.id}
             style={{ '--card-x': x + '%', '--card-y': y + '%' } as CSSProperties}
           >
-            {canEdit && <button type="button" className="notebook-card-grip" aria-label={'Mover o cartão ' + title} onPointerDown={(event) => startCardDrag(event, card)} disabled={navigationBusy}>⠿</button>}
             {active?.id === card.id ? <>
-              <input ref={activeCardInputRef} aria-label="Título do cartão" value={active.title} onChange={(event) => updateActive({ title: event.target.value })} readOnly={!canEdit || navigationBusy} />
+              <div className={canEdit ? 'notebook-card-title-row has-grip' : 'notebook-card-title-row'}>
+                <input ref={activeCardInputRef} aria-label="Título do cartão" value={active.title} onChange={(event) => updateActive({ title: event.target.value })} readOnly={!canEdit || navigationBusy} />
+                {canEdit && <button type="button" className="notebook-card-grip" aria-label={'Mover o cartão ' + title} onPointerDown={(event) => startCardDrag(event, card)} disabled={navigationBusy}>⠿</button>}
+              </div>
               <textarea aria-label="Conteúdo do cartão" value={active.content} onChange={(event) => updateActive({ content: event.target.value })} readOnly={!canEdit || navigationBusy} placeholder="Anotação curta…" />
               {canEdit && <div className="notebook-card-move" aria-label="Mover cartão com as setas">
                 <button type="button" aria-label="Mover cartão para cima" disabled={navigationBusy} onClick={() => moveActiveCard('y', -3)}>↑</button>
@@ -789,9 +791,12 @@ export function CharacterNotebookView({ characterId, focusNoteId, onBack, onRegi
                 <button type="button" aria-label="Mover cartão para a direita" disabled={navigationBusy} onClick={() => moveActiveCard('x', 3)}>→</button>
                 <button type="button" className="notebook-card-delete button button-quiet" onClick={() => void deleteActive()} disabled={removingId === active.id || navigationBusy}>{removingId === active.id ? "Removendo…" : "Excluir cartão"}</button>
               </div>}
-            </> : <button type="button" className="notebook-card-summary" aria-label={'Abrir cartão: ' + title} onClick={() => void openCard(card.id)} disabled={navigationBusy}>
+            </> : <>
+              {canEdit && <button type="button" className="notebook-card-grip" aria-label={'Mover o cartão ' + title} onPointerDown={(event) => startCardDrag(event, card)} disabled={navigationBusy}>⠿</button>}
+              <button type="button" className="notebook-card-summary" aria-label={'Abrir cartão: ' + title} onClick={() => void openCard(card.id)} disabled={navigationBusy}>
               <strong>{title}</strong><span>{card.content || 'Abrir cartão para escrever.'}</span>
-            </button>}
+              </button>
+            </>}
           </article>;
         })}
         {cards.length === 0 && <div className="notebook-empty"><h2 className="serif">Nenhum cartão</h2><p className="muted">Use cartões para ideias rápidas e mova cada um pelo quadro.</p>{canEdit && <button className="button button-primary" onClick={() => void createItem('card')} disabled={navigationBusy}>Criar primeiro cartão</button>}</div>}

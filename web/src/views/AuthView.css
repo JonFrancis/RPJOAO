@@ -426,7 +426,7 @@
 @media (max-width: 560px) {
 .auth-shell .topbar { height: auto; min-height: 48px; padding: 8px 10px; gap: 8px; }
 .auth-shell .prop-badge { display: none; }
-.auth-shell .theme-btn { min-width: 28px; padding: 0 6px; font-size: 11px; }
+.auth-shell .theme-btn--icon { min-width: 2.2rem; padding: 0; font-size: 1.05rem; }
 .auth-shell .auth-col { padding: 18px 16px 22px; }
 .auth-shell .editorial-col { padding: 18px 16px 24px; }
 .auth-shell .primary-btn { min-height: 44px; }

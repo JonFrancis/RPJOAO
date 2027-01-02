@@ -67,6 +67,19 @@ p { margin-bottom: .65rem; }
 .role-chip,.rules-badge,.count-pill { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border-subtle); }
 .count-pill { min-width: 2rem; justify-content: center; }
 .visibility-tag { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border-subtle); }
+input[type="file"] { color: var(--text); background: var(--surface-2); }
+input[type="file"]::file-selector-button {
+  margin-inline-end: .7rem;
+  padding: .38rem .7rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: .5rem;
+  background: var(--surface-1);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
 .small-status { white-space: nowrap; }
 .small-status.is-ready { color: var(--badge-text); background: var(--badge-bg); }
 .small-status.is-draft { color: var(--update-text); background: var(--update-bg); }
@@ -885,9 +898,10 @@ p { margin-bottom: .65rem; }
 .player-sheet .death-save-marks > span.is-marked { border-color: var(--accent); background: var(--accent); }
 .player-sheet .death-save-track .action-group { justify-content: flex-end; }
 .player-sheet .death-save-track .button { min-width: 2.2rem; padding: .3rem .55rem; }
-.player-sheet .condition-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .35rem .55rem; }
-.player-sheet .condition-option { display: flex; align-items: center; gap: .45rem; min-width: 0; padding: .42rem .1rem; color: var(--text-muted); font-size: .82rem; cursor: pointer; }
-.player-sheet .condition-option input { accent-color: var(--accent); width: 1rem; height: 1rem; flex: 0 0 auto; }
+.player-sheet .condition-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 9.5rem),1fr)); gap: .35rem .55rem; }
+.player-sheet .condition-option { display: flex; align-items: flex-start; gap: .45rem; min-width: 0; padding: .42rem .1rem; color: var(--text-muted); font-size: .82rem; line-height: 1.35; cursor: pointer; }
+.player-sheet .condition-option > span { min-width: 0; overflow-wrap: anywhere; }
+.player-sheet .condition-option input { accent-color: var(--accent); width: 1rem; height: 1rem; margin: .08rem 0 0; flex: 0 0 auto; }
 .player-sheet .condition-option:has(input:checked) { color: var(--text); font-weight: 700; }
 @media (max-width: 640px) {
   .player-sheet .combat-vitals-form { grid-template-columns: repeat(2,minmax(0,1fr)); }

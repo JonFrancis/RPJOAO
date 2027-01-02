@@ -591,6 +591,7 @@
 .dashboard-page .field-pair {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+  align-items: end;
   gap: 9px;
 }
 .dashboard-page .field {

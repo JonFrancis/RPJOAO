@@ -1,6 +1,12 @@
 # RPJOAO — roteiro manual do MVP
 
-A candidata v0.2.7 passou pela revisão especializada e pelos testes automatizados. Estes passos são a validação manual do usuário e ainda não foram executados. Depois que o deploy ocorrer, confirme que a instância privada está na v0.2.7 antes de testar.
+A release v0.2.9 inclui o polimento da Rodada 4 e passou pelo build TypeScript/Vite de produção e por 30 testes existentes da web. A Rodada 5 de QA visual ainda está pendente. Estes passos são a validação manual do usuário. Confirme que a instância privada está na v0.2.9 antes de testar.
+
+## Acabamento da Rodada 4
+
+- [ ] Verifique condições sem sobreposição, quadro de cards, timer após iniciar/F5, alinhamento do atributo mínimo e pill de rolagens em desktop e celular.
+- [ ] Confira tema por ícones no login e no app, título do login em duas linhas e botão de arquivo estilizado.
+- [ ] Na criação de ficha, confira unidade/tamanho da espécie, dado de vida, proficiências, pacote inicial, nomes de recursos e singular/plural.
 
 ## Contas, cargos e sistema
 

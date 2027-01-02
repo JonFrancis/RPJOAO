@@ -258,8 +258,11 @@
   display: flex;
 }
 .session-experience .roll-room .visibility-tag {
-  max-width: 12rem;
-  text-align: right;
+  width: max-content;
+  max-width: 100%;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  text-align: left;
 }
 .session-experience .quick-rolls {
   gap: .45rem;
@@ -409,7 +412,7 @@
   .session-experience .session-panel-nav .sheet-nav__item { padding: .5rem .72rem; font-size: .82rem; }
   .session-experience .session-live-grid { gap: .65rem; }
   .session-experience .roll-room .section-heading { display: grid; }
-  .session-experience .roll-room .visibility-tag { max-width: none; text-align: left; }
+  .session-experience .roll-room .visibility-tag { width: max-content; max-width: 100%; justify-self: start; text-align: left; }
   .session-experience .roll-form { grid-template-columns: 1fr; }
   .session-experience .roll-form > button { grid-column: auto; }
   .session-experience .scene-empty { align-items: flex-start; flex-direction: column; }

@@ -8,7 +8,7 @@ RPJOAO reúne contas, campanhas, personagens e informações compartilhadas pela
 
 ## Estado atual
 
-A release v0.2.7 reúne a rodada de correções e passou pela revisão de código e pelas verificações automatizadas. O servidor continua privado e a atualização aguarda uma cópia de backup verificada fora do Ubuntu; a validação manual do MVP acontece depois do deploy.
+A release v0.2.9 reúne os ajustes de acabamento encontrados na Rodada 4 de QA: layout de condições e cartões, cronômetro, alinhamento de formulários, temas, upload e textos. O build de produção TypeScript/Vite passou e os 30 testes existentes da web passaram. A nova rodada de QA visual e a validação manual do MVP ainda estão pendentes; o acesso público permanece desligado.
 
 - Cadastro, login, administração de contas e papéis globais. Mestre/Jogador é independente em cada campanha.
 - Sistema por campanha; só D&D 2024 está habilitado. Outros sistemas ainda não têm regras/catálogos prontos.

@@ -1,6 +1,6 @@
 {
   "project": "RPJOAO",
-  "updatedAt": "2027-01-01T22:45:15Z",
+  "updatedAt": "2027-01-02T00:04:06Z",
   "updateIntervalSeconds": 10,
   "items": [
     {
@@ -30,14 +30,14 @@
     {
       "id": "R-003",
       "title": "Design A — Mesa de aventura",
-      "description": "HTMLs aprovados portados para login/cadastro, dashboard e ficha. O shell preserva a escala tipográfica, cabeçalho, temas, papéis e ações reais; a candidata v0.2.7 contém os ajustes aprovados. A instância ao vivo ainda não foi atualizada.",
+      "description": "HTMLs aprovados portados para login/cadastro, dashboard e ficha. A Rodada 4 de QA também recebeu ajustes de layout e textos; a Rodada 5 visual e a validação manual ainda estão pendentes.",
       "status": "user_review",
       "category": "Interface",
       "phase": "MVP",
       "owner": "João",
       "reviewBy": "Fidelidade do port foi aprovada pelos juízes de design e código; teste visual/manual após o deploy privado ainda falta.",
-      "next": "Depois do deploy privado, validar login, dashboard, campanha e ficha em desktop e celular.",
-      "updatedAt": "2027-01-01T22:20:03Z"
+      "next": "Solicitar QA visual da v0.2.9; depois validar login, dashboard, campanha e ficha em desktop e celular.",
+      "updatedAt": "2027-01-02T00:04:06Z"
     },
     {
       "id": "R-004",
@@ -162,14 +162,14 @@
     {
       "id": "R-014",
       "title": "Documentação do MVP",
-      "description": "README, escopo, checklist, deploy seguro e plano de acesso público alinhados à candidata v0.2.7 e às dependências reais. A aba Links do server-panel está implantada e saudável com lista vazia.",
+      "description": "README, escopo, checklist, deploy seguro e plano de acesso público alinhados à v0.2.9 e às dependências reais. A aba Links do server-panel está implantada e saudável com lista vazia.",
       "status": "user_review",
       "category": "Projeto",
       "phase": "MVP",
       "owner": "João",
       "reviewBy": "Roadmap/runbook atualizados; a aba Links servida, o estado vazio e a Jornada foram verificados. Teste manual do RPJOAO e backup externo seguem pendentes.",
-      "next": "Reautenticar Google Drive ou escolher destino externo; verificar backup e seguir o checklist depois do deploy privado do RPJOAO.",
-      "updatedAt": "2027-01-01T22:45:15Z"
+      "next": "Revisar a release v0.2.9, concluir QA visual e seguir o checklist manual antes de preparar acesso para amigos.",
+      "updatedAt": "2027-01-02T00:04:06Z"
     },
     {
       "id": "R-015",
@@ -192,8 +192,20 @@
       "phase": "MVP",
       "owner": "Codex",
       "reviewBy": "Juiz independente aprovou Compose, perfil opt-in, isolamento do banco, segredo exclusivo do sidecar e comandos de emergência. A aba Links está implantada e saudável; nenhuma rota pública RPJOAO foi ativada.",
-      "next": "Verificar backup externo; fazer deploy privado do RPJOAO e validar a v0.2.7; trocar o PIN; preparar policy/tag/auth key; ativar e testar Funnel de redes externas. Só depois publicar o link RPJOAO em docs/public-links.json; o painel atualiza a lista a cada 60 segundos.",
-      "updatedAt": "2027-01-01T22:45:15Z"
+      "next": "Concluir QA visual e validação privada da v0.2.9; trocar o PIN; preparar policy/tag/auth key; ativar e testar Funnel de redes externas. Só depois publicar o link RPJOAO em docs/public-links.json; o painel atualiza a lista a cada 60 segundos.",
+      "updatedAt": "2027-01-02T00:04:06Z"
+    },
+    {
+      "id": "R-017",
+      "title": "Polimento da Rodada 4 de QA",
+      "description": "Corrige layout de condições e cartões, timer, alinhamento do formulário, pill de rolagens, tema do login, upload, unidade/tamanho, proficiências, equipamentos, recursos e pluralização.",
+      "status": "user_review",
+      "category": "Interface",
+      "phase": "MVP",
+      "owner": "Codex",
+      "reviewBy": "Build TypeScript/Vite de produção e 30 testes existentes da web passaram; a Rodada 5 de QA visual ainda está pendente.",
+      "next": "Pedir nova revisão visual; se aprovada, fazer validação manual com as contas de Admin, Mestre e Jogador antes de expor o site.",
+      "updatedAt": "2027-01-02T00:04:06Z"
     }
   ],
   "activity": [
@@ -281,8 +293,13 @@
       "at": "2027-01-01T22:45:15Z",
       "title": "Aba Links da mesa implantada com lista vazia",
       "detail": "Server-panel aponta para a candidata revisada; overview/HTML retornam 200. JSON público em main retornou schemaVersion 1 e links: []; Jornada aparece, RPJOAO ainda não tem card e Funnel permanece OFF."
+    },
+    {
+      "at": "2027-01-02T00:04:06Z",
+      "title": "Polimento de QA pronto para nova revisão",
+      "detail": "Layout responsivo, textos, temas, timer, upload e pluralização corrigidos. Build de produção e 30 testes existentes da web passaram; Funnel continua desligado."
     }
   ],
-  "runtimeStatus": "release_ready_deploy_blocked",
-  "runtimeNote": "A candidata RPJOAO v0.2.7 foi aprovada internamente e o server-panel Links está implantado e saudável, lendo JSON público com links vazio; Jornada aparece. O card RPJOAO ainda não foi publicado e Funnel segue OFF. RPJOAO continua privado na v0.2.6 até a cópia offsite ser verificada."
+  "runtimeStatus": "awaiting_qa_review",
+  "runtimeNote": "A release v0.2.9 reúne o polimento da Rodada 4. Build de produção e 30 testes existentes da web passaram; QA visual Rodada 5 e validação manual ainda estão pendentes. A aba Links do server-panel está saudável; RPJOAO não está publicado e Funnel segue OFF."
 }

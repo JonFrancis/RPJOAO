@@ -12,10 +12,10 @@ interface AuthViewProps {
   onSignedIn: (user: User) => void;
 }
 
-const themeChoices: Array<{ id: AuthTheme; label: string; title: string }> = [
-  { id: 'light', label: 'Claro', title: 'Claro (Pergaminho)' },
-  { id: 'medium', label: 'Médio', title: 'Médio (Bosque)' },
-  { id: 'dark', label: 'Escuro', title: 'Escuro (Obsidiana)' },
+const themeChoices: Array<{ id: AuthTheme; label: string; title: string; icon: string }> = [
+  { id: 'light', label: 'Claro', title: 'Claro (Pergaminho)', icon: '☀' },
+  { id: 'medium', label: 'Médio', title: 'Médio (Bosque)', icon: '🌗' },
+  { id: 'dark', label: 'Escuro', title: 'Escuro (Obsidiana)', icon: '🌕' },
 ];
 
 function readAuthTheme(): AuthTheme {
@@ -148,12 +148,13 @@ export function AuthView({ authReady, bootstrapAvailable, onSignedIn }: AuthView
               <button
                 key={choice.id}
                 type="button"
-                className="theme-btn"
+                className="theme-btn theme-btn--icon"
+                aria-label={'Tema ' + choice.label}
                 aria-pressed={theme === choice.id}
                 title={choice.title}
                 onClick={() => chooseTheme(choice.id)}
               >
-                {choice.label}
+                <span aria-hidden="true">{choice.icon}</span>
               </button>
             ))}
           </div>
@@ -165,7 +166,7 @@ export function AuthView({ authReady, bootstrapAvailable, onSignedIn }: AuthView
           <div className="editorial-inner">
             <div className="editorial-story">
               <p className="page-kicker">A mesa começa aqui</p>
-              <h2 id="auth-story-heading" className="page-title">Sua campanha, pronta para jogar.</h2>
+              <h2 id="auth-story-heading" className="page-title">Sua campanha,<br />pronta para jogar.</h2>
               <div className="editorial-rule" aria-hidden="true" />
               <p className="page-sub">Personagens, cenas compartilhadas, anotações e rolagens reunidos no espaço da sua mesa.</p>
             </div>
